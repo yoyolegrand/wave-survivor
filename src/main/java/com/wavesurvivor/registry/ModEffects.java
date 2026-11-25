@@ -29,6 +29,14 @@ public final class ModEffects {
     /** « Effet de Faille » (2.1) : posé par les ennemis de la Faille, cumulable ; soins reçus −10 % par niveau (voir horde/rift/RiftEffect). */
     public static final RegistryObject<MobEffect> RIFT_EFFECT = EFFECTS.register("rift_effect", RiftEffectType::new);
 
+    /** 2.2 — « Charge du héraut » : sonnerie Charge du cor ; +15 % de dégâts (niveau I), +25 % (niveau II, Chef de guerre III). */
+    public static final RegistryObject<MobEffect> HERALD_CHARGE = EFFECTS.register("herald_charge",
+            () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0xE04A3A) {});
+
+    /** 2.2 — « Lame affûtée » (Pierre à aiguiser) : +20 % de dégâts en mêlée. « Arme bénie » (Huile bénite) : +30 % contre les morts-vivants. */
+    public static final RegistryObject<MobEffect> WHETTED = EFFECTS.register("whetted", () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0xB8BEC6) {});
+    public static final RegistryObject<MobEffect> HOLY_OIL = EFFECTS.register("holy_oil", () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0xF2D675) {});
+
     /** Attribut « Soins reçus » (2.1) : sert à afficher « −10 % Soins reçus » (en rouge, ×niveau) dans l'infobulle de l'Effet de Faille. */
     public static final DeferredRegister<Attribute> ATTRIBUTES = DeferredRegister.create(ForgeRegistries.ATTRIBUTES, WaveSurvivorMod.MODID);
     public static final RegistryObject<Attribute> HEALING_RECEIVED = ATTRIBUTES.register("healing_received",

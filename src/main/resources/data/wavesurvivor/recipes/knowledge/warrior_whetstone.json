@@ -1,0 +1,21 @@
+{
+  "type": "wavesurvivor:knowledge",
+  "category": "misc",
+  "banner": "warrior",
+  "level": 4,
+  "ingredients": [
+    {
+      "item": "minecraft:flint"
+    },
+    {
+      "item": "minecraft:cobblestone"
+    },
+    {
+      "item": "minecraft:iron_nugget"
+    }
+  ],
+  "result": {
+    "item": "wavesurvivor:whetstone",
+    "count": 1
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "type": "wavesurvivor:knowledge",
+  "category": "misc",
+  "banner": "raider",
+  "level": 3,
+  "ingredients": [
+    {
+      "item": "minecraft:gunpowder"
+    },
+    {
+      "item": "minecraft:charcoal"
+    },
+    {
+      "item": "minecraft:paper"
+    }
+  ],
+  "result": {
+    "item": "wavesurvivor:smoke_bomb",
+    "count": 1
+  }
+}

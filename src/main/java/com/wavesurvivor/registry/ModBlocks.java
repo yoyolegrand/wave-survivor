@@ -83,6 +83,29 @@ public class ModBlocks {
                     .mapColor(MapColor.COLOR_BLACK).strength(3.0f, 1200.0f).sound(SoundType.STONE).noOcclusion().lightLevel(s -> 12)));
 
     /** Sanctuaire du Séraphin : statue à trois paires d'ailes (modèle 3D), purifiée ou corrompue par les offrandes. */
+    /** 2.2 — Astrolabe de fusion : fusionne deux reliques Curios d'autres mods (forme de l'une, couleurs de l'autre, effets des deux). */
+    public static final RegistryObject<Block> FUSION_ASTROLABE = BLOCKS.register("fusion_astrolabe",
+            () -> new com.wavesurvivor.fusion.FusionAstrolabeBlock(BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(3.5f, 6f)
+                    .requiresCorrectToolForDrops().sound(SoundType.AMETHYST).noOcclusion().lightLevel(s -> s.getValue(com.wavesurvivor.fusion.FusionAstrolabeBlock.ACTIVE) ? 12 : 7)));
+    /** 2.2 — Îlot enchaîné : bloc de lancement de la Conquête (îlot flottant enchaîné, embarquement à 6 blocs). */
+    public static final RegistryObject<Block> CONQUEST_LAUNCHER = BLOCKS.register("conquest_launcher",
+            () -> new com.wavesurvivor.horde.conquest.ConquestLauncherBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(3.5f, 6f)
+                    .requiresCorrectToolForDrops().sound(SoundType.STONE).noOcclusion().lightLevel(s -> s.getValue(com.wavesurvivor.horde.conquest.ConquestLauncherBlock.ACTIVE) ? 13 : 6)));
+    /** 2.2 — Étendard planté (Croisé, ralliement) aux couleurs de l'étendard personnalisé du joueur. Pas d'objet, ne lâche rien. */
+    public static final RegistryObject<Block> STANDARD_BANNER = BLOCKS.register("standard_banner",
+            () -> new com.wavesurvivor.horde.conquest.StandardBannerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.0f)
+                    .sound(SoundType.WOOD).noOcclusion().noCollission().noLootTable()));
+    /** 2.2 — Forge de guerre (salles de la Conquête) : amélioration aléatoire des statistiques contre des Sceaux. Incassable. */
+    public static final RegistryObject<Block> WAR_FORGE = BLOCKS.register("war_forge",
+            () -> new com.wavesurvivor.warforge.WarForgeBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(-1.0f, 3600000.0f)
+                    .sound(SoundType.ANVIL).noOcclusion().lightLevel(s -> 10).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+    /** 2.2 — Statues miniatures du Séraphin (chapelles de la Conquête) : bénie / corrompue, incassables. */
+    public static final RegistryObject<Block> MINI_SHRINE_GRACE = BLOCKS.register("mini_shrine_grace",
+            () -> new com.wavesurvivor.shrine.MiniShrineBlock(BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).strength(-1.0f, 3600000.0f)
+                    .sound(SoundType.STONE).noOcclusion().lightLevel(s -> 9).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK), 1));
+    public static final RegistryObject<Block> MINI_SHRINE_TAINT = BLOCKS.register("mini_shrine_taint",
+            () -> new com.wavesurvivor.shrine.MiniShrineBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(-1.0f, 3600000.0f)
+                    .sound(SoundType.STONE).noOcclusion().lightLevel(s -> 7).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK), 2));
     public static final RegistryObject<Block> SERAPH_SHRINE = BLOCKS.register("seraph_shrine",
             () -> new com.wavesurvivor.shrine.SeraphShrineBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.QUARTZ).strength(-1.0f, 3600000.0f).sound(SoundType.STONE).noOcclusion().lightLevel(s -> 10)

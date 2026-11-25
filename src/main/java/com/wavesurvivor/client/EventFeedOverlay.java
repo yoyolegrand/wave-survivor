@@ -36,6 +36,11 @@ public final class EventFeedOverlay implements IGuiOverlay {
 
     private EventFeedOverlay() {}
 
+    /** Bas du fil au dernier rendu (0 = vide) : la carte de la Conquête se place dessous. */
+    private static int bottom;
+
+    public static int bottom() { return bottom; }
+
     public static void push(EventFeedPacket p) {
         WAITING.add(p);
         if (WAITING.size() > 30) WAITING.poll(); // rafale : on ne garde que les plus récents
@@ -57,9 +62,10 @@ public final class EventFeedOverlay implements IGuiOverlay {
             EventFeedPacket p = WAITING.poll();
             SHOWN.add(new Entry(p.text, icon(p.icon), p.color, p.important, now, p.important ? 12000 : 8000));
         }
-        if (SHOWN.isEmpty()) return;
+        if (SHOWN.isEmpty()) { bottom = 0; return; }
         Font font = mc.font;
         int y = Math.max(28, (int) (screenH * 0.14));
+        if (ConquestHud.bottom() > 0) y = Math.max(y, ConquestHud.bottom() + 4);   // sous l'encart de la Conquête
         for (Entry e : SHOWN) {
             long age = now - e.start();
             float alpha = age > e.life() - 1000 ? Math.max(0f, (e.life() - age) / 1000f) : 1f;  // fondu la dernière seconde
@@ -92,5 +98,6 @@ public final class EventFeedOverlay implements IGuiOverlay {
             }
             y += h + 3;
         }
+        bottom = y;
     }
 }

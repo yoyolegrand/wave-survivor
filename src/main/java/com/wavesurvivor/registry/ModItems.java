@@ -64,6 +64,32 @@ public class ModItems {
     public static final RegistryObject<Item> SERAPH_SHRINE_ITEM = ITEMS.register("seraph_shrine",
             () -> new BlockItem(ModBlocks.SERAPH_SHRINE.get(), new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
 
+    /** 2.2 — Bandage (papier + ficelle) : soin rapide. */
+    public static final RegistryObject<Item> BANDAGE = ITEMS.register("bandage", () -> new com.wavesurvivor.item.BandageItem(new Item.Properties()));
+    /** 2.2 — Astrolabe de fusion, Catalyseur de fusion (consommé à chaque fusion), relique fusionnée. */
+    public static final RegistryObject<Item> CONQUEST_LAUNCHER_ITEM = ITEMS.register("conquest_launcher",   // 2.2 : Îlot enchaîné
+            () -> new BlockItem(ModBlocks.CONQUEST_LAUNCHER.get(), new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
+    public static final RegistryObject<Item> FUSION_ASTROLABE_ITEM = ITEMS.register("fusion_astrolabe",
+            () -> new BlockItem(ModBlocks.FUSION_ASTROLABE.get(), new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
+    public static final RegistryObject<Item> FUSION_CATALYST = ITEMS.register("fusion_catalyst",
+            () -> new Item(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.UNCOMMON)) {
+                @Override
+                public void appendHoverText(ItemStack st, @org.jetbrains.annotations.Nullable net.minecraft.world.level.Level lvl,
+                                            java.util.List<Component> tip, net.minecraft.world.item.TooltipFlag flag) {
+                    tip.add(Component.literal(com.wavesurvivor.i18n.WSLang.t("fusion.catalyst.tip")).withStyle(net.minecraft.ChatFormatting.GRAY));
+                }
+            });
+    public static final RegistryObject<Item> FUSED_RELIC = ITEMS.register("fused_relic",
+            () -> new com.wavesurvivor.fusion.FusedRelic(new Item.Properties()));
+    /** 2.2 — Forge de guerre (salles de la Conquête). */
+    public static final RegistryObject<Item> WAR_FORGE_ITEM = ITEMS.register("war_forge",
+            () -> new BlockItem(ModBlocks.WAR_FORGE.get(), new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE)));
+    /** 2.2 — Statues miniatures du Séraphin (chapelles de la Conquête). */
+    public static final RegistryObject<Item> MINI_SHRINE_GRACE_ITEM = ITEMS.register("mini_shrine_grace",
+            () -> new BlockItem(ModBlocks.MINI_SHRINE_GRACE.get(), new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE)));
+    public static final RegistryObject<Item> MINI_SHRINE_TAINT_ITEM = ITEMS.register("mini_shrine_taint",
+            () -> new BlockItem(ModBlocks.MINI_SHRINE_TAINT.get(), new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE)));
+
     /** Fragments du Sanctuaire du Séraphin : grâce (bénédiction) et souillure (corruption), 3 niveaux. Fusion 9 → 1. */
     public static final RegistryObject<Item> GRACE_SHARD = ITEMS.register("grace_shard",
             () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
@@ -208,6 +234,45 @@ public class ModItems {
             () -> new com.wavesurvivor.item.VoidMerchantItem(com.wavesurvivor.item.VoidMerchantItem.Kind.VIGIE));
     public static final RegistryObject<Item> RELANCE_BENEDICTION = ITEMS.register("relance_benediction",
             () -> new com.wavesurvivor.item.VoidMerchantItem(com.wavesurvivor.item.VoidMerchantItem.Kind.RELANCE));
+    /** 2.2 — Objets de la Conquête (§7 bis). */
+    public static final RegistryObject<Item> CONQUEST_ANKH = ITEMS.register("conquest_ankh",
+            () -> new com.wavesurvivor.horde.conquest.ConquestItem(com.wavesurvivor.horde.conquest.ConquestItem.Kind.ANKH));
+    public static final RegistryObject<Item> CONQUEST_VIAL = ITEMS.register("conquest_vial",
+            () -> new com.wavesurvivor.horde.conquest.ConquestItem(com.wavesurvivor.horde.conquest.ConquestItem.Kind.VIAL));
+    public static final RegistryObject<Item> CONQUEST_RALLY_BANNER = ITEMS.register("conquest_rally_banner",
+            () -> new com.wavesurvivor.horde.conquest.ConquestItem(com.wavesurvivor.horde.conquest.ConquestItem.Kind.RALLY));
+    /** 2.2 — Étendard du Croisé : bannière rouge plantée comme une compétence (toutes les 30 s). */
+    public static final RegistryObject<Item> CRUSADER_STANDARD = ITEMS.register("crusader_standard",
+            () -> new com.wavesurvivor.horde.conquest.CrusaderStandardItem(new Item.Properties()));
+    /** 2.2 — Cor du Héraut (objet de kit de l'étendard Héraut). */
+    public static final RegistryObject<Item> HERALD_HORN = ITEMS.register("herald_horn", com.wavesurvivor.horde.conquest.HeraldHornItem::new);
+    // 2.2 — Consommables de la Conquête (savoir-faire des étendards ; Boussole de butin : boutique du mystique)
+    public static final RegistryObject<Item> WHETSTONE = ITEMS.register("whetstone", () -> new com.wavesurvivor.horde.conquest.ConquestConsumableItem(com.wavesurvivor.horde.conquest.ConquestConsumableItem.Kind.WHETSTONE));
+    public static final RegistryObject<Item> MANA_CRYSTAL = ITEMS.register("mana_crystal", () -> new com.wavesurvivor.horde.conquest.ConquestConsumableItem(com.wavesurvivor.horde.conquest.ConquestConsumableItem.Kind.MANA_CRYSTAL));
+    public static final RegistryObject<Item> RUNIC_INK = ITEMS.register("runic_ink", () -> new com.wavesurvivor.horde.conquest.ConquestConsumableItem(com.wavesurvivor.horde.conquest.ConquestConsumableItem.Kind.RUNIC_INK));
+    public static final RegistryObject<Item> SMOKE_BOMB = ITEMS.register("smoke_bomb", () -> new com.wavesurvivor.horde.conquest.ConquestConsumableItem(com.wavesurvivor.horde.conquest.ConquestConsumableItem.Kind.SMOKE_BOMB));
+    public static final RegistryObject<Item> TRANSFUSION_VIAL = ITEMS.register("transfusion_vial", () -> new com.wavesurvivor.horde.conquest.ConquestConsumableItem(com.wavesurvivor.horde.conquest.ConquestConsumableItem.Kind.TRANSFUSION));
+    public static final RegistryObject<Item> REPAIR_KIT = ITEMS.register("repair_kit", () -> new com.wavesurvivor.horde.conquest.ConquestConsumableItem(com.wavesurvivor.horde.conquest.ConquestConsumableItem.Kind.REPAIR_KIT));
+    public static final RegistryObject<Item> HOLY_OIL = ITEMS.register("holy_oil", () -> new com.wavesurvivor.horde.conquest.ConquestConsumableItem(com.wavesurvivor.horde.conquest.ConquestConsumableItem.Kind.HOLY_OIL));
+    public static final RegistryObject<Item> WAR_SCORE = ITEMS.register("war_score", () -> new com.wavesurvivor.horde.conquest.ConquestConsumableItem(com.wavesurvivor.horde.conquest.ConquestConsumableItem.Kind.WAR_SCORE));
+    public static final RegistryObject<Item> LOOT_COMPASS = ITEMS.register("loot_compass", () -> new com.wavesurvivor.horde.conquest.ConquestConsumableItem(com.wavesurvivor.horde.conquest.ConquestConsumableItem.Kind.LOOT_COMPASS));
+    public static final RegistryObject<Item> EXPLOSIVE_ARROW = ITEMS.register("explosive_arrow", com.wavesurvivor.horde.conquest.ExplosiveArrowItem::new);
+    public static final RegistryObject<Item> LOCKPICK = ITEMS.register("lockpick", () -> new com.wavesurvivor.horde.conquest.ConquestConsumableItem(com.wavesurvivor.horde.conquest.ConquestConsumableItem.Kind.LOCKPICK));
+    public static final RegistryObject<Item> ACID_GRENADE = ITEMS.register("acid_grenade", com.wavesurvivor.horde.conquest.AcidGrenadeItem::new);
+    public static final RegistryObject<Item> CAMPAIGN_RATION = ITEMS.register("campaign_ration", () -> new Item(new Item.Properties().stacksTo(16)
+            .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(6).saturationMod(0.5f)
+                    .effect(() -> new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 200, 0), 1f).build())));
+    /** 2.2 — Némésis : trophée (souvenir de fin de run) et lambeau (lâché à chaque fuite). */
+    public static final RegistryObject<Item> NEMESIS_TROPHY = ITEMS.register("nemesis_trophy",
+            () -> new com.wavesurvivor.horde.conquest.NemesisItem(com.wavesurvivor.horde.conquest.NemesisItem.Kind.TROPHY));
+    public static final RegistryObject<Item> NEMESIS_SCRAP = ITEMS.register("nemesis_scrap",
+            () -> new com.wavesurvivor.horde.conquest.NemesisItem(com.wavesurvivor.horde.conquest.NemesisItem.Kind.SCRAP));
+    public static final RegistryObject<Item> CONQUEST_SEAL = ITEMS.register("conquest_seal",
+            () -> new com.wavesurvivor.horde.conquest.ConquestItem(com.wavesurvivor.horde.conquest.ConquestItem.Kind.SEAL));
+    public static final RegistryObject<Item> CONQUEST_BREACH_CHARGE = ITEMS.register("conquest_breach_charge",
+            () -> new com.wavesurvivor.horde.conquest.ConquestItem(com.wavesurvivor.horde.conquest.ConquestItem.Kind.BREACH));
+    public static final RegistryObject<Item> CONQUEST_GUARDIAN_KEY = ITEMS.register("conquest_guardian_key",
+            () -> new com.wavesurvivor.horde.conquest.ConquestItem(com.wavesurvivor.horde.conquest.ConquestItem.Kind.KEY));
     /** 2.0 — Éclat de Faille (Titan vaincu) : monte une relique au niveau IV à la Forge. */
     public static final RegistryObject<Item> RIFT_SHARD = ITEMS.register("rift_shard",
             () -> new com.wavesurvivor.item.RiftShardItem(new Item.Properties()));
@@ -398,7 +463,6 @@ public class ModItems {
                     "Une pièce de plus, toujours.", "+{15} % de monnaie lâchée par tes victimes",
                     "Marchands : chaque offre épuisée se recharge d'un achat"));
 
-    /** Onglet créatif dédié. */
     // ─── Reliques légendaires 1.5 (fusions de la Forge) ───
     private static RegistryObject<Item> legendary(String id, String slot, String quote, String... effects) {
         return ITEMS.register(id, () -> new com.wavesurvivor.item.LegendaryRelicItem("Relique légendaire", slot, quote, effects));
@@ -467,7 +531,11 @@ public class ModItems {
                 }
             });
 
-    /** Onglet créatif dédié. */
+    /**
+     * Onglets créatifs (2.2) : « Wave Survivor » (autels, objets, consommables, équipement, clés et coffres), « Monstres » (œufs),
+     * « Reliques » (toutes les reliques + Reliquaire scellé), « Construction & Kingdom » (défenses, remparts, pièges, engins, blocs
+     * décoratifs et utilitaires).
+     */
     public static final RegistryObject<CreativeModeTab> WAVE_SURVIVOR_TAB = TABS.register("wave_survivor",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.wavesurvivor"))
@@ -475,6 +543,102 @@ public class ModItems {
                     .displayItems((params, output) -> {
                         output.accept(ALTAR_RUNIC_ITEM.get());
                         output.accept(RENAISSANCE_ALTAR_ITEM.get());
+                        output.accept(POUSSIERE_FAILLE.get());
+                        output.accept(SURVIVOR_NOTEBOOK.get());
+                        output.accept(KEY_POUCH.get());
+                        output.accept(com.wavesurvivor.horde.roulette.SealedKey.create(1));
+                        output.accept(VESTIGE_COMPASS.get());
+                        output.accept(GRACE_SHARD.get());
+                        output.accept(GRACE_FRAGMENT.get());
+                        output.accept(GRACE_HEART.get());
+                        output.accept(TAINT_SHARD.get());
+                        output.accept(TAINT_FRAGMENT.get());
+                        output.accept(TAINT_HEART.get());
+                        output.accept(GOURDE_FRAICHE.get());
+                        output.accept(FIOLE_MIRAGE.get());
+                        output.accept(TABLETTE_RECONNAISSANCE.get());
+                        output.accept(BLESSED_BREAD.get());
+                        output.accept(SANCTIFIED_APPLE.get());
+                        output.accept(CELESTIAL_MEAD.get());
+                        output.accept(TAINTED_MEAT.get());
+                        output.accept(VOID_FRUIT.get());
+                        output.accept(BLACK_WINE.get());
+                        output.accept(RAW_HEART.get());
+                        output.accept(GRACE_FEAST_ITEM.get());
+                        output.accept(DAWN_BLADE.get());
+                        output.accept(BLESSED_ARROW.get());
+                        output.accept(GRACE_TOTEM.get());
+                        output.accept(TAINT_SCYTHE.get());
+                        output.accept(TAINTED_ARROW.get());
+                        output.accept(TAINT_TOTEM.get());
+                        output.accept(SERAPH_HELMET.get());
+                        output.accept(SERAPH_CHESTPLATE.get());
+                        output.accept(SERAPH_LEGGINGS.get());
+                        output.accept(SERAPH_BOOTS.get());
+                        output.accept(FALLEN_SERAPH_HELMET.get());
+                        output.accept(FALLEN_SERAPH_CHESTPLATE.get());
+                        output.accept(FALLEN_SERAPH_LEGGINGS.get());
+                        output.accept(FALLEN_SERAPH_BOOTS.get());
+                        output.accept(RIFT_HELMET.get());
+                        output.accept(RIFT_CHESTPLATE.get());
+                        output.accept(RIFT_LEGGINGS.get());
+                        output.accept(RIFT_BOOTS.get());
+                        output.accept(KINGDOM_COMPASS.get());
+                        output.accept(RIFT_SHARD.get());
+                        output.accept(FIOLE_NEANT.get());
+                        output.accept(ELIXIR_RESISTANCE.get());
+                        output.accept(ELIXIR_FORCE.get());
+                        output.accept(PIERRE_RAPPEL.get());
+                        output.accept(KIT_PONT.get());
+                        output.accept(KIT_ENGIN.get());
+                        output.accept(LANTERNE_VIGIE.get());
+                        output.accept(RELANCE_BENEDICTION.get());
+                        output.accept(CONQUEST_ANKH.get());
+                        output.accept(CONQUEST_VIAL.get());
+                        output.accept(CONQUEST_RALLY_BANNER.get());
+                        output.accept(CRUSADER_STANDARD.get());
+                        output.accept(HERALD_HORN.get());
+                        for (var it : List.of(WHETSTONE, EXPLOSIVE_ARROW, MANA_CRYSTAL, RUNIC_INK, SMOKE_BOMB, ACID_GRENADE, TRANSFUSION_VIAL,
+                                CAMPAIGN_RATION, REPAIR_KIT, HOLY_OIL, WAR_SCORE, LOOT_COMPASS, LOCKPICK)) output.accept(it.get());   // 2.2 : consommables
+                        output.accept(NEMESIS_TROPHY.get());
+                        output.accept(NEMESIS_SCRAP.get());
+                        output.accept(CONQUEST_SEAL.get());
+                        output.accept(CONQUEST_BREACH_CHARGE.get());
+                        output.accept(CONQUEST_GUARDIAN_KEY.get());
+                        output.accept(BANDAGE.get());
+
+                        // Une clé + un coffre par config de roulette chest (triés par nom)
+                        List<RouletteChestConfig> configs = new ArrayList<>();
+                        try {
+                            for (String k : RouletteChestRegistry.allKeys()) {
+                                RouletteChestConfig c = RouletteChestRegistry.get(k);
+                                if (c != null) configs.add(c);
+                            }
+                        } catch (Exception ignored) {}
+                        configs.sort((a, b) -> String.valueOf(a.chestName()).compareToIgnoreCase(String.valueOf(b.chestName())));
+
+                        Set<String> seen = new HashSet<>(); // l'onglet refuse deux stacks identiques
+                        if (configs.isEmpty()) {
+                            output.accept(ROULETTE_KEY.get()); // aucune config chargée : clé vierge
+                        }
+                        for (RouletteChestConfig c : configs) {
+                            ItemStack key = RouletteChestManager.createKeyItem(c);
+                            if (seen.add("k|" + key.getTag())) output.accept(key);
+                        }
+                        for (RouletteChestConfig c : configs) {
+                            ItemStack chest = RouletteChestManager.createChestItem(c);
+                            if (!chest.isEmpty() && seen.add("c|" + chest.getItem() + "|" + chest.getTag())) output.accept(chest);
+                        }
+                    })
+                    .build());
+
+
+    public static final RegistryObject<CreativeModeTab> MONSTERS_TAB = TABS.register("wave_survivor_monsters",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.wavesurvivor.monsters"))
+                    .icon(() -> new ItemStack(FROST_GOLEM_SPAWN_EGG.get()))
+                    .withTabsBefore(WAVE_SURVIVOR_TAB.getKey())
+                    .displayItems((params, output) -> {
                         output.accept(DIABLOTIN_SPAWN_EGG.get());
                         output.accept(FROST_GOLEM_SPAWN_EGG.get());
                         output.accept(SNOW_SORCERER_SPAWN_EGG.get());
@@ -494,6 +658,15 @@ public class ModItems {
                         output.accept(ANCREUR_SPAWN_EGG.get());
                         output.accept(BOLIDE_SPAWN_EGG.get());
                         output.accept(ECLAT_NEANT_SPAWN_EGG.get());
+                    })
+                    .build());
+
+    public static final RegistryObject<CreativeModeTab> RELICS_TAB = TABS.register("wave_survivor_relics",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.wavesurvivor.relics"))
+                    .icon(() -> new ItemStack(COURONNE_TITAN.get()))
+                    .withTabsBefore(MONSTERS_TAB.getKey())
+                    .displayItems((params, output) -> {
                         output.accept(ANNEAU_ANCRAGE.get());
                         output.accept(AMULETTE_BRASIER.get());
                         output.accept(CHARME_PHYLACTERE.get());
@@ -534,8 +707,17 @@ public class ModItems {
                         output.accept(COEUR_TITAN.get());
                         output.accept(DESTIN_FAILLE.get());
                         output.accept(COURONNE_TITAN.get());
-                        output.accept(POUSSIERE_FAILLE.get());
-                        // Mode Kingdom : défenses, remparts et pièges
+                        output.accept(RELIQUAIRE_SCELLE.get());
+                        output.accept(FUSION_CATALYST.get());
+                    })
+                    .build());
+
+    public static final RegistryObject<CreativeModeTab> BUILDING_TAB = TABS.register("wave_survivor_building",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.wavesurvivor.building"))
+                    .icon(() -> new ItemStack(KINGDOM_ARCHER_TOWER_ITEM.get()))
+                    .withTabsBefore(RELICS_TAB.getKey())
+                    .displayItems((params, output) -> {
                         output.accept(KINGDOM_ARCHER_TOWER_ITEM.get());
                         output.accept(KINGDOM_MAGE_TOWER_ITEM.get());
                         output.accept(KINGDOM_REPAIR_SHRINE_ITEM.get());
@@ -543,32 +725,10 @@ public class ModItems {
                         output.accept(KINGDOM_COLLECTOR_ITEM.get());
                         output.accept(KINGDOM_WORKSHOP_ITEM.get());
                         output.accept(OFFERING_BRAZIER_ITEM.get());
-                        output.accept(SURVIVOR_NOTEBOOK.get());
-                        output.accept(KEY_POUCH.get());
-                        output.accept(com.wavesurvivor.horde.roulette.SealedKey.create(1));
-                        output.accept(VESTIGE_COMPASS.get());
                         output.accept(SERAPH_SHRINE_ITEM.get());
-                        output.accept(GRACE_SHARD.get());
-                        output.accept(GRACE_FRAGMENT.get());
-                        output.accept(GRACE_HEART.get());
-                        output.accept(TAINT_SHARD.get());
-                        output.accept(TAINT_FRAGMENT.get());
-                        output.accept(TAINT_HEART.get());
-                        // Artisanat sacré et profane : nourriture
-                        output.accept(GOURDE_FRAICHE.get());
-                        output.accept(FIOLE_MIRAGE.get());
-                        output.accept(TABLETTE_RECONNAISSANCE.get());
-                        output.accept(BLESSED_BREAD.get());
-                        output.accept(SANCTIFIED_APPLE.get());
-                        output.accept(CELESTIAL_MEAD.get());
-                        output.accept(TAINTED_MEAT.get());
-                        output.accept(VOID_FRUIT.get());
-                        output.accept(BLACK_WINE.get());
-                        output.accept(RAW_HEART.get());
-                        output.accept(GRACE_FEAST_ITEM.get());
-                        // Artisanat sacré et profane : blocs de décoration
+                        output.accept(FUSION_ASTROLABE_ITEM.get());
+                        output.accept(CONQUEST_LAUNCHER_ITEM.get());
                         for (RegistryObject<Item> d : com.wavesurvivor.craft.CraftDecor.ITEMS) output.accept(d.get());
-                        // Artisanat sacré et profane : blocs utilitaires
                         output.accept(GRACE_LANTERN_ITEM.get());
                         output.accept(HOLY_FOUNTAIN_ITEM.get());
                         output.accept(VOTIVE_CANDLE_ITEM.get());
@@ -576,37 +736,6 @@ public class ModItems {
                         output.accept(PROFANE_OBELISK_ITEM.get());
                         output.accept(BLOOD_ALTAR_ITEM.get());
                         output.accept(RELIQUARY_SEAL_ITEM.get());
-                        // Artisanat sacré et profane : équipement
-                        output.accept(DAWN_BLADE.get());
-                        output.accept(BLESSED_ARROW.get());
-                        output.accept(GRACE_TOTEM.get());
-                        output.accept(TAINT_SCYTHE.get());
-                        output.accept(TAINTED_ARROW.get());
-                        output.accept(TAINT_TOTEM.get());
-                        // Armure du Séraphin
-                        output.accept(SERAPH_HELMET.get());
-                        output.accept(SERAPH_CHESTPLATE.get());
-                        output.accept(SERAPH_LEGGINGS.get());
-                        output.accept(SERAPH_BOOTS.get());
-                        output.accept(FALLEN_SERAPH_HELMET.get());
-                        output.accept(FALLEN_SERAPH_CHESTPLATE.get());
-                        output.accept(FALLEN_SERAPH_LEGGINGS.get());
-                        output.accept(FALLEN_SERAPH_BOOTS.get());
-                        output.accept(RIFT_HELMET.get());
-                        output.accept(RIFT_CHESTPLATE.get());
-                        output.accept(RIFT_LEGGINGS.get());
-                        output.accept(RIFT_BOOTS.get());
-                        output.accept(KINGDOM_COMPASS.get());
-                        output.accept(RELIQUAIRE_SCELLE.get());
-                        output.accept(RIFT_SHARD.get());
-                        output.accept(FIOLE_NEANT.get());
-                        output.accept(ELIXIR_RESISTANCE.get());
-                        output.accept(ELIXIR_FORCE.get());
-                        output.accept(PIERRE_RAPPEL.get());
-                        output.accept(KIT_PONT.get());
-                        output.accept(KIT_ENGIN.get());
-                        output.accept(LANTERNE_VIGIE.get());
-                        output.accept(RELANCE_BENEDICTION.get());
                         output.accept(SIEGE_CATAPULT_ITEM.get());
                         output.accept(SIEGE_BALLISTA_ITEM.get());
                         output.accept(KINGDOM_RAMPART_ITEM.get());
@@ -616,29 +745,6 @@ public class ModItems {
                         output.accept(KINGDOM_TRAP_FROST_ITEM.get());
                         output.accept(KINGDOM_TRAP_EXPLOSIVE_ITEM.get());
                         output.accept(KINGDOM_TRAP_SNARE_ITEM.get());
-
-                        // Une clé + un coffre par config de roulette chest (triés par nom)
-                        List<RouletteChestConfig> configs = new ArrayList<>();
-                        try {
-                            for (String k : RouletteChestRegistry.allKeys()) {
-                                RouletteChestConfig c = RouletteChestRegistry.get(k);
-                                if (c != null) configs.add(c);
-                            }
-                        } catch (Exception ignored) {}
-                        configs.sort((a, b) -> String.valueOf(a.chestName()).compareToIgnoreCase(String.valueOf(b.chestName())));
-
-                        Set<String> seen = new HashSet<>(); // l'onglet refuse deux stacks identiques
-                        if (configs.isEmpty()) {
-                            output.accept(ROULETTE_KEY.get()); // aucune config chargée : clé vierge
-                        }
-                        for (RouletteChestConfig c : configs) {
-                            ItemStack key = RouletteChestManager.createKeyItem(c);
-                            if (seen.add("k|" + key.getTag())) output.accept(key);
-                        }
-                        for (RouletteChestConfig c : configs) {
-                            ItemStack chest = RouletteChestManager.createChestItem(c);
-                            if (!chest.isEmpty() && seen.add("c|" + chest.getItem() + "|" + chest.getTag())) output.accept(chest);
-                        }
                     })
                     .build());
 

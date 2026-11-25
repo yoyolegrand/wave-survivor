@@ -37,6 +37,11 @@ public final class BlessingDraw {
      * @param exclude catégories à ne pas proposer (cartes déjà présentes)
      * @param family  famille demandée ("" = au hasard) ; si elle ne contient rien, elle est ignorée
      */
+    /** Catégorie interdite dans la Conquête (réglage de la horde), pour un joueur qui y est. */
+    private static boolean conquestBan(ServerPlayer p, String category) {
+        return com.wavesurvivor.horde.conquest.ConquestManager.inDim(p) && com.wavesurvivor.horde.conquest.ConquestRules.blessingBanned(category);
+    }
+
     public static List<String> draw(ServerPlayer p, int count, int wave, Collection<String> exclude, String family) {
         return draw(p, count, wave, exclude, family, true);
     }
@@ -52,6 +57,7 @@ public final class BlessingDraw {
         List<String> pool = new ArrayList<>();
         for (Map.Entry<String, List<RogueUpgrade>> e : byCat.entrySet()) {
             if (banned.contains(e.getKey()) || exclude.contains(e.getKey())) continue;
+            if (conquestBan(p, e.getKey())) continue;   // interdite dans la Conquête de cette horde
             if (CURSE.equals(e.getValue().get(0).family())) continue; // les malédictions ne viennent que par maybeCurse
             if (wantFamily && !family.equals(e.getValue().get(0).family())) continue;
             pool.add(e.getKey());
@@ -102,7 +108,12 @@ public final class BlessingDraw {
     public static void maybeCurse(ServerPlayer p, List<String> ids, List<Integer> replaceable, int wave) {
         JsonObject c = cursesCfg();
         if (!HordeJson.bool(c, "enabled", true) || ids.size() < 2 || replaceable.isEmpty()) return;
-        if (RNG.nextDouble() >= HordeJson.dbl(c, "chance", 0.10)) return;
+        double chance = HordeJson.dbl(c, "chance", 0.10);
+        if (com.wavesurvivor.horde.conquest.ConquestManager.inDim(p)) {   // Conquête : chance propre à la horde (−1 = réglage général)
+            int cc = com.wavesurvivor.horde.conquest.ConquestRules.blessInt("curseChance", -1);
+            if (cc >= 0) chance = cc / 100.0;
+        }
+        if (RNG.nextDouble() >= chance) return;
         for (String id : ids) {
             RogueUpgrade u = RogueUpgradeRegistry.get(id);
             if (u != null && CURSE.equals(u.family())) return; // déjà une malédiction sur la table
@@ -110,7 +121,7 @@ public final class BlessingDraw {
         Set<String> banned = RogueUpgradeManager.banned(p);
         Map<String, List<RogueUpgrade>> byCat = new LinkedHashMap<>();
         for (RogueUpgrade u : RogueUpgradeRegistry.all()) {
-            if (!CURSE.equals(u.family()) || banned.contains(u.category())) continue;
+            if (!CURSE.equals(u.family()) || banned.contains(u.category()) || conquestBan(p, u.category())) continue;
             if (u.maxLevel() > 0 && RogueUpgradeManager.getLevel(p, u.id()) >= u.maxLevel()) continue;
             byCat.computeIfAbsent(u.category(), k -> new ArrayList<>()).add(u);
         }
@@ -125,6 +136,39 @@ public final class BlessingDraw {
      * est remplacée : par la même catégorie à cette rareté si elle existe, sinon par une autre catégorie disponible à cette rareté.
      * @return vrai si une carte a été changée
      */
+    /**
+     * 2.2 — Toutes les cartes du menu montent à la rareté {@code rarity} (Autel corrompu : « une bénédiction légendaire ») : même catégorie
+     * à cette rareté si elle existe, sinon une autre catégorie absente du menu ; jamais de malédiction.
+     */
+    public static void forceRarity(ServerPlayer p, List<String> ids, int rarity) {
+        Set<String> banned = RogueUpgradeManager.banned(p);
+        Map<String, List<RogueUpgrade>> byCat = new LinkedHashMap<>();
+        for (RogueUpgrade u : RogueUpgradeRegistry.all()) {
+            if (u.rarity() != rarity || CURSE.equals(u.family()) || banned.contains(u.category()) || conquestBan(p, u.category())) continue;
+            if (u.maxLevel() > 0 && RogueUpgradeManager.getLevel(p, u.id()) >= u.maxLevel()) continue;
+            byCat.computeIfAbsent(u.category(), k -> new ArrayList<>()).add(u);
+        }
+        if (byCat.isEmpty()) return;
+        Set<String> used = new java.util.HashSet<>();
+        for (int i = 0; i < ids.size(); i++) {
+            RogueUpgrade u = RogueUpgradeRegistry.get(ids.get(i));
+            if (u != null && u.rarity() >= rarity && !CURSE.equals(u.family())) { used.add(u.category()); continue; }
+            List<RogueUpgrade> same = u == null ? null : byCat.get(u.category());
+            if (same != null && !used.contains(u.category())) {
+                ids.set(i, same.get(RNG.nextInt(same.size())).id());
+                used.add(u.category());
+                continue;
+            }
+            List<String> cats = new ArrayList<>(byCat.keySet());
+            cats.removeAll(used);
+            if (cats.isEmpty()) cats = new ArrayList<>(byCat.keySet());
+            String c = cats.get(RNG.nextInt(cats.size()));
+            List<RogueUpgrade> l = byCat.get(c);
+            ids.set(i, l.get(RNG.nextInt(l.size())).id());
+            used.add(c);
+        }
+    }
+
     public static boolean guarantee(ServerPlayer p, List<String> ids, int rarity, int wave) {
         if (ids.isEmpty()) return false;
         for (String id : ids) {
@@ -134,7 +178,7 @@ public final class BlessingDraw {
         Set<String> banned = RogueUpgradeManager.banned(p);
         Map<String, List<RogueUpgrade>> byCat = new LinkedHashMap<>();
         for (RogueUpgrade u : RogueUpgradeRegistry.all()) {
-            if (u.rarity() != rarity || CURSE.equals(u.family()) || banned.contains(u.category())) continue;
+            if (u.rarity() != rarity || CURSE.equals(u.family()) || banned.contains(u.category()) || conquestBan(p, u.category())) continue;
             if (u.maxLevel() > 0 && RogueUpgradeManager.getLevel(p, u.id()) >= u.maxLevel()) continue;
             byCat.computeIfAbsent(u.category(), k -> new ArrayList<>()).add(u);
         }

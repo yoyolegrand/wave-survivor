@@ -71,7 +71,7 @@ public class SeraphShrineScreen extends AbstractContainerScreen<SeraphShrineMenu
 
     @Override
     protected void renderBg(GuiGraphics g, float pt, int mx, int my) {
-        int themeIdx = theme(menu.stage());
+        int themeIdx = menu.mini == 1 ? 0 : menu.mini == 2 ? 2 : theme(menu.stage());   // statue miniature : couleurs de son camp
         if (menu.tab == SeraphShrineMenu.TAB_FORGE) { // dans la Forge, le thème suit l'alignement de l'objet posé
             String al = ShrineGear.alignOf(menu.forgeEquipment());
             if (ShrineGear.CONSECRATED.equals(al)) themeIdx = 0;
@@ -86,7 +86,7 @@ public class SeraphShrineScreen extends AbstractContainerScreen<SeraphShrineMenu
         // Onglets
         for (int i = 0; i < TAB_X.length; i++) {
             int tx = x + TAB_X[i];
-            boolean active = i == menu.tab, on = TAB_ENABLED[i];
+            boolean active = i == menu.tab, on = TAB_ENABLED[i] && menu.tabAllowed(i);
             g.fill(tx, y + 2, tx + 28, y + PANEL_Y + 2, th[0]);
             g.fill(tx + 1, y + 3, tx + 27, y + PANEL_Y + 2, active ? th[1] : darker(th[1]));
             if (active) g.fill(tx, y + 2, tx + 28, y + 4, th[2]);
@@ -422,7 +422,7 @@ public class SeraphShrineScreen extends AbstractContainerScreen<SeraphShrineMenu
         for (int i = 0; i < TAB_X.length; i++) {
             int tx = leftPos + TAB_X[i];
             if (mx >= tx && mx < tx + 28 && my >= topPos + 2 && my < topPos + PANEL_Y + 2) {
-                String tip = WSLang.t("shrine.tab." + i) + (TAB_ENABLED[i] ? "" : " §8(" + WSLang.t("shrine.tab_soon") + ")");
+                String tip = WSLang.t("shrine.tab." + i) + (TAB_ENABLED[i] && menu.tabAllowed(i) ? "" : " §8(" + WSLang.t(menu.tabAllowed(i) ? "shrine.tab_soon" : "shrine.tab_mini") + ")");
                 g.renderTooltip(font, Component.literal(tip), mx, my);
             }
         }
@@ -435,7 +435,7 @@ public class SeraphShrineScreen extends AbstractContainerScreen<SeraphShrineMenu
         if (button == 0) {
             for (int i = 0; i < TAB_X.length; i++) {
                 int tx = leftPos + TAB_X[i];
-                if (TAB_ENABLED[i] && mx >= tx && mx < tx + 28 && my >= topPos + 2 && my < topPos + PANEL_Y + 2) {
+                if (TAB_ENABLED[i] && menu.tabAllowed(i) && mx >= tx && mx < tx + 28 && my >= topPos + 2 && my < topPos + PANEL_Y + 2) {
                     if (menu.tab != i) {
                         menu.tab = i;
                         minecraft.gameMode.handleInventoryButtonClick(menu.containerId, i);

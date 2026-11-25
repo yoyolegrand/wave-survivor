@@ -1,0 +1,6 @@
+{
+ "parent": "wavesurvivor:block/war_forge",
+ "textures": {
+  "mouth": "wavesurvivor:block/war_forge_mouth_hot"
+ }
+}

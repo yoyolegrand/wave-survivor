@@ -75,8 +75,11 @@ public class BossManager {
                 living.setCustomNameVisible(true);
             }
             if (ent instanceof Mob mob) {
-                applyEquipment(mob, boss);
+                // finalizeSpawn AVANT l'équipement (comme HordeSpawner) : sinon le monstre vanilla remet son arme d'origine
+                // (Wither Squelette : épée en pierre) par-dessus celle choisie dans l'éditeur
                 mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null, null);
+                applyEquipment(mob, boss);
+                if (mob instanceof net.minecraft.world.entity.monster.AbstractSkeleton sk) sk.reassessWeaponGoal();   // arc ou corps à corps selon l'arme posée
                 com.wavesurvivor.horde.spawn.NetherSpawnFix.apply(mob); // adulte, pas de zombification
             }
 

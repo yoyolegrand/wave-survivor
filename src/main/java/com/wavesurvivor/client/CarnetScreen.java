@@ -4,54 +4,57 @@ import com.wavesurvivor.i18n.WSLang;
 import com.wavesurvivor.network.CarnetPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.registries.ForgeRegistries;
 
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
- * CARNET DU SURVIVANT : 4 onglets — Démarrage (5 pages courtes avec lien vers le Codex), Objectifs (cochés automatiquement),
- * Ressources (où on les gagne, à quoi elles servent) et recherche plein texte dans le Codex. Textes dans wslang (carnet.*).
+ * CARNET DU SURVIVANT : 4 onglets — Démarrage (7 étapes avec lien vers le Codex), Objectifs (cochés automatiquement),
+ * Ressources (où on les gagne, à quoi elles servent) et Codex (ouvre le Codex, curseur dans la recherche). Textes dans wslang (carnet.*).
+ * 2.2 — Style « carnet de cuir et parchemin » : couverture en cuir, page en papier, rubans d'onglets, texte à l'encre (sans ombre).
  */
 @OnlyIn(Dist.CLIENT)
 public class CarnetScreen extends Screen {
 
-    /** Pages de l'onglet Démarrage : {id du texte, page du Codex}. */
-    private static final String[][] START = {{"altar", "start"}, {"blessings", "blessings"}, {"renaissance", "renaissance"}, {"shrine", "shrine"}, {"kingdom", "kingdom"}};
+    /** Pages de l'onglet Démarrage : {id du texte, page du Codex, icône}. */
+    private static final String[][] START = {{"altar", "start", "minecraft:ender_eye"}, {"blessings", "blessings", "wavesurvivor:grace_shard"},
+            {"renaissance", "renaissance", "minecraft:experience_bottle"}, {"shrine", "shrine", "wavesurvivor:seraph_shrine"},
+            {"kingdom", "kingdom", "minecraft:golden_helmet"}, {"conquest", "conquest", "wavesurvivor:conquest_seal"}, {"rift", "rift", "wavesurvivor:rift_shard"}};
     /** Fiches de l'onglet Ressources : {id, objet d'icône}. */
     private static final String[][] RESOURCES = {
             {"coins", "minecraft:emerald"}, {"essence", "minecraft:echo_shard"}, {"materials", "minecraft:iron_ingot"},
             {"pr", "minecraft:experience_bottle"}, {"grace", "wavesurvivor:grace_fragment"}, {"taint", "wavesurvivor:taint_fragment"},
-            {"reagents", "minecraft:brewing_stand"}, {"mastery", "minecraft:enchanted_book"}, {"pouch", "wavesurvivor:key_pouch"}, {"vestige", "wavesurvivor:vestige_compass"}};
+            {"reagents", "minecraft:blaze_powder"}, {"mastery", "minecraft:enchanted_book"}, {"pouch", "wavesurvivor:key_pouch"}, {"vestige", "wavesurvivor:vestige_compass"},
+            {"seals", "wavesurvivor:conquest_seal"}, {"banner_xp", "minecraft:white_banner"}};
     private static final String[] TABS = {"start", "objectives", "resources", "codex"};
+    private static final int[] TAB_COLOR = {0x962828, 0x3C5A96, 0x6E3C96, 0xB48C28};
+    private static final String[] TAB_ICON = {"minecraft:book", "minecraft:writable_book", "minecraft:emerald", "minecraft:knowledge_book"};
 
-    private static final int SIDE_W = 128, ROW_H = 16, LINE_H = 10, OBJ_H = 38;
+    private static final ResourceLocation PAPER = new ResourceLocation("wavesurvivor", "textures/gui/carnet/paper.png");
+    private static final ResourceLocation LEATHER = new ResourceLocation("wavesurvivor", "textures/gui/carnet/leather.png");
+
+    /** Encre : couleur des codes § sur le papier. */
+    private static final int INK = 0x4A3524, INK_DARK = 0x1E120A, INK_RED = 0x8A2E12, INK_CMD = 0x7A4A00, INK_MUTED = 0x8A7658,
+            INK_GREEN = 0x2E6A1E, INK_LINK = 0x9A2418, INK_TEAL = 0x1F5F66;
 
     /** Dernier onglet consulté (gardé pendant la session). */
     private static int lastTab = 0;
 
     private final List<CarnetPacket.Obj> objectives;
-    private int tab = lastTab, sel = 0, scroll = 0;
-    private int left, top, panelW, panelH;
+    private int tab = lastTab == 3 ? 0 : lastTab, sel = 0, scroll = 0;
+    private int L, T, W, H;
     private List<FormattedCharSequence> lines = new ArrayList<>();
-    private EditBox search;
-    private String query = "";
-    private List<Hit> hits = new ArrayList<>();
-
-    /** Résultat de recherche : page du Codex et extrait. */
-    private record Hit(int page, String title, String snippet) {}
+    /** Lignes du Démarrage : index de paragraphe de chaque ligne (puce sur la première). */
+    private List<int[]> lineMeta = new ArrayList<>();
 
     public CarnetScreen(List<CarnetPacket.Obj> objectives) {
         super(Component.literal(WSLang.t("carnet.title")));
@@ -62,176 +65,164 @@ public class CarnetScreen extends Screen {
         Minecraft.getInstance().setScreen(new CarnetScreen(objectives));
     }
 
+    // ─── Encre ───
+
+    private static int inkOf(char code) {
+        return switch (code) {
+            case 'f' -> INK_DARK;
+            case '6' -> INK_RED;
+            case 'e' -> INK_CMD;
+            case '8' -> INK_MUTED;
+            case 'a', '2' -> INK_GREEN;
+            case 'c', '4' -> INK_LINK;
+            case 'b', '3' -> INK_TEAL;
+            default -> INK;
+        };
+    }
+
+    /** Texte « § » → composant à l'encre (les couleurs deviennent des encres, gras / italique / barré gardés). */
+    static MutableComponent ink(String s) {
+        MutableComponent out = Component.empty();
+        Style st = Style.EMPTY.withColor(TextColor.fromRgb(INK));
+        StringBuilder buf = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '§' && i + 1 < s.length()) {
+                if (buf.length() > 0) { out.append(Component.literal(buf.toString()).withStyle(st)); buf.setLength(0); }
+                char code = Character.toLowerCase(s.charAt(++i));
+                if ("0123456789abcdef".indexOf(code) >= 0) st = Style.EMPTY.withColor(TextColor.fromRgb(inkOf(code)));
+                else if (code == 'l') st = st.withBold(true);
+                else if (code == 'o') st = st.withItalic(true);
+                else if (code == 'm') st = st.withStrikethrough(true);
+                else if (code == 'n') st = st.withUnderlined(true);
+                else if (code == 'r') st = Style.EMPTY.withColor(TextColor.fromRgb(INK));
+                continue;
+            }
+            buf.append(c);
+        }
+        if (buf.length() > 0) out.append(Component.literal(buf.toString()).withStyle(st));
+        return out;
+    }
+
+    // ─── Mise en page ───
+
+    private int PX() { return L + 8; }
+    private int PY() { return T + 7; }
+    private int PW() { return W - 8 - 24; }
+    private int PH() { return H - 14; }
+    private static final int LEFT_W = 118;
+    private int RX() { return PX() + LEFT_W + 16; }
+    private int RW() { return PX() + PW() - 12 - RX(); }
+
     @Override
     protected void init() {
         clearWidgets();
-        panelW = Math.min(480, width - 16);
-        panelH = Math.min(320, height - 16);
-        left = (width - panelW) / 2;
-        top = (height - panelH) / 2;
-        addRenderableWidget(Button.builder(Component.literal(WSLang.t("ui.fermer")), b -> onClose())
-                .bounds(left + panelW - 66, top + 5, 60, 16).build());
-        // onglets : placés après le titre, largeur selon le texte (réduite proportionnellement si ça ne tient pas)
-        int startX = left + 8 + font.width("§l" + WSLang.t("carnet.title")) + 12;
-        int avail = left + panelW - 72 - 52 - startX;
-        // 2.1 — écran « Le cycle du Royaume » (tuto du Kingdom)
-        addRenderableWidget(Button.builder(Component.literal(WSLang.t("kingdom.tuto.carnet_cycle")), b -> Minecraft.getInstance().setScreen(new KingdomCycleScreen(this)))
-                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(WSLang.t("kingdom.cycle.title"))))
-                .bounds(left + panelW - 66 - 52, top + 5, 48, 16).build());
-        int[] ws = new int[TABS.length];
-        int total = 0;
-        for (int i = 0; i < TABS.length; i++) { ws[i] = font.width(WSLang.t("carnet.tab." + TABS[i])) + 12; total += ws[i] + 2; }
-        float k = total > avail ? avail / (float) total : 1f;
-        int bx0 = startX;
-        for (int i = 0; i < TABS.length; i++) {
-            final int t = i;
-            int w = Math.max(20, (int) (ws[i] * k));
-            Button b = Button.builder(Component.literal((i == tab ? "§e" : "§7") + WSLang.t("carnet.tab." + TABS[i])), x -> switchTab(t))
-                    .bounds(bx0, top + 5, w, 16).build();
-            addRenderableWidget(b);
-            bx0 += w + 2;
-        }
-        search = null;
-        if (tab == 3) {
-            search = new EditBox(font, left + 10, top + 30, panelW - 20, 16, Component.literal(WSLang.t("carnet.search")));
-            search.setHint(Component.literal("§8" + WSLang.t("carnet.search")));
-            search.setMaxLength(60);
-            search.setValue(query);
-            search.setResponder(s -> { query = s; scroll = 0; runSearch(); });
-            addRenderableWidget(search);
-            setInitialFocus(search);
-            runSearch();
-        }
+        W = Math.min(456, width - 16);
+        H = Math.min(320, height - 40);
+        L = (width - W) / 2;
+        T = (height - H) / 2 + 12;
         rebuildText();
     }
 
     private void switchTab(int t) {
+        if (t == 3) {   // Codex : il s'ouvre directement, curseur dans la recherche
+            CodexScreen.openSearch(this);
+            return;
+        }
         tab = lastTab = t;
         sel = 0;
         scroll = 0;
-        rebuildWidgets();
+        rebuildText();
+        click();
     }
-
-    // ─── Contenu textuel (Démarrage, Ressources) ───
-
-    private int textX() { return left + SIDE_W + 12; }
-    private int textW() { return panelW - SIDE_W - 28; }
-    private int bodyTop() { return top + 30; }
-    private int bodyBottom() { return top + panelH - 8; }
-    private int visibleLines() { return Math.max(1, (bodyBottom() - bodyTop() - 34) / LINE_H); }
 
     private int listSize() { return tab == 0 ? START.length : tab == 2 ? RESOURCES.length : 0; }
 
     private void rebuildText() {
         lines = new ArrayList<>();
+        lineMeta = new ArrayList<>();
+        int w = RW() - 8;
         if (tab == 0) {
             String id = START[Math.min(sel, START.length - 1)][0];
-            addWrapped(WSLang.t("carnet.start." + id));
+            int pi = 0;
+            for (String para : WSLang.t("carnet.start." + id).split("\n")) {
+                if (para.isBlank()) continue;
+                List<FormattedCharSequence> ls = font.split(ink(para), w);
+                for (int k = 0; k < ls.size(); k++) { lines.add(ls.get(k)); lineMeta.add(new int[]{pi, k == 0 ? 1 : 0}); }
+                pi++;
+            }
         } else if (tab == 2) {
             String id = RESOURCES[Math.min(sel, RESOURCES.length - 1)][0];
-            lines.add(FormattedCharSequence.EMPTY);
-            addWrapped("§6§l" + WSLang.t("carnet.res.where"));
-            addWrapped("§7" + WSLang.t("carnet.res." + id + ".where"));
-            lines.add(FormattedCharSequence.EMPTY);
-            addWrapped("§6§l" + WSLang.t("carnet.res.use"));
-            addWrapped("§7" + WSLang.t("carnet.res." + id + ".use"));
+            addSection("carnet.res.where", "carnet.res." + id + ".where", w);
+            addSection("carnet.res.use", "carnet.res." + id + ".use", w);
         }
         scroll = Math.max(0, Math.min(scroll, maxScroll()));
     }
 
-    private void addWrapped(String text) {
-        for (String para : text.split("\n", -1)) {
-            if (para.isEmpty()) { lines.add(FormattedCharSequence.EMPTY); continue; }
-            lines.addAll(font.split(Component.literal(para), textW()));
+    /** Ressources : sous-titre (marqué -1) puis texte. */
+    private void addSection(String head, String body, int w) {
+        lines.add(FormattedCharSequence.forward(WSLang.t(head), Style.EMPTY));
+        lineMeta.add(new int[]{-1, 0});
+        for (String para : ("§7" + WSLang.t(body)).split("\n")) {
+            if (para.isBlank()) continue;
+            for (FormattedCharSequence l : font.split(ink(para), w)) { lines.add(l); lineMeta.add(new int[]{0, 0}); }
         }
+        lines.add(FormattedCharSequence.EMPTY);
+        lineMeta.add(new int[]{0, 0});
+    }
+
+    private int textTop() { return PY() + 34; }
+    private int textBottom() { return PY() + PH() - (tab == 0 ? 40 : 10); }
+    private int lineH(int i) { return lineMeta.get(i)[0] == -1 ? 16 : lineMeta.get(i)[1] == 1 && i > 0 ? 13 : 10; }
+
+    private int textHeight() {
+        int h = 0;
+        for (int i = 0; i < lines.size(); i++) h += lineH(i);
+        return h;
     }
 
     private int maxScroll() {
-        return switch (tab) {
-            case 1 -> Math.max(0, objectives.size() * OBJ_H - (bodyBottom() - (top + 46)));
-            case 3 -> Math.max(0, hits.size() * 24 - (bodyBottom() - (top + 54)));
-            default -> Math.max(0, (lines.size() - visibleLines()) * LINE_H);
-        };
-    }
-
-    // ─── Recherche dans le Codex ───
-
-    /** Index du Codex (construit une fois) : texte normalisé de chaque page. */
-    private record PageIndex(String title, String normTitle, List<String> plain, List<String> norm) {}
-    private static List<PageIndex> index = null;
-
-    private static String normalize(String s) {
-        String t = Normalizer.normalize(s.replaceAll("§.", ""), Normalizer.Form.NFD).replaceAll("\\p{M}", "");
-        return t.toLowerCase(Locale.ROOT);
-    }
-
-    private static List<PageIndex> index() {
-        if (index != null) return index;
-        List<PageIndex> out = new ArrayList<>();
-        for (String id : CodexScreen.PAGES) {
-            String title = WSLang.t("codex." + id);
-            List<String> plain = new ArrayList<>(), norm = new ArrayList<>();
-            try {
-                for (String l : CodexScreen.content(id)) {
-                    String p = l.replaceAll("§.", "").trim();
-                    if (p.isEmpty()) continue;
-                    plain.add(p);
-                    norm.add(normalize(p));
-                }
-            } catch (Exception ignored) { /* page dépendant d'un état indisponible : titre seul */ }
-            out.add(new PageIndex(title, normalize(title), plain, norm));
-        }
-        index = out;
-        return out;
-    }
-
-    private void runSearch() {
-        hits = new ArrayList<>();
-        String q = normalize(query.trim());
-        if (q.length() < 2) return;
-        List<PageIndex> idx = index();
-        List<Hit> titleHits = new ArrayList<>(), bodyHits = new ArrayList<>();
-        for (int i = 0; i < idx.size(); i++) {
-            PageIndex pg = idx.get(i);
-            String snippet = null;
-            for (int j = 0; j < pg.norm().size(); j++) {
-                if (pg.norm().get(j).contains(q)) { snippet = pg.plain().get(j); break; }
-            }
-            if (pg.normTitle().contains(q)) titleHits.add(new Hit(i, pg.title(), snippet == null ? "" : snippet));
-            else if (snippet != null) bodyHits.add(new Hit(i, pg.title(), snippet));
-        }
-        hits.addAll(titleHits);
-        hits.addAll(bodyHits);
+        int view = (tab == 1 ? PY() + PH() - 6 - (PY() + 28) : textBottom() - textTop());
+        int total = tab == 1 ? objectives.size() * 36 : textHeight();
+        return Math.max(0, total - view);
     }
 
     // ─── Interaction ───
 
-    private boolean inSide(double mx) { return mx >= left + 6 && mx < left + SIDE_W; }
-
     @Override
     public boolean mouseClicked(double mx, double my, int btn) {
-        if (super.mouseClicked(mx, my, btn)) return true;
-        if (btn != 0) return false;
-        if ((tab == 0 || tab == 2) && inSide(mx)) {
-            int row = (int) Math.floor((my - (top + 30)) / ROW_H);
-            if (row >= 0 && row < listSize()) { sel = row; scroll = 0; rebuildText(); click(); return true; }
+        if (btn != 0) return super.mouseClicked(mx, my, btn);
+        for (int t = 0; t < TABS.length; t++) {
+            int tx = L + 24 + t * 104, th = t == tab ? 17 : 14;
+            if (UiKit.in(mx, my, tx, T - th, 96, th)) { switchTab(t); return true; }
         }
-        if (tab == 0) { // bouton « Voir dans le Codex »
-            int bx = textX(), by = bodyBottom() - 20;
-            if (mx >= bx && mx < bx + 150 && my >= by && my < by + 16) {
-                CodexScreen.openAt(this, START[sel][1]);
-                return true;
+        if (tab == 0 || tab == 2) {
+            int y0 = PY() + 28;
+            int step = tab == 0 ? 15 : 14;
+            if (mx >= PX() + 6 && mx < PX() + LEFT_W + 6) {
+                int row = (int) Math.floor((my - y0) / step);
+                if (my >= y0 && row >= 0 && row < listSize()) { sel = row; scroll = 0; rebuildText(); click(); return true; }
             }
         }
-        if (tab == 3) {
-            int y0 = top + 54;
-            int row = (int) Math.floor((my - y0 + scroll) / 24.0);
-            if (my >= y0 && row >= 0 && row < hits.size()) {
-                CodexScreen.openAt(this, CodexScreen.PAGES[hits.get(row).page()]);
+        if (tab == 0) {
+            int by = PY() + PH() - 34;
+            if (UiKit.in(mx, my, RX(), by, font.width(WSLang.t("carnet.see_codex")) + 12, 11)) { CodexScreen.openAt(this, START[sel][1]); return true; }
+            if ("kingdom".equals(START[sel][0]) && UiKit.in(mx, my, RX() + font.width(WSLang.t("carnet.see_codex")) + 24, by, font.width(WSLang.t("carnet.kingdom_cycle_link")) + 4, 11)) {
+                Minecraft.getInstance().setScreen(new KingdomCycleScreen(this));
                 return true;
             }
+            int ny = PY() + PH() - 18, cx = RX() + RW() / 2;
+            if (UiKit.in(mx, my, cx - 34, ny - 2, 12, 12)) { step(-1); return true; }
+            if (UiKit.in(mx, my, cx + 22, ny - 2, 12, 12)) { step(1); return true; }
         }
-        return false;
+        return super.mouseClicked(mx, my, btn);
+    }
+
+    private void step(int d) {
+        sel = Math.floorMod(sel + d, START.length);
+        scroll = 0;
+        rebuildText();
+        click();
     }
 
     private static void click() {
@@ -241,121 +232,201 @@ public class CarnetScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double delta) {
-        int step = tab == 1 ? 16 : tab == 3 ? 24 : LINE_H * 3;
-        scroll = Math.max(0, Math.min(maxScroll(), scroll - (int) Math.signum(delta) * step));
+        scroll = Math.max(0, Math.min(maxScroll(), scroll - (int) Math.signum(delta) * 18));
         return true;
+    }
+
+    @Override
+    public boolean keyPressed(int key, int sc, int mods) {
+        if (tab == 0 && (key == 263 || key == 262)) { step(key == 263 ? -1 : 1); return true; }
+        return super.keyPressed(key, sc, mods);
     }
 
     // ─── Rendu ───
 
-    private String rewardText(CarnetPacket.Obj o) {
-        List<String> parts = new ArrayList<>();
-        if (o.pr() > 0) parts.add(WSLang.t("carnet.reward.pr", o.pr()));
-        for (int i = 0; i < o.items().size(); i++) {
-            Item it = ForgeRegistries.ITEMS.getValue(new ResourceLocation(o.items().get(i)));
-            if (it != null) parts.add(o.counts().get(i) + "× " + Component.translatable(it.getDescriptionId()).getString());
-        }
-        return String.join(", ", parts);
+    private void tile(GuiGraphics g, ResourceLocation tex, int x0, int y0, int x1, int y1, int size) {
+        for (int y = y0; y < y1; y += size)
+            for (int x = x0; x < x1; x += size) {
+                int w = Math.min(size, x1 - x), h = Math.min(size, y1 - y);
+                g.blit(tex, x, y, 0, 0, w, h, size, size);
+            }
     }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         renderBackground(g);
-        g.fill(left, top, left + panelW, top + panelH, 0xF0141018);
-        g.fill(left, top, left + panelW, top + 2, 0xFFF59E0B);
-        g.drawString(font, "§6§l" + WSLang.t("carnet.title"), left + 8, top + 9, 0xFFFFFFFF);
+        // Rubans d'onglets (derrière la couverture : l'actif dépasse plus)
+        for (int t = 0; t < TABS.length; t++) {
+            int tx = L + 24 + t * 104, th = t == tab ? 17 : 14, col = 0xFF000000 | TAB_COLOR[t];
+            g.fill(tx, T - th, tx + 96, T + 2, t == tab ? col : UiKit.dim(col, 0.8f));
+            g.fill(tx, T - th, tx + 96, T - th + 1, UiKit.dim(col, 1.25f) | 0xFF000000);
+            UiKit.item(g, TAB_ICON[t], tx + 4, T - th + 2, 12);
+            g.drawString(font, WSLang.t("carnet.tab." + TABS[t]), tx + 19, T - th + 4, 0xFFFFFFFF, true);
+        }
+        // Couverture en cuir + élastique
+        tile(g, LEATHER, L, T, L + W, T + H, 32);
+        g.renderOutline(L, T, W, H, 0xFF3A1E14);
+        g.fill(L + W - 18, T, L + W - 12, T + H, 0xFF28160E);
+        // Page en papier, assombrie sur les bords
+        int px = PX(), py = PY(), pw = PW(), ph = PH();
+        tile(g, PAPER, px, py, px + pw, py + ph, 128);
+        for (int k = 0; k < 6; k++) {
+            int a = (int) (26 * (1 - k / 6f)) << 24;
+            g.fill(px + k, py, px + k + 1, py + ph, a);
+            g.fill(px + pw - k - 1, py, px + pw - k, py + ph, a);
+            g.fill(px, py + k, px + pw, py + k + 1, a);
+            g.fill(px, py + ph - k - 1, px + pw, py + ph - k, a);
+        }
         switch (tab) {
-            case 0, 2 -> renderListTab(g, mx, my);
-            case 1 -> renderObjectives(g);
-            default -> renderSearch(g, mx, my);
+            case 0 -> renderStart(g, mx, my);
+            case 1 -> renderObjectives(g, mx, my);
+            default -> renderResources(g, mx, my);
         }
         super.render(g, mx, my, pt);
     }
 
-    private void renderListTab(GuiGraphics g, int mx, int my) {
-        g.fill(left + SIDE_W + 4, top + 28, left + SIDE_W + 5, top + panelH - 8, 0x55FFFFFF);
+    /** Colonne de gauche (Démarrage, Ressources) : sommaire, ligne pointillée. */
+    private void renderSummary(GuiGraphics g, int mx, int my, boolean numbered) {
+        int px = PX(), py = PY();
+        UiKit.cz(g, font, WSLang.t("carnet.summary"), px + 10, py + 10, 9f, 0xFF000000 | INK_RED, false);
+        int step = numbered ? 15 : 14;
         for (int i = 0; i < listSize(); i++) {
-            int y = top + 30 + i * ROW_H;
-            boolean hover = inSide(mx) && my >= y && my < y + ROW_H - 2;
-            if (i == sel) g.fill(left + 6, y, left + SIDE_W, y + ROW_H - 2, 0x66F59E0B);
-            else if (hover) g.fill(left + 6, y, left + SIDE_W, y + ROW_H - 2, 0x33FFFFFF);
-            String name = WSLang.t(tab == 0 ? "carnet.start." + START[i][0] + ".t" : "carnet.res." + RESOURCES[i][0]);
-            if (font.width(name) > SIDE_W - 28) name = font.plainSubstrByWidth(name, SIDE_W - 32) + "…";
-            if (tab == 2) {
-                Item it = ForgeRegistries.ITEMS.getValue(new ResourceLocation(RESOURCES[i][1]));
-                if (it != null) g.renderItem(new ItemStack(it), left + 8, y - 1);
-                g.drawString(font, (i == sel ? "§f" : "§7") + name, left + 26, y + 4, 0xFFFFFFFF);
-            } else {
-                g.drawString(font, (i == sel ? "§f" : "§7") + (i + 1) + ". " + name, left + 10, y + 4, 0xFFFFFFFF);
+            int y = py + 28 + i * step;
+            boolean cur = i == sel, hv = UiKit.in(mx, my, px + 6, y, LEFT_W, step);
+            String icon = numbered ? START[i][2] : RESOURCES[i][1];
+            UiKit.item(g, icon, px + 12, y, 12);
+            String name = WSLang.t(numbered ? "carnet.start." + START[i][0] + ".t" : "carnet.res." + RESOURCES[i][0]);
+            String lab = (numbered ? (i + 1) + ". " : "") + name;
+            int maxW = LEFT_W - 24;
+            if (font.width(lab) > maxW) lab = font.plainSubstrByWidth(lab, maxW - 6) + "…";
+            g.drawString(font, ink((cur ? "§f" : hv ? "§6" : "§7") + lab), px + 28, y + 2, 0xFFFFFFFF, false);
+            if (cur) {
+                g.fill(px + 28, y + 11, px + 28 + font.width(lab), y + 12, 0xFF000000 | INK_LINK);
+                for (int k = 0; k < 4; k++) g.fill(px + 5, y + 2 + k, px + 6 + k, y + 9 - k, 0xFF000000 | INK_LINK);
             }
         }
-        String head = WSLang.t(tab == 0 ? "carnet.start." + START[sel][0] + ".t" : "carnet.res." + RESOURCES[sel][0]);
-        g.drawString(font, "§e§l" + head, textX(), top + 30, 0xFFFFFFFF);
-        int vis = visibleLines(), first = scroll / LINE_H, ty = top + 46;
-        g.enableScissor(textX(), ty, textX() + textW() + 6, ty + vis * LINE_H);
-        for (int i = 0; i < vis && i + first < lines.size(); i++) g.drawString(font, lines.get(i + first), textX(), ty + i * LINE_H, 0xFFFFFFFF);
-        g.disableScissor();
-        if (tab == 0) {
-            int bx = textX(), by = bodyBottom() - 20;
-            boolean hover = mx >= bx && mx < bx + 150 && my >= by && my < by + 16;
-            g.fill(bx, by, bx + 150, by + 16, hover ? 0xFFB07408 : 0xFF8A5A06);
-            g.drawCenteredString(font, "§f" + WSLang.t("carnet.see_codex"), bx + 75, by + 4, 0xFFFFFFFF);
-        }
+        for (int y = py + 24; y < py + PH() - 6; y += 3) g.fill(px + LEFT_W + 8, y, px + LEFT_W + 9, y + 1, 0xFFAA8C64);
     }
 
-    private void renderObjectives(GuiGraphics g) {
+    private void renderHeader(GuiGraphics g, String icon, String title) {
+        int rx = RX();
+        UiKit.item(g, icon, rx, PY() + 9, 16);
+        UiKit.cz(g, font, title, rx + 21, PY() + 12, 10f, 0xFF000000 | INK_DARK, false);
+        g.fill(rx, PY() + 29, rx + RW(), PY() + 30, 0xFF8A6A40);
+    }
+
+    private void renderStart(GuiGraphics g, int mx, int my) {
+        renderSummary(g, mx, my, true);
+        renderHeader(g, START[sel][2], WSLang.t("carnet.start." + START[sel][0] + ".t"));
+        renderLines(g);
+        int rx = RX(), by = PY() + PH() - 34;
+        String link = WSLang.t("carnet.see_codex");
+        boolean hv = UiKit.in(mx, my, rx, by, font.width(link) + 12, 11);
+        g.drawString(font, ink((hv ? "§6" : "§c") + "» " + link), rx + 2, by + 1, 0xFFFFFFFF, false);
+        g.fill(rx, by + 11, rx + font.width("» " + link) + 4, by + 12, 0xFF000000 | INK_LINK);
+        if ("kingdom".equals(START[sel][0])) {   // 2.1 → 2.2 : le cycle du Royaume, en lien
+            String k = WSLang.t("carnet.kingdom_cycle_link");
+            int kx = rx + font.width("» " + link) + 24;
+            boolean kh = UiKit.in(mx, my, kx, by, font.width(k) + 4, 11);
+            g.drawString(font, ink((kh ? "§6" : "§c") + k), kx, by + 1, 0xFFFFFFFF, false);
+            g.fill(kx, by + 11, kx + font.width(k), by + 12, 0xFF000000 | INK_LINK);
+        }
+        int ny = PY() + PH() - 18, cx = rx + RW() / 2;
+        String n = (sel + 1) + " / " + START.length;
+        g.drawString(font, ink("§c◀"), cx - 32, ny, 0xFFFFFFFF, false);
+        g.drawString(font, ink("§8" + n), cx - font.width(n) / 2, ny, 0xFFFFFFFF, false);
+        g.drawString(font, ink("§c▶"), cx + 24, ny, 0xFFFFFFFF, false);
+    }
+
+    private void renderResources(GuiGraphics g, int mx, int my) {
+        renderSummary(g, mx, my, false);
+        renderHeader(g, RESOURCES[sel][1], WSLang.t("carnet.res." + RESOURCES[sel][0]));
+        renderLines(g);
+    }
+
+    /** Texte de droite : paragraphes avec puce carrée rouge (Démarrage), sous-titres en Cinzel rouge (Ressources). */
+    private void renderLines(GuiGraphics g) {
+        int top = textTop(), bottom = textBottom(), x = RX();
+        g.enableScissor(x - 4, top, x + RW() + 4, bottom);
+        int y = top - scroll;
+        for (int i = 0; i < lines.size(); i++) {
+            int lh = lineH(i);
+            int[] meta = lineMeta.get(i);
+            if (meta[1] == 1 && i > 0) y += 3;
+            if (y + 10 >= top && y <= bottom) {
+                if (meta[0] == -1) {
+                    StringBuilder sb = new StringBuilder();
+                    lines.get(i).accept((idx, st, cp) -> { sb.appendCodePoint(cp); return true; });
+                    UiKit.cz(g, font, sb.toString(), x, y + 3, 9f, 0xFF000000 | INK_RED, false);
+                } else {
+                    if (tab == 0 && meta[1] == 1) g.fill(x, y + 3, x + 3, y + 6, 0xFF000000 | INK_LINK);
+                    g.drawString(font, lines.get(i), x + (tab == 0 ? 7 : 0), y, 0xFFFFFFFF, false);
+                }
+            }
+            y += meta[1] == 1 && i > 0 ? lh - 3 : lh;
+        }
+        g.disableScissor();
+    }
+
+    private void renderObjectives(GuiGraphics g, int mx, int my) {
+        int px = PX(), py = PY(), pw = PW(), ph = PH();
+        // Page lignée, marge rouge
+        for (int y = py + 26; y < py + ph - 4; y += 12) g.fill(px + 6, y, px + pw - 6, y + 1, 0xFFC8B896);
+        g.fill(px + 34, py + 4, px + 35, py + ph - 4, 0xFFD28C82);
         int done = 0;
         for (CarnetPacket.Obj o : objectives) if (o.done()) done++;
-        g.drawString(font, "§e§l" + WSLang.t("carnet.tab.objectives") + " §7" + done + "/" + objectives.size(), left + 10, top + 30, 0xFFFFFFFF);
+        UiKit.cz(g, font, WSLang.t("carnet.tab.objectives"), px + 42, py + 9, 11f, 0xFF000000 | INK_DARK, false);
+        String cnt = done + " / " + objectives.size();
+        g.drawString(font, ink("§8" + cnt), px + pw - 12 - font.width(cnt), py + 12, 0xFFFFFFFF, false);
         if (objectives.isEmpty()) {
-            g.drawString(font, "§7" + WSLang.t("carnet.no_objectives"), left + 10, top + 50, 0xFFFFFFFF);
+            g.drawString(font, ink("§7" + WSLang.t("carnet.no_objectives")), px + 42, py + 34, 0xFFFFFFFF, false);
             return;
         }
-        int y0 = top + 46, h = bodyBottom() - y0;
-        g.enableScissor(left + 6, y0, left + panelW - 6, y0 + h);
-        int w = panelW - 28;
+        int y0 = py + 28, bottom = py + ph - 6;
+        g.enableScissor(px + 4, y0, px + pw - 4, bottom);
         for (int i = 0; i < objectives.size(); i++) {
             CarnetPacket.Obj o = objectives.get(i);
-            int y = y0 + i * OBJ_H - scroll;
-            if (y + OBJ_H < y0 || y > y0 + h) continue;
-            g.fill(left + 10, y, left + 10 + w, y + OBJ_H - 4, o.done() ? 0x33406A2A : 0x22FFFFFF);
-            g.drawString(font, o.done() ? "§a☑" : "§7☐", left + 16, y + 4, 0xFFFFFFFF);
-            g.drawString(font, (o.done() ? "§a" : "§f") + WSLang.t("carnet.obj." + o.id()), left + 30, y + 4, 0xFFFFFFFF);
+            int y = y0 + i * 36 - scroll;
+            if (y + 36 < y0 || y > bottom) continue;
+            // Case à l'encre, coche verte si fait
+            int bx = px + 20, by = y + 4;
+            g.renderOutline(bx, by, 9, 9, 0xFF000000 | INK);
+            if (o.done()) {
+                for (int k = 0; k < 3; k++) g.fill(bx + 1 + k, by + 4 + k, bx + 3 + k, by + 6 + k, 0xFF000000 | INK_GREEN);
+                for (int k = 0; k < 6; k++) g.fill(bx + 4 + k, by + 6 - k, bx + 6 + k, by + 8 - k, 0xFF000000 | INK_GREEN);
+            }
+            UiKit.item(g, o.icon(), px + 40, y + 2, 12);
+            String name = WSLang.t("carnet.obj." + o.id());
+            g.drawString(font, ink((o.done() ? "§8" : "§f") + name), px + 56, y + 4, 0xFFFFFFFF, false);
+            if (o.done()) g.fill(px + 56, y + 8, px + 56 + font.width(name), y + 9, 0xFF000000 | INK_MUTED);
+            // Récompenses à droite
+            int rx = px + pw - 12;
+            for (int k = o.items().size() - 1; k >= 0; k--) {
+                String c = "×" + o.counts().get(k);
+                rx -= font.width(c);
+                g.drawString(font, ink("§8" + c), rx, y + 4, 0xFFFFFFFF, false);
+                rx -= 13;
+                UiKit.item(g, o.items().get(k), rx, y + 2, 12);
+                rx -= 4;
+            }
+            if (o.pr() > 0) {
+                String pr = WSLang.t("carnet.reward.pr", o.pr());
+                rx -= font.width(pr);
+                g.drawString(font, ink((o.done() ? "§8" : "§6") + pr), rx, y + 4, 0xFFFFFFFF, false);
+            }
+            // Description, progression
+            boolean bar = o.threshold() > 1;
             String desc = WSLang.t("carnet.obj." + o.id() + ".d");
-            if (font.width(desc) > w - 130) desc = font.plainSubstrByWidth(desc, w - 134) + "…";
-            g.drawString(font, "§8" + desc, left + 30, y + 15, 0xFFFFFFFF);
-            String rw = rewardText(o);
-            g.drawString(font, (o.done() ? "§8" : "§6") + WSLang.t("carnet.reward") + " " + rw, left + 30, y + 25, 0xFFFFFFFF);
-            // progression
-            int bx = left + 10 + w - 112, bw = 100;
-            g.fill(bx, y + 6, bx + bw, y + 12, 0x66000000);
-            g.fill(bx, y + 6, bx + (int) (bw * Math.min(1.0, o.progress() / (double) o.threshold())), y + 12, o.done() ? 0xFF55AA33 : 0xFFF59E0B);
-            g.drawString(font, "§7" + o.progress() + "/" + o.threshold(), bx + bw - font.width(o.progress() + "/" + o.threshold()), y + 15, 0xFFFFFFFF);
-        }
-        g.disableScissor();
-    }
-
-    private void renderSearch(GuiGraphics g, int mx, int my) {
-        int y0 = top + 54, h = bodyBottom() - y0;
-        if (query.trim().length() < 2) {
-            g.drawString(font, "§7" + WSLang.t("carnet.search.hint"), left + 10, y0 + 4, 0xFFFFFFFF);
-            return;
-        }
-        if (hits.isEmpty()) {
-            g.drawString(font, "§7" + WSLang.t("carnet.search.none"), left + 10, y0 + 4, 0xFFFFFFFF);
-            return;
-        }
-        g.enableScissor(left + 6, y0, left + panelW - 6, y0 + h);
-        for (int i = 0; i < hits.size(); i++) {
-            Hit hit = hits.get(i);
-            int y = y0 + i * 24 - scroll;
-            if (y + 24 < y0 || y > y0 + h) continue;
-            boolean hover = mx >= left + 10 && mx < left + panelW - 10 && my >= y && my < y + 22;
-            g.fill(left + 10, y, left + panelW - 10, y + 22, hover ? 0x44F59E0B : 0x22FFFFFF);
-            g.drawString(font, "§e" + hit.title(), left + 14, y + 3, 0xFFFFFFFF);
-            String sn = hit.snippet();
-            if (font.width(sn) > panelW - 40) sn = font.plainSubstrByWidth(sn, panelW - 46) + "…";
-            g.drawString(font, "§7" + sn, left + 14, y + 12, 0xFFFFFFFF);
+            int dw = pw - 56 - 12 - (bar ? 66 : 0);
+            if (font.width(desc) > dw) desc = font.plainSubstrByWidth(desc, dw - 6) + "…";
+            g.drawString(font, ink("§8" + desc), px + 56, y + 16, 0xFFFFFFFF, false);
+            if (bar) {
+                int gx = px + pw - 12 - 56, gy = y + 18;
+                g.renderOutline(gx - 1, gy - 1, 58, 6, 0xFF000000 | INK);
+                g.fill(gx, gy, gx + (int) (56 * Math.min(1.0, o.progress() / (double) o.threshold())), gy + 4, 0xFF000000 | INK_LINK);
+                String p = Math.min(o.progress(), o.threshold()) + "/" + o.threshold();
+                g.drawString(font, ink("§8" + p), gx + 56 - font.width(p), gy + 6, 0xFFFFFFFF, false);
+            }
         }
         g.disableScissor();
     }

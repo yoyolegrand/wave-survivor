@@ -1,0 +1,21 @@
+{
+  "type": "wavesurvivor:knowledge",
+  "category": "misc",
+  "banner": "veteran",
+  "level": 3,
+  "ingredients": [
+    {
+      "item": "minecraft:bread"
+    },
+    {
+      "item": "minecraft:cooked_beef"
+    },
+    {
+      "item": "minecraft:dried_kelp"
+    }
+  ],
+  "result": {
+    "item": "wavesurvivor:campaign_ration",
+    "count": 2
+  }
+}

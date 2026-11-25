@@ -121,6 +121,8 @@ public class HordeSafety {
         HordeManager hm = HordeManager.get();
         if (hm != null && hm.isRunning()) return;                                // une horde tourne : rien à nettoyer
         if (com.wavesurvivor.horde.invasion.InvasionManager.active()) return;    // 1.7 : une invasion de village tourne
+        // 2.2 : monstres d'une Conquête en cours (chunk rechargé pendant la partie) ; les restes d'une partie interrompue sont loin de la nouvelle
+        if (com.wavesurvivor.horde.conquest.ConquestManager.active() && event.getLevel().dimension() == com.wavesurvivor.horde.conquest.ConquestManager.DIM) return;
         Entity e = event.getEntity();
         if (isLeftover(e)) {
             event.setCanceled(true);

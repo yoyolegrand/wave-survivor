@@ -229,7 +229,7 @@ public class RelicEffects {
         if (e == null) return false;
         var data = e.getPersistentData();
         if (data.getBoolean("ws_elite") || data.getBoolean("ws_kingdom_guardian") || data.getBoolean("ws_obj_champion")) return true;
-        if (com.wavesurvivor.horde.boss.BossManager.isBoss(e.getUUID())) return true;
+        if (com.wavesurvivor.horde.boss.BossManager.isBoss(e.getUUID()) || com.wavesurvivor.horde.conquest.ConquestRun.isBoss(e.getUUID())) return true;
         return e instanceof net.minecraft.world.entity.boss.wither.WitherBoss || e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon
                 || e instanceof net.minecraft.world.entity.monster.warden.Warden;
     }
@@ -484,9 +484,11 @@ public class RelicEffects {
         if (!hasRelic(p, ModItems.TALISMAN_SOUFFLE.get())) return;
         var hm = com.wavesurvivor.horde.HordeManager.get();
         long now = p.serverLevel().getGameTime();
-        if (hm.isRunning()) {
+        int conqKey = com.wavesurvivor.horde.conquest.ConquestRun.runKey();   // Conquête : « vague » = étage de la forteresse
+        int waveKey = hm.isRunning() ? hm.getCurrentWave() : conqKey;
+        if (hm.isRunning() || conqKey >= 0) {
             Integer used = TALISMAN_WAVE.get(p.getUUID());
-            if (used != null && used == hm.getCurrentWave()) {
+            if (used != null && used == waveKey) {
                 // Set Inebéranlable (4 pièces) : un 2e déclenchement par vague
                 int n = TALISMAN_COUNT.getOrDefault(p.getUUID(), 1);
                 if (n >= RelicSets.talismanUses(p)) return; // déjà utilisé cette vague
@@ -494,7 +496,7 @@ public class RelicEffects {
             } else {
                 TALISMAN_COUNT.put(p.getUUID(), 1);
             }
-            TALISMAN_WAVE.put(p.getUUID(), hm.getCurrentWave());
+            TALISMAN_WAVE.put(p.getUUID(), waveKey);
         } else {
             Long last = TALISMAN_TIME.get(p.getUUID());
             if (last != null && now - last < 6000) return; // 5 min hors horde
@@ -598,7 +600,7 @@ public class RelicEffects {
         LivingEntity dead = event.getEntity();
         if (!(dead instanceof Enemy) || dead instanceof com.wavesurvivor.entity.BrecheEntity
                 || dead instanceof com.wavesurvivor.entity.TotemEntity) return;
-        if (!com.wavesurvivor.horde.HordeManager.get().isRunning()) return;
+        if (!(p instanceof net.minecraft.server.level.ServerPlayer) || !com.wavesurvivor.horde.benediction.RogueUpgradeManager.inRun((net.minecraft.server.level.ServerPlayer) p)) return;
         if (RNG.nextDouble() >= scaled(p, ModItems.CLE_GARDIEN.get(), 0.10f)) return; // 10 / 15 / 20 %
         int total = 0;
         for (String[] k : KEYS) total += Integer.parseInt(k[1]);
@@ -619,12 +621,12 @@ public class RelicEffects {
     public void onMerchantOpen(net.minecraftforge.event.entity.player.PlayerContainerEvent.Open event) {
         if (!(event.getContainer() instanceof net.minecraft.world.inventory.MerchantMenu menu)) return;
         Player p = event.getEntity();
-        if (p.level().isClientSide || !com.wavesurvivor.horde.HordeManager.get().isRunning()) return;
+        if (p.level().isClientSide || !com.wavesurvivor.horde.benediction.RogueUpgradeManager.inRun((net.minecraft.server.level.ServerPlayer) p)) return;
         float tongue = Math.min(0.5f, scaled(p, ModItems.LANGUE_ARGENT.get(), 0.25f)); // 25 / 37 / 50 %
         if (tongue <= 0) return;
         for (net.minecraft.world.item.trading.MerchantOffer o : menu.getOffers()) {
             int base = o.getBaseCostA().getCount();
-            int cut = (int) Math.floor(base * tongue);
+            int cut = base > 1 ? Math.max(1, (int) Math.floor(base * tongue)) : 0;   // au moins 1 de remise (petits prix)
             if (cut > 0) o.addToSpecialPriceDiff(-cut);
         }
         p.displayClientMessage(com.wavesurvivor.i18n.WSLang.c("relic.silver_tongue"), true);
@@ -656,7 +658,7 @@ public class RelicEffects {
     public void onMerchantOpenPurse(net.minecraftforge.event.entity.player.PlayerContainerEvent.Open event) {
         if (!(event.getContainer() instanceof net.minecraft.world.inventory.MerchantMenu menu)) return;
         Player p = event.getEntity();
-        if (p.level().isClientSide || !com.wavesurvivor.horde.HordeManager.get().isRunning()) return;
+        if (p.level().isClientSide || !com.wavesurvivor.horde.benediction.RogueUpgradeManager.inRun((net.minecraft.server.level.ServerPlayer) p)) return;
         if (!hasRelic(p, ModItems.BOURSE_COLPORTEUR.get())) return;
         int n = 0;
         for (net.minecraft.world.item.trading.MerchantOffer o : menu.getOffers()) {
@@ -679,7 +681,7 @@ public class RelicEffects {
         var rnd = e.getEntity().getRandom();
         for (net.minecraft.world.entity.item.ItemEntity ie : e.getDrops()) {
             ItemStack st = ie.getItem();
-            if (!com.wavesurvivor.altar.AltarDefense.isCurrency(st)) continue;
+            if (!com.wavesurvivor.altar.AltarDefense.isCurrency(st) && !(com.wavesurvivor.horde.conquest.ConquestManager.active() && st.is(ModItems.CONQUEST_SEAL.get()))) continue;
             double extra = st.getCount() * scaled(p, ModItems.BOURSE_COLPORTEUR.get(), 0.15f);
             int add = (int) Math.floor(extra) + (rnd.nextDouble() < extra - Math.floor(extra) ? 1 : 0);
             if (add > 0) {

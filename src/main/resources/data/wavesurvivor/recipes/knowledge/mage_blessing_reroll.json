@@ -1,0 +1,33 @@
+{
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "irons_spellbooks"
+    }
+  ],
+  "type": "wavesurvivor:knowledge",
+  "category": "misc",
+  "banner": "mage",
+  "level": 7,
+  "ingredients": [
+    {
+      "item": "minecraft:paper"
+    },
+    {
+      "item": "wavesurvivor:grace_shard"
+    },
+    {
+      "item": "wavesurvivor:grace_shard"
+    },
+    {
+      "item": "irons_spellbooks:arcane_essence"
+    },
+    {
+      "item": "irons_spellbooks:arcane_essence"
+    }
+  ],
+  "result": {
+    "item": "wavesurvivor:relance_benediction",
+    "count": 1
+  }
+}

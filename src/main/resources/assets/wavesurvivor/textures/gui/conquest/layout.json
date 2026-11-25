@@ -1,0 +1,1004 @@
+{
+ "_doc": "Kit carte de Conquête. Unités = px du plateau 2400×1350 (échelle 1). Voir FICHE_CARTE_CONQUETE.md.",
+ "board": {
+  "file": "boards/sky.png",
+  "size": [
+   2400,
+   1350
+  ]
+ },
+ "projection": {
+  "col_vec": [
+   391.21,
+   -85.108
+  ],
+  "z_vec": [
+   2.8813,
+   6.5507
+  ],
+  "lane_width": 96,
+  "formula": "pos(col, lane) = origin + map_scale * (col * col_vec + (0.5 - lane) * lane_width * z_vec)",
+  "default_map_scale": 0.9,
+  "default_origin_note": "origin tel que la colonne 2 tombe en (1200, 810) du plateau"
+ },
+ "islands": {
+  "combat": {
+   "file": "islands/combat.png",
+   "size": [
+    265,
+    251
+   ],
+   "anchor": [
+    125.0,
+    135.4
+   ],
+   "ring": "rings/ring.png",
+   "radius": 12
+  },
+  "sanctuary": {
+   "file": "islands/sanctuary.png",
+   "size": [
+    272,
+    298
+   ],
+   "anchor": [
+    128.0,
+    184.4
+   ],
+   "ring": "rings/ring.png",
+   "radius": 12
+  },
+  "treasure": {
+   "file": "islands/treasure.png",
+   "size": [
+    263,
+    247
+   ],
+   "anchor": [
+    125.0,
+    127.4
+   ],
+   "ring": "rings/ring.png",
+   "radius": 12
+  },
+  "merchant": {
+   "file": "islands/merchant.png",
+   "size": [
+    275,
+    258
+   ],
+   "anchor": [
+    128.0,
+    144.4
+   ],
+   "ring": "rings/ring.png",
+   "radius": 12
+  },
+  "cursed": {
+   "file": "islands/cursed.png",
+   "size": [
+    266,
+    276
+   ],
+   "anchor": [
+    126.0,
+    159.4
+   ],
+   "ring": "rings/ring.png",
+   "radius": 12
+  },
+  "boss": {
+   "file": "islands/boss.png",
+   "size": [
+    397,
+    402
+   ],
+   "anchor": [
+    192.0,
+    235.2
+   ],
+   "ring": "rings/ring_large.png",
+   "radius": 19
+  },
+  "unknown": {
+   "file": "islands/unknown.png",
+   "size": [
+    273,
+    249
+   ],
+   "anchor": [
+    129.0,
+    134.4
+   ],
+   "ring": "rings/ring.png",
+   "radius": 12
+  },
+  "camp": {
+   "file": "islands/camp.png",
+   "size": [
+    270,
+    233
+   ],
+   "anchor": [
+    132.0,
+    115.4
+   ],
+   "ring": "rings/ring.png",
+   "radius": 12
+  },
+  "pact": {
+   "file": "islands/pact.png",
+   "size": [
+    275,
+    282
+   ],
+   "anchor": [
+    128.0,
+    168.4
+   ],
+   "ring": "rings/ring.png",
+   "radius": 12
+  },
+  "event": {
+   "file": "islands/event.png",
+   "size": [
+    270,
+    238
+   ],
+   "anchor": [
+    129.0,
+    119.4
+   ],
+   "ring": "rings/ring.png",
+   "radius": 12
+  },
+  "combat_nether": {
+   "file": "islands/combat_nether.png",
+   "size": [
+    284,
+    293
+   ],
+   "anchor": [
+    129.0,
+    172.2
+   ],
+   "ring": "rings/ring.png",
+   "radius": 12
+  },
+  "combat_stone": {
+   "file": "islands/combat_stone.png",
+   "size": [
+    258,
+    250
+   ],
+   "anchor": [
+    123.0,
+    135.2
+   ],
+   "ring": "rings/ring.png",
+   "radius": 12
+  },
+  "combat_frost": {
+   "file": "islands/combat_frost.png",
+   "size": [
+    263,
+    266
+   ],
+   "anchor": [
+    125.0,
+    149.2
+   ],
+   "ring": "rings/ring.png",
+   "radius": 12
+  },
+  "combat_desert": {
+   "file": "islands/combat_desert.png",
+   "size": [
+    266,
+    254
+   ],
+   "anchor": [
+    126.0,
+    139.2
+   ],
+   "ring": "rings/ring.png",
+   "radius": 12
+  },
+  "combat_rift": {
+   "file": "islands/combat_rift.png",
+   "size": [
+    302,
+    324
+   ],
+   "anchor": [
+    139.0,
+    209.2
+   ],
+   "ring": "rings/ring.png",
+   "radius": 12
+  },
+  "combat_ruins": {
+   "file": "islands/combat_ruins.png",
+   "size": [
+    266,
+    268
+   ],
+   "anchor": [
+    125.0,
+    149.2
+   ],
+   "ring": "rings/ring.png",
+   "radius": 12
+  }
+ },
+ "rings": {
+  "normal": {
+   "file": "rings/ring.png",
+   "size": [
+    272,
+    200
+   ],
+   "anchor": [
+    136.0,
+    117.4
+   ]
+  },
+  "large": {
+   "file": "rings/ring_large.png",
+   "size": [
+    402,
+    288
+   ],
+   "anchor": [
+    201.0,
+    160.2
+   ]
+  }
+ },
+ "bridges": [
+  {
+   "from_lane": 0.16666666666666666,
+   "to_lane": 0.16666666666666666,
+   "from_boss": false,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/aa_plank.png",
+    "anchor": [
+     -89.8,
+     78.8
+    ]
+   },
+   "runes": {
+    "file": "bridges/aa_runes.png",
+    "anchor": [
+     -81.8,
+     84.8
+    ]
+   }
+  },
+  {
+   "from_lane": 0.16666666666666666,
+   "to_lane": 0.25,
+   "from_boss": false,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/ab_plank.png",
+    "anchor": [
+     -80.8,
+     114.8
+    ]
+   },
+   "runes": {
+    "file": "bridges/ab_runes.png",
+    "anchor": [
+     -73.8,
+     122.8
+    ]
+   }
+  },
+  {
+   "from_lane": 0.16666666666666666,
+   "to_lane": 0.5,
+   "from_boss": false,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/ac_plank.png",
+    "anchor": [
+     -44.8,
+     241.8
+    ]
+   },
+   "runes": {
+    "file": "bridges/ac_runes.png",
+    "anchor": [
+     -39.8,
+     253.8
+    ]
+   }
+  },
+  {
+   "from_lane": 0.16666666666666666,
+   "to_lane": 0.75,
+   "from_boss": false,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/ad_plank.png",
+    "anchor": [
+     -17.8,
+     391.8
+    ]
+   },
+   "runes": {
+    "file": "bridges/ad_runes.png",
+    "anchor": [
+     -10.8,
+     400.8
+    ]
+   }
+  },
+  {
+   "from_lane": 0.16666666666666666,
+   "to_lane": 0.8333333333333334,
+   "from_boss": false,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/ae_plank.png",
+    "anchor": [
+     -11.8,
+     448.8
+    ]
+   },
+   "runes": {
+    "file": "bridges/ae_runes.png",
+    "anchor": [
+     -3.8,
+     451.8
+    ]
+   }
+  },
+  {
+   "from_lane": 0.25,
+   "to_lane": 0.16666666666666666,
+   "from_boss": false,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/ba_plank.png",
+    "anchor": [
+     -95.8,
+     39.4
+    ]
+   },
+   "runes": {
+    "file": "bridges/ba_runes.png",
+    "anchor": [
+     -86.8,
+     47.4
+    ]
+   }
+  },
+  {
+   "from_lane": 0.25,
+   "to_lane": 0.25,
+   "from_boss": false,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/bb_plank.png",
+    "anchor": [
+     -89.8,
+     77.4
+    ]
+   },
+   "runes": {
+    "file": "bridges/bb_runes.png",
+    "anchor": [
+     -81.8,
+     84.4
+    ]
+   }
+  },
+  {
+   "from_lane": 0.25,
+   "to_lane": 0.5,
+   "from_boss": false,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/bc_plank.png",
+    "anchor": [
+     -57.8,
+     200.4
+    ]
+   },
+   "runes": {
+    "file": "bridges/bc_runes.png",
+    "anchor": [
+     -50.8,
+     207.4
+    ]
+   }
+  },
+  {
+   "from_lane": 0.25,
+   "to_lane": 0.75,
+   "from_boss": false,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/bd_plank.png",
+    "anchor": [
+     -24.8,
+     339.4
+    ]
+   },
+   "runes": {
+    "file": "bridges/bd_runes.png",
+    "anchor": [
+     -19.8,
+     350.4
+    ]
+   }
+  },
+  {
+   "from_lane": 0.25,
+   "to_lane": 0.8333333333333334,
+   "from_boss": false,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/be_plank.png",
+    "anchor": [
+     -16.8,
+     390.4
+    ]
+   },
+   "runes": {
+    "file": "bridges/be_runes.png",
+    "anchor": [
+     -10.8,
+     401.4
+    ]
+   }
+  },
+  {
+   "from_lane": 0.5,
+   "to_lane": 0.16666666666666666,
+   "from_boss": false,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/ca_plank.png",
+    "anchor": [
+     -89.0,
+     -4.8
+    ]
+   },
+   "runes": {
+    "file": "bridges/ca_runes.png",
+    "anchor": [
+     -80.0,
+     -3.8
+    ]
+   }
+  },
+  {
+   "from_lane": 0.5,
+   "to_lane": 0.25,
+   "from_boss": false,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/cb_plank.png",
+    "anchor": [
+     -93.0,
+     5.2
+    ]
+   },
+   "runes": {
+    "file": "bridges/cb_runes.png",
+    "anchor": [
+     -84.0,
+     6.2
+    ]
+   }
+  },
+  {
+   "from_lane": 0.5,
+   "to_lane": 0.5,
+   "from_boss": false,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/cc_plank.png",
+    "anchor": [
+     -90.0,
+     77.2
+    ]
+   },
+   "runes": {
+    "file": "bridges/cc_runes.png",
+    "anchor": [
+     -82.0,
+     84.2
+    ]
+   }
+  },
+  {
+   "from_lane": 0.5,
+   "to_lane": 0.75,
+   "from_boss": false,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/cd_plank.png",
+    "anchor": [
+     -56.0,
+     200.2
+    ]
+   },
+   "runes": {
+    "file": "bridges/cd_runes.png",
+    "anchor": [
+     -51.0,
+     207.2
+    ]
+   }
+  },
+  {
+   "from_lane": 0.5,
+   "to_lane": 0.8333333333333334,
+   "from_boss": false,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/ce_plank.png",
+    "anchor": [
+     -46.0,
+     242.2
+    ]
+   },
+   "runes": {
+    "file": "bridges/ce_runes.png",
+    "anchor": [
+     -39.0,
+     253.2
+    ]
+   }
+  },
+  {
+   "from_lane": 0.75,
+   "to_lane": 0.16666666666666666,
+   "from_boss": false,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/da_plank.png",
+    "anchor": [
+     -71.2,
+     -24.0
+    ]
+   },
+   "runes": {
+    "file": "bridges/da_runes.png",
+    "anchor": [
+     -65.2,
+     -23.0
+    ]
+   }
+  },
+  {
+   "from_lane": 0.75,
+   "to_lane": 0.25,
+   "from_boss": false,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/db_plank.png",
+    "anchor": [
+     -76.2,
+     -19.0
+    ]
+   },
+   "runes": {
+    "file": "bridges/db_runes.png",
+    "anchor": [
+     -70.2,
+     -18.0
+    ]
+   }
+  },
+  {
+   "from_lane": 0.75,
+   "to_lane": 0.5,
+   "from_boss": false,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/dc_plank.png",
+    "anchor": [
+     -93.2,
+     5.0
+    ]
+   },
+   "runes": {
+    "file": "bridges/dc_runes.png",
+    "anchor": [
+     -84.2,
+     6.0
+    ]
+   }
+  },
+  {
+   "from_lane": 0.75,
+   "to_lane": 0.75,
+   "from_boss": false,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/dd_plank.png",
+    "anchor": [
+     -91.2,
+     77.0
+    ]
+   },
+   "runes": {
+    "file": "bridges/dd_runes.png",
+    "anchor": [
+     -82.2,
+     85.0
+    ]
+   }
+  },
+  {
+   "from_lane": 0.75,
+   "to_lane": 0.8333333333333334,
+   "from_boss": false,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/de_plank.png",
+    "anchor": [
+     -80.2,
+     114.0
+    ]
+   },
+   "runes": {
+    "file": "bridges/de_runes.png",
+    "anchor": [
+     -74.2,
+     123.0
+    ]
+   }
+  },
+  {
+   "from_lane": 0.8333333333333334,
+   "to_lane": 0.16666666666666666,
+   "from_boss": false,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/ea_plank.png",
+    "anchor": [
+     -68.2,
+     -28.4
+    ]
+   },
+   "runes": {
+    "file": "bridges/ea_runes.png",
+    "anchor": [
+     -61.2,
+     -27.4
+    ]
+   }
+  },
+  {
+   "from_lane": 0.8333333333333334,
+   "to_lane": 0.25,
+   "from_boss": false,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/eb_plank.png",
+    "anchor": [
+     -71.2,
+     -22.4
+    ]
+   },
+   "runes": {
+    "file": "bridges/eb_runes.png",
+    "anchor": [
+     -65.2,
+     -23.4
+    ]
+   }
+  },
+  {
+   "from_lane": 0.8333333333333334,
+   "to_lane": 0.5,
+   "from_boss": false,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/ec_plank.png",
+    "anchor": [
+     -87.2,
+     -5.4
+    ]
+   },
+   "runes": {
+    "file": "bridges/ec_runes.png",
+    "anchor": [
+     -80.2,
+     -3.4
+    ]
+   }
+  },
+  {
+   "from_lane": 0.8333333333333334,
+   "to_lane": 0.75,
+   "from_boss": false,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/ed_plank.png",
+    "anchor": [
+     -96.2,
+     39.6
+    ]
+   },
+   "runes": {
+    "file": "bridges/ed_runes.png",
+    "anchor": [
+     -86.2,
+     47.6
+    ]
+   }
+  },
+  {
+   "from_lane": 0.8333333333333334,
+   "to_lane": 0.8333333333333334,
+   "from_boss": false,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/ee_plank.png",
+    "anchor": [
+     -90.2,
+     76.6
+    ]
+   },
+   "runes": {
+    "file": "bridges/ee_runes.png",
+    "anchor": [
+     -81.2,
+     84.6
+    ]
+   }
+  },
+  {
+   "from_lane": 0.16666666666666666,
+   "to_lane": 0.5,
+   "from_boss": false,
+   "to_boss": true,
+   "plank": {
+    "file": "bridges/acX_plank.png",
+    "anchor": [
+     -44.8,
+     203.8
+    ]
+   },
+   "runes": {
+    "file": "bridges/acX_runes.png",
+    "anchor": [
+     -39.8,
+     213.8
+    ]
+   }
+  },
+  {
+   "from_lane": 0.25,
+   "to_lane": 0.5,
+   "from_boss": false,
+   "to_boss": true,
+   "plank": {
+    "file": "bridges/bcX_plank.png",
+    "anchor": [
+     -57.8,
+     166.4
+    ]
+   },
+   "runes": {
+    "file": "bridges/bcX_runes.png",
+    "anchor": [
+     -50.8,
+     172.4
+    ]
+   }
+  },
+  {
+   "from_lane": 0.5,
+   "to_lane": 0.5,
+   "from_boss": false,
+   "to_boss": true,
+   "plank": {
+    "file": "bridges/ccX_plank.png",
+    "anchor": [
+     -90.0,
+     61.2
+    ]
+   },
+   "runes": {
+    "file": "bridges/ccX_runes.png",
+    "anchor": [
+     -82.0,
+     69.2
+    ]
+   }
+  },
+  {
+   "from_lane": 0.75,
+   "to_lane": 0.5,
+   "from_boss": false,
+   "to_boss": true,
+   "plank": {
+    "file": "bridges/dcX_plank.png",
+    "anchor": [
+     -93.2,
+     5.0
+    ]
+   },
+   "runes": {
+    "file": "bridges/dcX_runes.png",
+    "anchor": [
+     -84.2,
+     6.0
+    ]
+   }
+  },
+  {
+   "from_lane": 0.8333333333333334,
+   "to_lane": 0.5,
+   "from_boss": false,
+   "to_boss": true,
+   "plank": {
+    "file": "bridges/ecX_plank.png",
+    "anchor": [
+     -87.2,
+     -5.4
+    ]
+   },
+   "runes": {
+    "file": "bridges/ecX_runes.png",
+    "anchor": [
+     -80.2,
+     -4.4
+    ]
+   }
+  },
+  {
+   "from_lane": 0.5,
+   "to_lane": 0.16666666666666666,
+   "from_boss": true,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/Xca_plank.png",
+    "anchor": [
+     -152.0,
+     -19.8
+    ]
+   },
+   "runes": {
+    "file": "bridges/Xca_runes.png",
+    "anchor": [
+     -144.0,
+     -20.8
+    ]
+   }
+  },
+  {
+   "from_lane": 0.5,
+   "to_lane": 0.25,
+   "from_boss": true,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/Xcb_plank.png",
+    "anchor": [
+     -160.0,
+     -3.8
+    ]
+   },
+   "runes": {
+    "file": "bridges/Xcb_runes.png",
+    "anchor": [
+     -151.0,
+     -4.8
+    ]
+   }
+  },
+  {
+   "from_lane": 0.5,
+   "to_lane": 0.5,
+   "from_boss": true,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/Xcc_plank.png",
+    "anchor": [
+     -155.0,
+     77.2
+    ]
+   },
+   "runes": {
+    "file": "bridges/Xcc_runes.png",
+    "anchor": [
+     -148.0,
+     83.2
+    ]
+   }
+  },
+  {
+   "from_lane": 0.5,
+   "to_lane": 0.75,
+   "from_boss": true,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/Xcd_plank.png",
+    "anchor": [
+     -103.0,
+     199.2
+    ]
+   },
+   "runes": {
+    "file": "bridges/Xcd_runes.png",
+    "anchor": [
+     -98.0,
+     207.2
+    ]
+   }
+  },
+  {
+   "from_lane": 0.5,
+   "to_lane": 0.8333333333333334,
+   "from_boss": true,
+   "to_boss": false,
+   "plank": {
+    "file": "bridges/Xce_plank.png",
+    "anchor": [
+     -84.0,
+     242.2
+    ]
+   },
+   "runes": {
+    "file": "bridges/Xce_runes.png",
+    "anchor": [
+     -79.0,
+     253.2
+    ]
+   }
+  }
+ ],
+ "state_colors": {
+  "current": "46E6DC",
+  "visited": "46E6DC",
+  "selected": "FFD666",
+  "available": "E8E2D4",
+  "locked": "6E7288",
+  "boss": "F06E50"
+ },
+ "ui": {
+  "nine_slice_border": 20,
+  "outer_margin": 8,
+  "panel": [
+   "ui/panel_fill.png",
+   "ui/panel_frame.png",
+   "ui/panel_glow.png"
+  ],
+  "button": [
+   "ui/button_fill.png",
+   "ui/button_frame.png",
+   "ui/button_glow.png"
+  ],
+  "tag": [
+   "ui/tag_fill.png",
+   "ui/tag_frame.png",
+   "ui/tag_glow.png"
+  ],
+  "ink": "0C0E1A",
+  "gold": "DEB868",
+  "teal": "46E6DC",
+  "text": "E8E2D4",
+  "muted": "A0A0B0"
+ },
+ "fx": {
+  "clouds": "fx/clouds.png",
+  "vignette": "fx/vignette.png",
+  "hover_halo": "fx/hover_halo.png"
+ },
+ "fonts": {
+  "title": "wavesurvivor:cinzel_title",
+  "heading": "wavesurvivor:cinzel",
+  "body": "wavesurvivor:inter",
+  "body_bold": "wavesurvivor:inter_bold"
+ },
+ "_themed_islands": "Îles de combat par thème de forteresse : islands.combat_<theme> (stone, nether, frost, desert, rift, ruins). Thème inconnu, perso ou île non révélée : islands.combat."
+}

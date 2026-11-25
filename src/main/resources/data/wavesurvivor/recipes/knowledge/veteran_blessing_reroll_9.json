@@ -1,0 +1,39 @@
+{
+  "type": "wavesurvivor:knowledge",
+  "category": "misc",
+  "banner": "veteran",
+  "level": 9,
+  "ingredients": [
+    {
+      "item": "minecraft:paper"
+    },
+    {
+      "item": "minecraft:paper"
+    },
+    {
+      "item": "wavesurvivor:grace_fragment"
+    },
+    {
+      "item": "wavesurvivor:conquest_seal"
+    },
+    {
+      "item": "wavesurvivor:conquest_seal"
+    },
+    {
+      "item": "wavesurvivor:conquest_seal"
+    },
+    {
+      "item": "wavesurvivor:conquest_seal"
+    },
+    {
+      "item": "wavesurvivor:conquest_seal"
+    },
+    {
+      "item": "wavesurvivor:conquest_seal"
+    }
+  ],
+  "result": {
+    "item": "wavesurvivor:relance_benediction",
+    "count": 2
+  }
+}

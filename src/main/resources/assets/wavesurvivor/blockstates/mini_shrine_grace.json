@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "wavesurvivor:block/mini_shrine_grace"
+    },
+    "facing=south": {
+      "model": "wavesurvivor:block/mini_shrine_grace"
+    },
+    "facing=east": {
+      "model": "wavesurvivor:block/mini_shrine_grace"
+    },
+    "facing=west": {
+      "model": "wavesurvivor:block/mini_shrine_grace"
+    }
+  }
+}

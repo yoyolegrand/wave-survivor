@@ -1,0 +1,24 @@
+{
+  "type": "wavesurvivor:knowledge",
+  "category": "misc",
+  "banner": "warrior",
+  "level": 3,
+  "ingredients": [
+    {
+      "item": "minecraft:bread"
+    },
+    {
+      "item": "minecraft:bread"
+    },
+    {
+      "item": "minecraft:bread"
+    },
+    {
+      "item": "wavesurvivor:grace_shard"
+    }
+  ],
+  "result": {
+    "item": "wavesurvivor:blessed_bread",
+    "count": 2
+  }
+}

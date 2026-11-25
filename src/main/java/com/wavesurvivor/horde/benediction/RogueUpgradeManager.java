@@ -124,6 +124,19 @@ public class RogueUpgradeManager {
                 p.getName().getString(), id, newLevel);
     }
 
+    /** 2.2 — Retire un niveau d'une bénédiction (Oracle de la Conquête) : ses modificateurs sont retirés puis recalculés. */
+    public static void removeOneLevel(ServerPlayer p, String id) {
+        int lvl = getLevel(p, id);
+        if (lvl <= 0) return;
+        RogueUpgrade upg = RogueUpgradeRegistry.get(id);
+        if (upg != null) for (RogueUpgrade.AttributeMod mod : upg.modifiers()) {
+            AttributeInstance instance = p.getAttribute(mod.attribute());
+            if (instance != null) instance.removeModifier(makeModifierUuid(id, mod));
+        }
+        setLevel(p, id, lvl - 1);
+        reapplyAll(p);
+    }
+
     /**
      * Recalcule tous les modifiers d'attribut pour ce joueur en fonction de son NBT.
      * Retire d'abord chaque modifier existant (par UUID), puis en ajoute un nouveau avec amount * level.
@@ -188,11 +201,18 @@ public class RogueUpgradeManager {
      * Une partie sauvegardée attend sa reprise (horde, Kingdom ou Faille) : les bénédictions du joueur (et le « déjà choisi
      * pour cette vague / ce Calme ») doivent survivre à la reconnexion. Effacées à l'abandon de la sauvegarde.
      */
+    /** Partie en cours pour ce joueur : horde (Kingdom, Faille…) ou Conquête dont il fait partie (2.2 : la Conquête n'est pas une horde). */
+    public static boolean inRun(ServerPlayer p) {
+        return com.wavesurvivor.horde.HordeManager.get().isRunning()
+                || com.wavesurvivor.horde.conquest.ConquestManager.active() && com.wavesurvivor.horde.conquest.ConquestManager.member(p.getUUID());
+    }
+
     public static boolean keptForResume(MinecraftServer server) {
         if (server == null) return false;
         try {
             return com.wavesurvivor.horde.HordeSession.get(server).present()
-                    || com.wavesurvivor.horde.rift.RiftSession.get(server).present();
+                    || com.wavesurvivor.horde.rift.RiftSession.get(server).present()
+                    || com.wavesurvivor.horde.conquest.ConquestSession.get(server).present();   // Conquête à reprendre
         } catch (Exception e) {
             return false;
         }
@@ -290,15 +310,38 @@ public class RogueUpgradeManager {
     }
 
     /** Choix fait : le menu en attente disparaît. */
-    public static void onChosen(ServerPlayer p) { PENDING.remove(p.getUUID()); }
+    public static void onChosen(ServerPlayer p) { PENDING.remove(p.getUUID()); FORCED.remove(p.getUUID()); }
+
+    /** 2.2 — Rareté imposée au menu en cours (Autel corrompu) : gardée quand on relance. */
+    private static final java.util.Map<UUID, Integer> FORCED = new java.util.HashMap<>();
+
+    /** Menu dont TOUTES les cartes sont de rareté {@code rarity} au moins (3 = légendaire), sans malédiction ; même après une relance. */
+    public static void openMenu(ServerPlayer p, int wave, int rarity) {
+        grant(p, wave);
+        List<String> choices = BlessingDraw.draw(p, menuSize(p), wave, java.util.List.of(), "");
+        if (choices.isEmpty()) return;
+        BlessingDraw.forceRarity(p, choices, rarity);
+        FORCED.put(p.getUUID(), rarity);
+        sendMenu(p, choices, wave);
+        p.playNotifySound(SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1.0f, 1.0f);
+    }
 
     public static void dropPending(UUID id) { PENDING.remove(id); }
+
+    /** 2.2 — /ws benediction reopen : rouvre le menu en attente (fermé par Échap) avec les mêmes cartes. Faux s'il n'y en a pas. */
+    public static boolean reopen(ServerPlayer p) {
+        Pending pe = PENDING.get(p.getUUID());
+        if (pe == null) return false;
+        sendMenu(p, pe.ids(), pe.wave());
+        return true;
+    }
 
     private static int menuSize(ServerPlayer p) {
         // Héritage — Seigneur 3 : +1 choix de bénédiction
         // Seigneur 3 : +1 choix ; Renaissance rang 3 et plus : +1 choix (1.9)
         return Math.max(1, cfgInt("", "choices", MENU_CHOICES)) + (com.wavesurvivor.horde.renaissance.Heritage.has(p,
-                com.wavesurvivor.horde.renaissance.Heritage.Branch.LORD, 3) ? 1 : 0) + (com.wavesurvivor.horde.renaissance.Heritage.rank(p) >= 3 ? 1 : 0);
+                com.wavesurvivor.horde.renaissance.Heritage.Branch.LORD, 3) ? 1 : 0) + (com.wavesurvivor.horde.renaissance.Heritage.rank(p) >= 3 ? 1 : 0)
+                + com.wavesurvivor.horde.conquest.ConquestStandards.extraBlessingChoices(p);   // 2.2 : Tacticien (Vétéran, Conquête)
     }
 
     private static void sendMenu(ServerPlayer p, List<String> ids, int wave) {
@@ -319,7 +362,12 @@ public class RogueUpgradeManager {
      * bannies. Le client reçoit un OpenBenedictionScreenPacket et affiche BenedictionSelectionScreen. Peut être ré-appelé via /ws benediction menu.
      */
     public static void openMenu(ServerPlayer p) {
-        int wave = com.wavesurvivor.horde.HordeManager.get().getCurrentWave();
+        openMenu(p, com.wavesurvivor.horde.HordeManager.get().getCurrentWave());
+    }
+
+    /** 2.2 — Menu pour une « vague » donnée (Conquête : pas de horde en cours, la vague équivalente vient de la forteresse et de l'étage). */
+    public static void openMenu(ServerPlayer p, int wave) {
+        FORCED.remove(p.getUUID());
         grant(p, wave);
         List<String> choices = BlessingDraw.draw(p, menuSize(p), wave, java.util.List.of(), "");
         if (choices.isEmpty()) return;
@@ -384,7 +432,9 @@ public class RogueUpgradeManager {
         while (fi < fresh.size() && choices.size() < menuSize(p)) choices.add(fresh.get(fi++));
         List<Integer> free = new ArrayList<>();
         for (int i = 0; i < choices.size(); i++) if (!kept.contains(choices.get(i))) free.add(i);
-        BlessingDraw.maybeCurse(p, choices, free, pe.wave());
+        Integer forced = FORCED.get(p.getUUID());
+        if (forced != null) BlessingDraw.forceRarity(p, choices, forced);   // Autel corrompu : la relance reste légendaire
+        else BlessingDraw.maybeCurse(p, choices, free, pe.wave());
         sendMenu(p, choices, pe.wave());
         p.playNotifySound(SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, 0.6f, 1.2f);
     }

@@ -51,6 +51,7 @@ public class WaveSurvivorMod {
         // Register des blocks/items custom (DeferredRegister sur mod event bus)
         ModBlocks.register(modEventBus);
         ModItems.register(modEventBus);
+        com.wavesurvivor.registry.ModRecipes.register(modEventBus);   // 2.2 : fusion des élixirs
         // Langue du mod (anglais par défaut, /ws lang fr)
         com.wavesurvivor.i18n.WSLang.loadSettings();
         // Configuration d'origine du mod : copie des fichiers manquants (premier lancement uniquement)
@@ -211,6 +212,7 @@ public class WaveSurvivorMod {
 
     private void commonSetup(final FMLCommonSetupEvent event) {
         event.enqueueWork(NetworkHandler::register);
+        if (net.minecraftforge.fml.ModList.get().isLoaded("curios")) event.enqueueWork(com.wavesurvivor.fusion.FusionCurios::init);   // 2.2 : Astrolabe de fusion
         LOGGER.info("[WaveSurvivor] commonSetup terminé.");
     }
 

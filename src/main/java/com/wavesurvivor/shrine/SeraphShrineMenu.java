@@ -48,27 +48,44 @@ public class SeraphShrineMenu extends AbstractContainerMenu {
     private final Slot offerSlot, fuseInSlot, fuseOutSlot, equipSlot, fragSlot;
     /** Onglet affiché (client et serveur : décide quels emplacements sont actifs). */
     public int tab = TAB_OFFER;
+    /** 2.2 — Statue miniature : 0 = Sanctuaire complet, 1 = bénie (grâce), 2 = corrompue (souillure) : Fusion et Forge seulement, fragments de son camp. */
+    public final int mini;
 
     /** Côté serveur. */
     public SeraphShrineMenu(int id, Inventory inv, SeraphShrineBlockEntity be) {
-        this(id, inv, be.getBlockPos(), be.menuData());
+        this(id, inv, be.getBlockPos(), be.menuData(), 0);
+    }
+
+    /** Côté serveur : statue miniature ({@code camp} 1 = bénie, 2 = corrompue). */
+    public SeraphShrineMenu(int id, Inventory inv, BlockPos pos, int camp) {
+        this(id, inv, pos, miniData(), camp);
+    }
+
+    private static ContainerData miniData() {
+        SimpleContainerData d = new SimpleContainerData(SeraphShrineBlockEntity.DATA_SIZE);
+        d.set(13, ShrineConfig.fusionCost());   // coût de fusion affiché
+        return d;
     }
 
     /** Côté client. */
     public static SeraphShrineMenu fromNetwork(int id, Inventory inv, FriendlyByteBuf buf) {
-        return new SeraphShrineMenu(id, inv, buf.readBlockPos(), new SimpleContainerData(SeraphShrineBlockEntity.DATA_SIZE));
+        BlockPos p = buf.readBlockPos();
+        int mini = buf.isReadable() ? buf.readByte() : 0;
+        return new SeraphShrineMenu(id, inv, p, new SimpleContainerData(SeraphShrineBlockEntity.DATA_SIZE), mini);
     }
 
-    private SeraphShrineMenu(int id, Inventory inv, BlockPos pos, ContainerData data) {
+    private SeraphShrineMenu(int id, Inventory inv, BlockPos pos, ContainerData data, int mini) {
         super(ModMenus.SERAPH_SHRINE.get(), id);
         this.pos = pos;
         this.data = data;
+        this.mini = mini;
+        if (mini > 0) tab = TAB_FUSION;
         offerSlot = addSlot(new Slot(offer, 0, OFFER_X, OFFER_Y) {
             @Override public boolean mayPlace(ItemStack st) { return ShrineConfig.offerValue(st) != 0; }
             @Override public boolean isActive() { return tab == TAB_OFFER; }
         });
         fuseInSlot = addSlot(new Slot(fuseIn, 0, FUSE_IN_X, FUSE_Y) {
-            @Override public boolean mayPlace(ItemStack st) { return nextLevel(st.getItem()) != null; }
+            @Override public boolean mayPlace(ItemStack st) { return nextLevel(st.getItem()) != null && campOk(st.getItem()); }
             @Override public boolean isActive() { return tab == TAB_FUSION; }
         });
         fuseOutSlot = addSlot(new Slot(fuseOut, 0, FUSE_OUT_X, FUSE_Y) {
@@ -81,7 +98,7 @@ public class SeraphShrineMenu extends AbstractContainerMenu {
             @Override public boolean isActive() { return tab == TAB_FORGE; }
         });
         fragSlot = addSlot(new Slot(forgeFrag, 0, FORGE_X, FRAG_Y) {
-            @Override public boolean mayPlace(ItemStack st) { return ShrineGear.campOf(st.getItem()) != null; }
+            @Override public boolean mayPlace(ItemStack st) { return ShrineGear.campOf(st.getItem()) != null && campOk(st.getItem()); }
             @Override public boolean isActive() { return tab == TAB_FORGE; }
         });
         for (int r = 0; r < 3; r++) for (int c = 0; c < 9; c++) addSlot(new Slot(inv, c + r * 9 + 9, INV_X + c * 18, INV_Y + r * 18));
@@ -122,12 +139,34 @@ public class SeraphShrineMenu extends AbstractContainerMenu {
         return null;
     }
 
+    /** Camp imposé par la statue miniature (Sanctuaire complet : tout est accepté). */
+    public String miniCamp() { return mini == 1 ? ShrineGear.CONSECRATED : mini == 2 ? ShrineGear.PROFANED : null; }
+
+    private boolean campOk(Item it) {
+        String c = miniCamp();
+        return c == null || c.equals(ShrineGear.campOf(it));
+    }
+
+    /** Onglet disponible ? (statue miniature : Fusion et Forge seulement) */
+    public boolean tabAllowed(int t) { return mini == 0 || t == TAB_FUSION || t == TAB_FORGE; }
+
     // ─── Boutons ───
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
         if (id >= 0 && id <= TAB_CRAFT) {
+            if (!tabAllowed(id)) return false;
             tab = id;
+            return true;
+        }
+        if (mini > 0) {   // statue miniature : pas de bloc de Sanctuaire derrière
+            if (!(player instanceof ServerPlayer msp)) return false;
+            switch (id) {
+                case BTN_FUSE -> fuse(msp);
+                case BTN_INSERT -> insertUpgrade(msp);
+                case BTN_REMOVE -> removeUpgrade(msp);
+                default -> { return false; }
+            }
             return true;
         }
         if (id >= BTN_CRAFT) {
@@ -303,6 +342,6 @@ public class SeraphShrineMenu extends AbstractContainerMenu {
     @Override
     public boolean stillValid(Player player) {
         return player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64.0
-                && player.level().getBlockState(pos).getBlock() instanceof SeraphShrineBlock;
+                && (player.level().getBlockState(pos).getBlock() instanceof SeraphShrineBlock || player.level().getBlockState(pos).getBlock() instanceof MiniShrineBlock);
     }
 }

@@ -32,6 +32,11 @@ public class RiftPortalBlock extends Block {
     @SuppressWarnings("deprecation")
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         if (level.isClientSide || !(entity instanceof ServerPlayer p)) return;
+        // 2.2 — même surface pour le portail de la Conquête (ouvert à l'autel)
+        if (com.wavesurvivor.horde.conquest.ConquestManager.isPortal(level, pos)) {
+            if (!p.isSpectator() && p.isAlive()) com.wavesurvivor.horde.conquest.ConquestManager.enterLater(p);
+            return;
+        }
         if (!RiftManager.isActive() || p.isSpectator() || !p.isAlive()) return;
         if (p.level().dimension() == RiftManager.RIFT_DIM) {   // dans la Faille : c'est le portail de sortie de fin de partie
             RiftManager.portalTouch(p);   // fin de partie : retour chez soi ; sinon retour à l'île, devant le Monolithe

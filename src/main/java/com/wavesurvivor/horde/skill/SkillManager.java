@@ -148,6 +148,7 @@ public class SkillManager {
                 it.remove();
                 continue;
             }
+            if (boss instanceof net.minecraft.world.entity.Mob mob && mob.isNoAi()) continue;   // figé (cinématique) : aucune compétence
             ServerLevel level = (ServerLevel) boss.level();
             for (BossSkill sk : e.getValue()) {
                 try {

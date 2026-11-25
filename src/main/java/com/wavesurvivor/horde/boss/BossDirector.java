@@ -165,6 +165,35 @@ public class BossDirector {
                 String.format("%.2f", mult), Math.round(boss.getMaxHealth()), s.affixes);
     }
 
+    /**
+     * 2.2 — Donne des affixes précis à n'importe quel monstre (Némésis de la Conquête) : sans phases, sans bouclier de boss ni
+     * mise à l'échelle des PV (déjà faite), avec le plafond de dégâts par coup.
+     */
+    public static void registerAffixes(LivingEntity mob, List<Affix> affixes) {
+        if (mob == null || !(mob.level() instanceof ServerLevel level)) return;
+        BossWave.BossDifficulty cfg = new BossWave.BossDifficulty();
+        cfg.phases = false;
+        cfg.reflectShield = false;
+        cfg.affixes = false;
+        cfg.hpPerExtraPlayer = 0;
+        State s = new State(cfg, mob.getName().getString(), "minecraft:vex");
+        s.level = level;
+        if (affixes != null) s.affixes.addAll(affixes);
+        long now = level.getServer().getTickCount();
+        AttributeInstance spd = mob.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (spd != null) {
+            if (s.has(Affix.SWIFT)) spd.setBaseValue(spd.getBaseValue() * 1.3);
+            s.baseSpeed = spd.getBaseValue();
+        }
+        AttributeInstance dmg = mob.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (dmg != null) s.baseDamage = dmg.getBaseValue();
+        s.nextArmored = now + 200;
+        s.nextSummon = now + 200;
+        s.nextAffixReflect = now + 300;
+        s.nextMine = now + 60;
+        ACTIVE.put(mob.getUUID(), s);
+    }
+
     private static void rollAffixes(State s) {
         List<Affix> pool = new ArrayList<>();
         for (Affix a : Affix.values()) {
@@ -175,6 +204,9 @@ public class BossDirector {
             s.affixes.addAll(pool);
             return;
         }
+        // 2.2 — Vampirique et Régénérant ne sont plus tirés au hasard (combats trop longs) ; seul le mode « fixe » peut encore les imposer
+        pool.remove(Affix.VAMPIRIC);
+        pool.remove(Affix.REGENERATING);
         Collections.shuffle(pool, RNG);
         int min = Math.max(0, s.cfg.affixMin), max = Math.max(min, s.cfg.affixMax);
         int n = Math.min(pool.size(), min + (max > min ? RNG.nextInt(max - min + 1) : 0));
@@ -255,6 +287,7 @@ public class BossDirector {
             State s = e.getValue();
             LivingEntity boss = find(server, e.getKey(), s);
             if (boss == null || !boss.isAlive()) { discardSummons(s); it.remove(); continue; }
+            if (boss instanceof net.minecraft.world.entity.Mob mob && mob.isNoAi()) continue;   // figé (cinématique) : pas d'affixes ni de phases
 
             // Phases
             if (s.cfg.phases) {

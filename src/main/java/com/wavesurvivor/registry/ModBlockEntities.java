@@ -27,6 +27,31 @@ public class ModBlockEntities {
                     () -> BlockEntityType.Builder.of(com.wavesurvivor.horde.roulette.RouletteChestBlockEntity::new,
                             ModBlocks.ROULETTE_CHEST.get()).build(null));
 
+    /** 2.2 — Astrolabe de fusion : objets posés et animation de fusion. */
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.wavesurvivor.fusion.FusionAstrolabeBlockEntity>> FUSION_ASTROLABE =
+            BLOCK_ENTITIES.register("fusion_astrolabe",
+                    () -> BlockEntityType.Builder.of(com.wavesurvivor.fusion.FusionAstrolabeBlockEntity::new, ModBlocks.FUSION_ASTROLABE.get()).build(null));
+    /** 2.2 — Îlot enchaîné : animation de lancement de la Conquête. */
+    public static final RegistryObject<BlockEntityType<com.wavesurvivor.horde.conquest.ConquestLauncherBlockEntity>> CONQUEST_LAUNCHER =
+            BLOCK_ENTITIES.register("conquest_launcher",
+                    () -> BlockEntityType.Builder.of(com.wavesurvivor.horde.conquest.ConquestLauncherBlockEntity::new, ModBlocks.CONQUEST_LAUNCHER.get()).build(null));
+    public static final RegistryObject<BlockEntityType<com.wavesurvivor.horde.conquest.StandardBannerBlockEntity>> STANDARD_BANNER =
+            BLOCK_ENTITIES.register("standard_banner",
+                    () -> BlockEntityType.Builder.of(com.wavesurvivor.horde.conquest.StandardBannerBlockEntity::new, ModBlocks.STANDARD_BANNER.get()).build(null));
+    /** 2.2 — Forge de guerre : arme affichée et animation de forge. */
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.wavesurvivor.warforge.WarForgeBlockEntity>> WAR_FORGE =
+            BLOCK_ENTITIES.register("war_forge",
+                    () -> BlockEntityType.Builder.of(com.wavesurvivor.warforge.WarForgeBlockEntity::new, ModBlocks.WAR_FORGE.get()).build(null));
+
+    /** 2.2 — Statues miniatures du Séraphin (rendu seulement). */
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.wavesurvivor.shrine.MiniShrineBlockEntity>> MINI_SHRINE =
+            BLOCK_ENTITIES.register("mini_shrine",
+                    () -> BlockEntityType.Builder.of(com.wavesurvivor.shrine.MiniShrineBlockEntity::new,
+                            ModBlocks.MINI_SHRINE_GRACE.get(), ModBlocks.MINI_SHRINE_TAINT.get()).build(null));
+
     /** Sanctuaire du Séraphin : étape de corruption (0 à 4) synchronisée, rendu 3D animé. */
     @SuppressWarnings("DataFlowIssue")
     public static final RegistryObject<BlockEntityType<com.wavesurvivor.shrine.SeraphShrineBlockEntity>> SERAPH_SHRINE =

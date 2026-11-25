@@ -26,6 +26,8 @@ public final class TitanCineClient {
     private static int total, tick, held;
     private static double tx, ty, tz;
     private static float fromYaw, fromPitch;
+    /** Teinte du brouillard (RGB, 0 = violet). */
+    private static int fog;
 
     private TitanCineClient() {}
 
@@ -38,6 +40,7 @@ public final class TitanCineClient {
         tick = 0;
         held = 0;
         tx = p.x; ty = p.y; tz = p.z;
+        fog = p.fog;
         if (mc.player != null) { fromYaw = mc.player.getYRot(); fromPitch = mc.player.getXRot(); }
     }
 
@@ -102,9 +105,10 @@ public final class TitanCineClient {
         float f = total / 240f, t = tick + (float) ev.getPartialTick();
         float s = smooth((t - 40f * f) / (40f * f)) * (1f - smooth((t - (total - 20f)) / 20f));
         if (s <= 0f) return;
-        ev.setRed(Mth.lerp(s, ev.getRed(), 0.38f));
-        ev.setGreen(Mth.lerp(s, ev.getGreen(), 0.08f));
-        ev.setBlue(Mth.lerp(s, ev.getBlue(), 0.60f));
+        float r = fog == 0 ? 0.38f : ((fog >> 16) & 255) / 255f, gr = fog == 0 ? 0.08f : ((fog >> 8) & 255) / 255f, bl = fog == 0 ? 0.60f : (fog & 255) / 255f;
+        ev.setRed(Mth.lerp(s, ev.getRed(), r));
+        ev.setGreen(Mth.lerp(s, ev.getGreen(), gr));
+        ev.setBlue(Mth.lerp(s, ev.getBlue(), bl));
     }
 
     /** Bandes noires (letterbox) qui glissent depuis le haut et le bas, et indication pour passer. */
@@ -120,7 +124,7 @@ public final class TitanCineClient {
         g.fill(0, 0, w, bar, 0xFF000000);
         g.fill(0, h - bar, w, h, 0xFF000000);
         if (skippable && slide > 0.5f) {
-            String hint = "§7Maintiens §fMaj §7pour passer" + (held > 0 ? " §8[" + "|".repeat(held * 10 / 20) + "§0" + "|".repeat(10 - held * 10 / 20) + "§8]" : "");
+            String hint = com.wavesurvivor.i18n.WSLang.t("cine.skip_hint") + (held > 0 ? " §8[" + "|".repeat(held * 10 / 20) + "§0" + "|".repeat(10 - held * 10 / 20) + "§8]" : "");
             g.drawCenteredString(mc.font, hint, w / 2, h - bar + 6, 0xFFFFFFFF);
         }
     }

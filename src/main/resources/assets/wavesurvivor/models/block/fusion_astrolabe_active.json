@@ -1,0 +1,822 @@
+{
+ "credit": "Wave Survivor \u2014 Astrolabe de fusion : socle statique (anneaux, c\u0153ur et reliques rendus par le BER) \u2014 variante active",
+ "parent": "block/block",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "marble": "wavesurvivor:block/fusion_astrolabe_marble",
+  "marble_top": "wavesurvivor:block/fusion_astrolabe_marble_top",
+  "brass": "wavesurvivor:block/fusion_astrolabe_brass",
+  "brass_top": "wavesurvivor:block/fusion_astrolabe_brass_top",
+  "runes": "wavesurvivor:block/fusion_astrolabe_runes_active",
+  "gem_teal": "wavesurvivor:block/fusion_astrolabe_gem_teal",
+  "gem_violet": "wavesurvivor:block/fusion_astrolabe_gem_violet",
+  "particle": "wavesurvivor:block/fusion_astrolabe_marble"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    2,
+    16
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      2
+     ],
+     "texture": "#marble",
+     "cullface": "north"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      2
+     ],
+     "texture": "#marble",
+     "cullface": "south"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      2
+     ],
+     "texture": "#marble",
+     "cullface": "east"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      2
+     ],
+     "texture": "#marble",
+     "cullface": "west"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#marble_top"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#marble",
+     "cullface": "down"
+    }
+   },
+   "name": "socle"
+  },
+  {
+   "from": [
+    1.5,
+    2,
+    1.5
+   ],
+   "to": [
+    14.5,
+    3,
+    14.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      1,
+      6,
+      14.0,
+      7
+     ],
+     "texture": "#runes"
+    },
+    "south": {
+     "uv": [
+      1,
+      6,
+      14.0,
+      7
+     ],
+     "texture": "#runes"
+    },
+    "east": {
+     "uv": [
+      1,
+      6,
+      14.0,
+      7
+     ],
+     "texture": "#runes"
+    },
+    "west": {
+     "uv": [
+      1,
+      6,
+      14.0,
+      7
+     ],
+     "texture": "#runes"
+    }
+   },
+   "name": "bande_runes",
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    1.5,
+    2.99,
+    1.5
+   ],
+   "to": [
+    14.5,
+    3,
+    14.5
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      1.5,
+      1.5,
+      14.5,
+      14.5
+     ],
+     "texture": "#marble_top"
+    }
+   },
+   "name": "dessus_bande"
+  },
+  {
+   "from": [
+    6,
+    3,
+    6
+   ],
+   "to": [
+    10,
+    6,
+    10
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      6,
+      2,
+      10,
+      5
+     ],
+     "texture": "#brass"
+    },
+    "south": {
+     "uv": [
+      6,
+      2,
+      10,
+      5
+     ],
+     "texture": "#brass"
+    },
+    "east": {
+     "uv": [
+      6,
+      2,
+      10,
+      5
+     ],
+     "texture": "#brass"
+    },
+    "west": {
+     "uv": [
+      6,
+      2,
+      10,
+      5
+     ],
+     "texture": "#brass"
+    }
+   },
+   "name": "pied"
+  },
+  {
+   "from": [
+    5,
+    6,
+    5
+   ],
+   "to": [
+    11,
+    7,
+    11
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      6,
+      1
+     ],
+     "texture": "#brass"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      6,
+      1
+     ],
+     "texture": "#brass"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      6,
+      1
+     ],
+     "texture": "#brass"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      6,
+      1
+     ],
+     "texture": "#brass"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      6,
+      6
+     ],
+     "texture": "#brass_top"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      6,
+      6
+     ],
+     "texture": "#brass"
+    }
+   },
+   "name": "couronne"
+  },
+  {
+   "from": [
+    5,
+    7,
+    5
+   ],
+   "to": [
+    6,
+    9,
+    6
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      5,
+      0,
+      6,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "south": {
+     "uv": [
+      5,
+      0,
+      6,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "east": {
+     "uv": [
+      5,
+      0,
+      6,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "west": {
+     "uv": [
+      5,
+      0,
+      6,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "up": {
+     "uv": [
+      5,
+      0,
+      6,
+      1
+     ],
+     "texture": "#brass"
+    }
+   },
+   "name": "griffe"
+  },
+  {
+   "from": [
+    10,
+    7,
+    5
+   ],
+   "to": [
+    11,
+    9,
+    6
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      2,
+      0,
+      3,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "south": {
+     "uv": [
+      2,
+      0,
+      3,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "east": {
+     "uv": [
+      2,
+      0,
+      3,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "west": {
+     "uv": [
+      2,
+      0,
+      3,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "up": {
+     "uv": [
+      2,
+      0,
+      3,
+      1
+     ],
+     "texture": "#brass"
+    }
+   },
+   "name": "griffe"
+  },
+  {
+   "from": [
+    5,
+    7,
+    10
+   ],
+   "to": [
+    6,
+    9,
+    11
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      5,
+      0,
+      6,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "south": {
+     "uv": [
+      5,
+      0,
+      6,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "east": {
+     "uv": [
+      5,
+      0,
+      6,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "west": {
+     "uv": [
+      5,
+      0,
+      6,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "up": {
+     "uv": [
+      5,
+      0,
+      6,
+      1
+     ],
+     "texture": "#brass"
+    }
+   },
+   "name": "griffe"
+  },
+  {
+   "from": [
+    10,
+    7,
+    10
+   ],
+   "to": [
+    11,
+    9,
+    11
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      2,
+      0,
+      3,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "south": {
+     "uv": [
+      2,
+      0,
+      3,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "east": {
+     "uv": [
+      2,
+      0,
+      3,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "west": {
+     "uv": [
+      2,
+      0,
+      3,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "up": {
+     "uv": [
+      2,
+      0,
+      3,
+      1
+     ],
+     "texture": "#brass"
+    }
+   },
+   "name": "griffe"
+  },
+  {
+   "from": [
+    0.5,
+    2,
+    0.5
+   ],
+   "to": [
+    1.5,
+    3.5,
+    1.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_teal"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_teal"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_teal"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_teal"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.0
+     ],
+     "texture": "#gem_teal"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.0
+     ],
+     "texture": "#gem_teal"
+    }
+   },
+   "name": "gemme_coin",
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    14.5,
+    2,
+    0.5
+   ],
+   "to": [
+    15.5,
+    3.5,
+    1.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_violet"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_violet"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_violet"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_violet"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.0
+     ],
+     "texture": "#gem_violet"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.0
+     ],
+     "texture": "#gem_violet"
+    }
+   },
+   "name": "gemme_coin",
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    0.5,
+    2,
+    14.5
+   ],
+   "to": [
+    1.5,
+    3.5,
+    15.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_violet"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_violet"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_violet"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_violet"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.0
+     ],
+     "texture": "#gem_violet"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.0
+     ],
+     "texture": "#gem_violet"
+    }
+   },
+   "name": "gemme_coin",
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    14.5,
+    2,
+    14.5
+   ],
+   "to": [
+    15.5,
+    3.5,
+    15.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_teal"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_teal"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_teal"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_teal"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.0
+     ],
+     "texture": "#gem_teal"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.0
+     ],
+     "texture": "#gem_teal"
+    }
+   },
+   "name": "gemme_coin",
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  }
+ ]
+}

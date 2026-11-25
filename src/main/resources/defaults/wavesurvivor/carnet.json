@@ -66,6 +66,24 @@
           "count": 5
         }
       ]
+    },
+    {
+      "id": "conquest_fortress",
+      "stat": "conquest_fortresses",
+      "threshold": 1,
+      "pr": 10
+    },
+    {
+      "id": "conquest_cashout",
+      "stat": "conquest_cashouts",
+      "threshold": 1,
+      "pr": 10
+    },
+    {
+      "id": "conquest_warlord",
+      "stat": "conquest_warlords",
+      "threshold": 1,
+      "pr": 15
     }
   ]
 }

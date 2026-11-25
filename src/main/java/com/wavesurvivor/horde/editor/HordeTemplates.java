@@ -12,7 +12,7 @@ public final class HordeTemplates {
 
     private HordeTemplates() {}
 
-    public static final String[] IDS = {"short", "long", "kingdom", "invasion", "rift", "empty"};
+    public static final String[] IDS = {"short", "long", "kingdom", "invasion", "rift", "conquest", "empty"};
 
     /** Construit la horde du modèle {@code id} avec le nom donné. */
     public static JsonObject build(String id, String name) {
@@ -22,6 +22,7 @@ public final class HordeTemplates {
             case "kingdom" -> kingdom(name);
             case "invasion" -> invasion(name);
             case "rift" -> rift(name);
+            case "conquest" -> conquest(name);
             default -> HordeJson.newHorde(name);
         };
     }
@@ -122,6 +123,20 @@ public final class HordeTemplates {
         mobs.add(mob("minecraft:zombie", n("zombie"), 5, 3, 26, 3, 0.26, 0, 0, null, 100));
         mobs.add(mob("minecraft:skeleton", n("skeleton"), 3, 2, 22, 3, 0.25, 2, 0, "minecraft:bow", 100));
         mobs.add(mob("minecraft:spider", n("spider"), 2, 2, 20, 3, 0.32, 3, 0, null, 100));
+        return h;
+    }
+
+    // ─── La Conquête (2.2) : mode Conquête (forteresses ; réglages dans l'onglet ⚑ Conquête, lancement par l'Îlot enchaîné) ───
+
+    private static JsonObject conquest(String name) {
+        JsonObject h = base(name, "tpl.conquest.hdesc", 10, 20);
+        JsonObject cd = HordeJson.obj(h, "configData");
+        cd.addProperty("mode", "conquest");
+        cd.add("conquest", new JsonObject());
+        JsonArray mobs = HordeJson.arr(cd, "hordeEntities");
+        mobs.add(mob("minecraft:zombie", n("zombie"), 5, 3, 26, 3, 0.26, 0, 0, null, 0));
+        mobs.add(mob("minecraft:skeleton", n("skeleton"), 3, 2, 22, 3, 0.25, 2, 0, "minecraft:bow", 0));
+        mobs.add(mob("minecraft:spider", n("spider"), 2, 2, 20, 3, 0.32, 3, 0, null, 0));
         return h;
     }
 

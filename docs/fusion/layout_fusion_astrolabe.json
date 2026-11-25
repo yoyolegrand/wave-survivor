@@ -1,0 +1,303 @@
+{
+ "fuse": {
+  "texture": "wavesurvivor:textures/gui/fusion_astrolabe_fuse.png",
+  "size": [
+   176,
+   186
+  ],
+  "astrolabe_center": [
+   91,
+   60
+  ],
+  "slots": {
+   "shape": [
+    19,
+    33
+   ],
+   "colours": [
+    19,
+    67
+   ],
+   "catalyst": [
+    83,
+    24
+   ],
+   "result": [
+    83,
+    52
+   ]
+  },
+  "sockets_inner": {
+   "shape": [
+    18,
+    32,
+    18
+   ],
+   "colours": [
+    18,
+    66,
+    18
+   ],
+   "catalyst": [
+    82,
+    23,
+    18
+   ],
+   "result": [
+    78,
+    47,
+    26
+   ]
+  },
+  "labels": {
+   "Shape": [
+    27,
+    52.5,
+    "center"
+   ],
+   "Colours": [
+    27,
+    86.5,
+    "center"
+   ],
+   "Fused relic": [
+    91,
+    76.5,
+    "center"
+   ]
+  },
+  "info_title": [
+   116,
+   27
+  ],
+  "checks": {
+   "x_diamond": 118,
+   "x_text": 122,
+   "y0": 37,
+   "dy": 8,
+   "rows": [
+    "Same slot",
+    "Different relics",
+    "Never fused",
+    "Catalyst"
+   ]
+  },
+  "cost": {
+   "label": [
+    116,
+    70
+   ],
+   "value": [
+    130,
+    70
+   ]
+  },
+  "button": [
+   116,
+   78,
+   53,
+   15
+  ],
+  "button_text": "Fuse"
+ },
+ "separate": {
+  "texture": "wavesurvivor:textures/gui/fusion_astrolabe_separate.png",
+  "size": [
+   176,
+   186
+  ],
+  "astrolabe_center": [
+   91,
+   57
+  ],
+  "slots": {
+   "fused": [
+    25,
+    49
+   ],
+   "shape_out": [
+    87,
+    31
+   ],
+   "colours_out": [
+    87,
+    67
+   ]
+  },
+  "sockets_inner": {
+   "fused": [
+    20,
+    44,
+    26
+   ],
+   "shape_out": [
+    86,
+    30,
+    18
+   ],
+   "colours_out": [
+    86,
+    66,
+    18
+   ]
+  },
+  "labels": {
+   "Fused relic": [
+    33,
+    73,
+    "center"
+   ]
+  },
+  "info_lines": [
+   [
+    116,
+    32,
+    "Gives back both"
+   ],
+   [
+    116,
+    40,
+    "original relics"
+   ]
+  ],
+  "cost": {
+   "label": [
+    116,
+    64
+   ],
+   "value": [
+    130,
+    64
+   ]
+  },
+  "button": [
+   116,
+   78,
+   53,
+   15
+  ],
+  "button_text": "Separate"
+ },
+ "tabs": {
+  "fuse": [
+   10,
+   9,
+   51,
+   12
+  ],
+  "separate": [
+   64,
+   9,
+   47,
+   12
+  ],
+  "title": [
+   142,
+   10.5,
+   "Fusion Astrolabe"
+  ]
+ },
+ "player_inventory": {
+  "main": [
+   8,
+   104
+  ],
+  "hotbar": [
+   8,
+   162
+  ]
+ },
+ "widgets": {
+  "texture": "wavesurvivor:textures/gui/fusion_astrolabe_widgets.png",
+  "size": [
+   256,
+   128
+  ],
+  "btn_fuse": {
+   "normal": [
+    0,
+    0
+   ],
+   "hover": [
+    0,
+    15
+   ],
+   "disabled": [
+    0,
+    30
+   ],
+   "wh": [
+    53,
+    15
+   ]
+  },
+  "btn_separate": {
+   "normal": [
+    56,
+    0
+   ],
+   "hover": [
+    56,
+    15
+   ],
+   "disabled": [
+    56,
+    30
+   ],
+   "wh": [
+    53,
+    15
+   ]
+  },
+  "check_ok": [
+   112,
+   0,
+   5,
+   5
+  ],
+  "check_ko": [
+   118,
+   0,
+   5,
+   5
+  ],
+  "check_wait": [
+   124,
+   0,
+   5,
+   5
+  ],
+  "socket_glow": [
+   0,
+   48,
+   34,
+   34
+  ],
+  "catalyst_ghost": [
+   40,
+   48,
+   16,
+   16
+  ],
+  "astro_lit": [
+   64,
+   48,
+   72,
+   72
+  ]
+ },
+ "colors": {
+  "gold_light": "#FFE28C",
+  "text": "#F0E8D6",
+  "muted": "#A89EBE",
+  "teal": "#46E6DC",
+  "violet": "#C86BFF",
+  "ok": "#6EE696",
+  "ko": "#F05A5A"
+ },
+ "fonts": {
+  "titles": "wavesurvivor:cinzel_hud",
+  "body": "wavesurvivor:inter_hud",
+  "body_bold": "wavesurvivor:inter_hud_bold"
+ }
+}

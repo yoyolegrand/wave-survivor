@@ -42,6 +42,12 @@ public class AltarManager {
             return;
         }
 
+        // 2.2 — Une Conquête est ouverte : on y entre par son portail, l'autel ne lance rien d'autre en attendant
+        if (com.wavesurvivor.horde.conquest.ConquestManager.active()) {
+            player.sendSystemMessage(com.wavesurvivor.i18n.WSLang.c("conquest.err.active"));
+            return;
+        }
+
         // Vérifie qu'une horde n'est pas déjà en cours
         if (HordeManager.get().isRunning()) {
             // Pause entre deux vagues avec « Prêt » actif : le clic droit ouvre une demande de confirmation (jamais d'effet direct, pour éviter le clic par erreur)
@@ -61,6 +67,22 @@ public class AltarManager {
         for (AltarRecipes.Variant v : AltarRecipes.getVariants(entry.hordeName)) {
             HordeConfigMultiData horde = findHordeConfig(v.horde);
             if (horde == null) continue;
+            variants.add(variantOf(player, horde, v.label != null ? v.label : v.horde));
+        }
+        if (variants.isEmpty()) {
+            player.sendSystemMessage(Component.literal(com.wavesurvivor.i18n.WSLang.t("srv.autel_horde_inconnue") + entry.hordeName));
+            return;
+        }
+
+        // Envoie le packet pour ouvrir le screen
+        NetworkHandler.CHANNEL.send(
+                PacketDistributor.PLAYER.with(() -> player),
+                new OpenAltarConfirmScreenPacket(pos, entry.hordeName, variants));
+    }
+
+    /** Fiche d'une horde pour l'écran de lancement (autel, et 2.2 : Îlot enchaîné). */
+    public static OpenAltarConfirmScreenPacket.Variant variantOf(ServerPlayer player, HordeConfigMultiData horde, String label) {
+        {
             int totalWaves = horde.configData != null ? horde.configData.totalWaves : 0;
             int totalBosses = (horde.configData != null && horde.configData.bossWaves != null)
                     ? horde.configData.bossWaves.size() : 0;
@@ -73,24 +95,15 @@ public class AltarManager {
             for (HordeModRequirements.Requirement r : HordeModRequirements.of(horde)) {
                 mods.add(new OpenAltarConfirmScreenPacket.Mod(r.modId(), r.installed()));
             }
-            variants.add(new OpenAltarConfirmScreenPacket.Variant(
-                    v.label != null ? v.label : v.horde, horde.hordeName, totalWaves, totalBosses, specialInfo, mods,
+            return new OpenAltarConfirmScreenPacket.Variant(
+                    label, horde.hordeName, totalWaves, totalBosses, specialInfo, mods,
                     horde.configData != null ? horde.configData.stars : 0,
                     horde.configData != null && horde.configData.difficulties != null ? horde.configData.difficulties : "",
                     com.wavesurvivor.horde.difficulty.HordeProgress.encode(player, horde),
                     horde.configData != null && horde.configData.isKingdom(),
                     com.wavesurvivor.horde.kingdom.KingdomRoles.encodeAvailable(horde),
-                    com.wavesurvivor.horde.bossrush.BossRush.encodeFor(player, horde) + "#" + com.wavesurvivor.horde.endless.Endless.encodeFor(player, horde)));
+                    com.wavesurvivor.horde.bossrush.BossRush.encodeFor(player, horde) + "#" + com.wavesurvivor.horde.endless.Endless.encodeFor(player, horde));
         }
-        if (variants.isEmpty()) {
-            player.sendSystemMessage(Component.literal(com.wavesurvivor.i18n.WSLang.t("srv.autel_horde_inconnue") + entry.hordeName));
-            return;
-        }
-
-        // Envoie le packet pour ouvrir le screen
-        NetworkHandler.CHANNEL.send(
-                PacketDistributor.PLAYER.with(() -> player),
-                new OpenAltarConfirmScreenPacket(pos, entry.hordeName, variants));
     }
 
     /** Called from TriggerAltarPacket when the player clicks "Lancer" in the screen (avec la variante choisie). */
@@ -115,6 +128,11 @@ public class AltarManager {
 
     /** @param mode mode Boss Rush choisi sur l'écran de l'autel (« rush », « gauntlet » ; vide = horde normale). */
     public static void confirmTrigger(ServerPlayer player, ServerLevel level, BlockPos pos, String variantHorde, String mutators, String difficulty, String role, String mode) {
+        // 2.2 — Écran ouvert depuis l'Îlot enchaîné : c'est lui qui lance (animation, embarquement à 6 blocs)
+        if (level.getBlockEntity(pos) instanceof com.wavesurvivor.horde.conquest.ConquestLauncherBlockEntity launcher) {
+            launcher.startFromMenu(player, findHordeConfig(variantHorde), difficulty);
+            return;
+        }
         String dim = level.dimension().location().toString();
         AltarStore.AltarEntry entry = AltarStore.get(dim, pos);
         if (entry == null || entry.hordeName == null) {
@@ -147,6 +165,25 @@ public class AltarManager {
             for (HordeModRequirements.Requirement r : reqs) if (!r.installed()) miss.append(miss.length() > 0 ? ", " : "").append(r.modId());
             player.sendSystemMessage(Component.literal(com.wavesurvivor.i18n.WSLang.t("srv.autel") + com.wavesurvivor.i18n.WSLang.t(horde.hordeName) + com.wavesurvivor.i18n.WSLang.t("srv.necessite_des_mods_absents") + miss));
             level.playSound(null, pos, SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, 1.0f, 0.5f);
+            return;
+        }
+
+        // 2.2 — La Conquête ne se lance plus depuis un autel (un autel lié avant reste inerte) : seulement par l'Îlot enchaîné
+        if (horde.configData != null && horde.configData.isConquest() && !(level.getBlockEntity(pos) instanceof com.wavesurvivor.horde.conquest.ConquestLauncherBlockEntity)) {
+            player.sendSystemMessage(com.wavesurvivor.i18n.WSLang.c("conquest.altar_refused"));
+            level.playSound(null, pos, SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, 1.0f, 0.5f);
+            return;
+        }
+        if (horde.configData != null && horde.configData.isConquest()) {
+            if (!com.wavesurvivor.horde.difficulty.HordeProgress.unlocked(player, horde) && !player.isCreative()) {
+                com.wavesurvivor.horde.difficulty.HordeProgress.explain(player, horde);
+                return;
+            }
+            String allowedC = horde.configData != null ? horde.configData.difficulties : "";
+            com.wavesurvivor.horde.difficulty.Difficulty dC = com.wavesurvivor.horde.difficulty.Difficulty.byId(difficulty);
+            if (dC == null || !com.wavesurvivor.horde.difficulty.Difficulty.allowed(allowedC).contains(dC)) dC = com.wavesurvivor.horde.difficulty.Difficulty.defaultFor(allowedC);
+            com.wavesurvivor.horde.conquest.ConquestManager.difficulty = dC;   // 2.2 : Normal / Difficile / Cauchemar
+            if (!com.wavesurvivor.horde.conquest.ConquestManager.open(player, level, pos, horde)) level.playSound(null, pos, SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, 1.0f, 0.5f);
             return;
         }
 
@@ -309,16 +346,21 @@ public class AltarManager {
     // ─── Liaison par recette ───
 
     /** Ouvre l'écran listant les hordes liables avec leurs ingrédients. */
-    public static void openBindScreen(ServerPlayer player, BlockPos pos) {
+    public static void openBindScreen(ServerPlayer player, BlockPos pos) { openBindScreen(player, pos, false); }
+
+    /** 2.2 — {@code islet} : écran de l'Îlot enchaîné (seulement les Conquêtes ; une Conquête sans recette se lie sans ingrédient). */
+    public static void openBindScreen(ServerPlayer player, BlockPos pos, boolean islet) {
         var cfg = WaveSurvivorMod.getConfig();
         java.util.List<com.wavesurvivor.network.OpenAltarBindScreenPacket.Option> options = new java.util.ArrayList<>();
         if (cfg != null && cfg.hordeConfigMulti != null) {
             for (HordeConfigMultiData h : cfg.hordeConfigMulti) {
                 var recipe = AltarRecipes.get(h.hordeName);
-                if (recipe == null) continue;
+                boolean isConq = h.configData != null && h.configData.isConquest();
+                if (islet != isConq) continue;   // 2.2 : la Conquête se lie à l'Îlot enchaîné, les autres hordes aux autels
+                if (recipe == null && !islet) continue;
                 if (AltarRecipes.isVariantOf(h.hordeName)) continue; // variante : choisie au lancement, pas à la liaison
                 java.util.List<com.wavesurvivor.network.OpenAltarBindScreenPacket.Ing> ings = new java.util.ArrayList<>();
-                for (AltarRecipes.Ingredient ing : recipe) {
+                if (recipe != null) for (AltarRecipes.Ingredient ing : recipe) {
                     var item = ing.resolve();
                     int have = item == null ? 0
                             : (player.isCreative() ? ing.count : AltarRecipes.countInInventory(player, item));
@@ -330,12 +372,13 @@ public class AltarManager {
                 boolean unlocked = player.isCreative() || com.wavesurvivor.horde.difficulty.HordeProgress.unlocked(player, h);
                 String lock = com.wavesurvivor.horde.difficulty.HordeProgress.encode(player, h);
                 options.add(new com.wavesurvivor.network.OpenAltarBindScreenPacket.Option(
-                        h.hordeName, waves, bosses, unlocked && AltarRecipes.hasAll(player, recipe), ings, kingdom, unlocked, lock,
-                        h.configData != null && h.configData.isRift()));
+                        h.hordeName, waves, bosses, unlocked && (recipe == null || AltarRecipes.hasAll(player, recipe)), ings, kingdom, unlocked, lock,
+                        h.configData != null && h.configData.isRift(), h.configData != null && h.configData.isConquest()));
             }
         }
         if (options.isEmpty()) {
-            player.sendSystemMessage(Component.literal(com.wavesurvivor.i18n.WSLang.t("srv.autel_aucune_horde_n_a_de_recette_de_lia")));
+            player.sendSystemMessage(islet ? com.wavesurvivor.i18n.WSLang.c("conquest.launcher.no_horde")
+                    : Component.literal(com.wavesurvivor.i18n.WSLang.t("srv.autel_aucune_horde_n_a_de_recette_de_lia")));
             return;
         }
         NetworkHandler.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
@@ -344,6 +387,10 @@ public class AltarManager {
 
     /** Clic "Lier" : revalide tout, consomme les ingrédients, lie l'autel, puis ouvre l'écran de lancement. */
     public static void bind(ServerPlayer player, ServerLevel level, BlockPos pos, String hordeName) {
+        if (level.getBlockEntity(pos) instanceof com.wavesurvivor.horde.conquest.ConquestLauncherBlockEntity islet) {   // 2.2 : Îlot enchaîné
+            bindIslet(player, level, pos, islet, hordeName);
+            return;
+        }
         if (!level.getBlockState(pos).is(com.wavesurvivor.registry.ModBlocks.ALTAR_RUNIC.get())) return;
         if (player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 64) {
             player.sendSystemMessage(Component.literal(com.wavesurvivor.i18n.WSLang.t("srv.autel_trop_loin_de_l_autel")));
@@ -357,6 +404,10 @@ public class AltarManager {
         }
         HordeConfigMultiData horde = findHordeConfig(hordeName);
         var recipe = AltarRecipes.get(hordeName);
+        if (horde != null && horde.configData != null && horde.configData.isConquest()) {   // 2.2 : pas de Conquête sur un autel
+            player.sendSystemMessage(com.wavesurvivor.i18n.WSLang.c("conquest.altar_refused"));
+            return;
+        }
         if (horde == null || recipe == null) {
             player.sendSystemMessage(Component.literal(com.wavesurvivor.i18n.WSLang.t("srv.autel_horde_ou_recette_inconnue") + hordeName));
             return;
@@ -408,6 +459,34 @@ public class AltarManager {
 
         // Enchaîne directement sur l'écran de lancement
         onRightClick(player, level, pos, AltarBlock.AltarType.HORDE_TRIGGER);
+    }
+
+    /** 2.2 — Lie une Conquête à l'Îlot enchaîné (ingrédients de sa recette s'il y en a une), puis ouvre l'écran de lancement. */
+    private static void bindIslet(ServerPlayer player, ServerLevel level, BlockPos pos, com.wavesurvivor.horde.conquest.ConquestLauncherBlockEntity islet, String hordeName) {
+        if (player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 64) return;
+        if (!islet.bound().isEmpty()) {
+            player.sendSystemMessage(com.wavesurvivor.i18n.WSLang.c("conquest.launcher.already", com.wavesurvivor.i18n.WSLang.t(islet.bound())));
+            return;
+        }
+        HordeConfigMultiData horde = findHordeConfig(hordeName);
+        if (horde == null || horde.configData == null || !horde.configData.isConquest()) return;
+        var recipe = AltarRecipes.get(hordeName);
+        if (recipe != null && !player.isCreative() && !AltarRecipes.hasAll(player, recipe)) {
+            player.sendSystemMessage(Component.literal(com.wavesurvivor.i18n.WSLang.t("srv.autel_il_te_manque_des_ingredients_pour")));
+            level.playSound(null, pos, SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, 1.0f, 0.5f);
+            return;
+        }
+        if (!player.isCreative() && !com.wavesurvivor.horde.difficulty.HordeProgress.unlocked(player, horde)) {
+            com.wavesurvivor.horde.difficulty.HordeProgress.explain(player, horde);
+            return;
+        }
+        if (recipe != null && !player.isCreative()) AltarRecipes.consume(player, recipe);
+        islet.setBound(hordeName);
+        level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1.5f, 0.6f);
+        level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0f, 0.9f);
+        level.sendParticles(ParticleTypes.ENCHANT, pos.getX() + 0.5, pos.getY() + 1.5, pos.getZ() + 0.5, 100, 0.8, 0.6, 0.8, 1.0);
+        player.sendSystemMessage(com.wavesurvivor.i18n.WSLang.c("conquest.launcher.bound", com.wavesurvivor.i18n.WSLang.t(hordeName)));
+        islet.openLaunch(player);
     }
 
     // ─── Déliaison (shift + clic, confirmé par un 2e shift + clic dans les 5s) ───
@@ -541,7 +620,7 @@ public class AltarManager {
         player.sendSystemMessage(Component.literal(com.wavesurvivor.i18n.WSLang.t("srv.particules_de_l_autel") + com.wavesurvivor.i18n.WSLang.t(p.nameFr)));
     }
 
-    private static HordeConfigMultiData findHordeConfig(String hordeName) {
+    static HordeConfigMultiData findHordeConfig(String hordeName) {
         var cfg = WaveSurvivorMod.getConfig();
         if (cfg == null || cfg.hordeConfigMulti == null) return null;
         for (HordeConfigMultiData h : cfg.hordeConfigMulti) {

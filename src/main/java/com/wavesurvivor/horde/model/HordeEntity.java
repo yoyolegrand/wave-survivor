@@ -18,6 +18,12 @@ public class HordeEntity {
     @SerializedName("count_increment")
     public int countIncrement = 0;
 
+    /** 2.2 — Conquête : coût dans le budget de menace (0 = calculé d'après PV et dégâts) et thèmes où il apparaît (vide = tous). */
+    @com.google.gson.annotations.SerializedName("conquestCost")
+    public int conquestCost = 0;
+    @com.google.gson.annotations.SerializedName("conquestThemes")
+    public java.util.List<String> conquestThemes;
+
     @SerializedName("max_health")
     public double maxHealth = 20;
 

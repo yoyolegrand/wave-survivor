@@ -312,10 +312,11 @@ public class RelicSets {
     public void onMerchantOpen(net.minecraftforge.event.entity.player.PlayerContainerEvent.Open e) {
         if (!(e.getContainer() instanceof net.minecraft.world.inventory.MerchantMenu menu)) return;
         Player p = e.getEntity();
-        if (p.level().isClientSide || !com.wavesurvivor.horde.HordeManager.get().isRunning()) return;
+        if (p.level().isClientSide || !(p instanceof ServerPlayer sp0) || !com.wavesurvivor.horde.benediction.RogueUpgradeManager.inRun(sp0)) return;
         if (!(p instanceof ServerPlayer sp) || countNow(sp, Family.FORTUNE) < 2) return;
         for (net.minecraft.world.item.trading.MerchantOffer o : menu.getOffers()) {
-            int cut = (int) Math.floor(o.getBaseCostA().getCount() * 0.10);
+            int b = o.getBaseCostA().getCount();
+            int cut = b > 1 ? Math.max(1, (int) Math.floor(b * 0.10)) : 0;
             if (cut > 0) o.addToSpecialPriceDiff(-cut);
         }
     }

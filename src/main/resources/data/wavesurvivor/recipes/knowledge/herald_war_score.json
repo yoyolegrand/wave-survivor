@@ -1,0 +1,27 @@
+{
+  "type": "wavesurvivor:knowledge",
+  "category": "misc",
+  "banner": "herald",
+  "level": 8,
+  "ingredients": [
+    {
+      "item": "minecraft:paper"
+    },
+    {
+      "item": "minecraft:paper"
+    },
+    {
+      "item": "minecraft:feather"
+    },
+    {
+      "item": "minecraft:ink_sac"
+    },
+    {
+      "item": "minecraft:gold_nugget"
+    }
+  ],
+  "result": {
+    "item": "wavesurvivor:war_score",
+    "count": 1
+  }
+}

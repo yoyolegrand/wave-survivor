@@ -54,6 +54,7 @@ public class SkillHomingOrbs extends BossSkill {
                 Direction.Axis axis = Direction.Axis.values()[RNG.nextInt(3)];
                 ShulkerBullet orb = new ShulkerBullet(level, boss, p, axis);
                 orb.setPos(boss.getX(), boss.getY() + boss.getBbHeight() * 0.7, boss.getZ());
+                orb.getPersistentData().putBoolean(NO_LEVITATION, true);   // 2.2 : dégâts + lenteur, jamais de lévitation
                 level.addFreshEntity(orb);
                 level.sendParticles(ParticleTypes.END_ROD, orb.getX(), orb.getY(), orb.getZ(), 6, 0.2, 0.2, 0.2, 0.02);
                 level.playSound(null, boss.blockPosition(), SoundEvents.SHULKER_SHOOT, SoundSource.HOSTILE, 1.5f, 0.9f + RNG.nextFloat() * 0.2f);
@@ -62,6 +63,28 @@ public class SkillHomingOrbs extends BossSkill {
         if (config.homingOrbsMessage != null && !config.homingOrbsMessage.isBlank()) {
             Component msg = Component.literal(config.homingOrbsMessage);
             for (ServerPlayer p : players) p.displayClientMessage(msg, true);
+        }
+    }
+
+    /** Marque des orbes du mod : à l'impact, dégâts et lenteur à la place de la lévitation (qui sortait les boss de l'arène). */
+    public static final String NO_LEVITATION = "ws_orb_no_levitation";
+
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = com.wavesurvivor.WaveSurvivorMod.MODID)
+    public static final class Impact {
+        @net.minecraftforge.eventbus.api.SubscribeEvent
+        public static void onImpact(net.minecraftforge.event.entity.ProjectileImpactEvent e) {
+            if (!(e.getProjectile() instanceof ShulkerBullet orb) || !orb.getPersistentData().getBoolean(NO_LEVITATION) || orb.level().isClientSide) return;
+            e.setCanceled(true);
+            ServerLevel l = (ServerLevel) orb.level();
+            if (e.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult eh && eh.getEntity() instanceof net.minecraft.world.entity.LivingEntity victim
+                    && victim != orb.getOwner() && !(victim instanceof net.minecraft.world.entity.monster.Enemy)) {
+                net.minecraft.world.entity.Entity owner = orb.getOwner();
+                victim.hurt(l.damageSources().mobProjectile(orb, owner instanceof net.minecraft.world.entity.LivingEntity le ? le : null), 4f);
+                victim.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
+            }
+            l.sendParticles(ParticleTypes.EXPLOSION, orb.getX(), orb.getY(), orb.getZ(), 1, 0, 0, 0, 0);
+            l.playSound(null, orb.blockPosition(), SoundEvents.SHULKER_BULLET_HIT, SoundSource.HOSTILE, 1f, 1f);
+            orb.discard();
         }
     }
 }

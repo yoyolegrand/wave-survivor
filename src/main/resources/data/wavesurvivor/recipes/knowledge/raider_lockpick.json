@@ -1,0 +1,24 @@
+{
+  "type": "wavesurvivor:knowledge",
+  "category": "misc",
+  "banner": "raider",
+  "level": 8,
+  "ingredients": [
+    {
+      "item": "minecraft:tripwire_hook"
+    },
+    {
+      "item": "minecraft:iron_nugget"
+    },
+    {
+      "item": "minecraft:iron_nugget"
+    },
+    {
+      "item": "minecraft:string"
+    }
+  ],
+  "result": {
+    "item": "wavesurvivor:lockpick",
+    "count": 1
+  }
+}

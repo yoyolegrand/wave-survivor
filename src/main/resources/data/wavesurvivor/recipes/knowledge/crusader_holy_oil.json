@@ -1,0 +1,21 @@
+{
+  "type": "wavesurvivor:knowledge",
+  "category": "misc",
+  "banner": "crusader",
+  "level": 4,
+  "ingredients": [
+    {
+      "item": "minecraft:glass_bottle"
+    },
+    {
+      "item": "minecraft:honeycomb"
+    },
+    {
+      "item": "wavesurvivor:grace_shard"
+    }
+  ],
+  "result": {
+    "item": "wavesurvivor:holy_oil",
+    "count": 1
+  }
+}

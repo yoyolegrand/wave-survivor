@@ -4,34 +4,72 @@ import com.wavesurvivor.i18n.WSLang;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * CODEX : guide des mécaniques du mod (/ws codex ou bouton « Codex » de l'autel).
- * Sommaire à gauche, page défilante à droite. Textes dans wslang (codex.*) ; les listes (rôles, présages,
- * mutateurs, affixes, défenses…) réutilisent les descriptions déjà présentes en jeu, donc restent à jour.
+ * 2.2 — Style « Atlas sombre » : cadre doré, en-tête avec recherche intégrée, ◀ ▶ et ✕ ; sommaire en 7 chapitres repliables avec une
+ * icône d'objet par page ; titres en Cinzel. Le texte de chaque page (wslang codex.<id>.body) est lu en blocs : sous-titres « §6§l »,
+ * puces « • », [tip], [warn], [row]Gauche|Droite, [img:texture], [widget:banners], [widget:levels], et en ligne [key:X], [cmd:/…],
+ * [item:id] (les mots « §e/… » deviennent des pastilles de commande). Les listes (rôles, présages, mutateurs…) réutilisent les
+ * descriptions du jeu, donc restent à jour.
  */
 @OnlyIn(Dist.CLIENT)
 public class CodexScreen extends Screen {
 
-    static final String[] PAGES = {
-            "start", "classic", "frost", "desert", "breaches", "blessings", "difficulty", "daily", "boss", "bossrush", "endless", "invasion",
-            "rift", "rift_creatures", "rift_islets", "kingdom", "objectives", "treasury", "monolith", "defenses", "workshop", "tools",
-            "roles", "vocations", "alchemy", "omens", "relics", "pouch", "vestige", "shrine", "crafting", "arenas", "ruins", "renaissance", "stats", "interface", "editor"
-    };
-    private static final String[] ICONS = {"📖", "⚔", "❄", "🏜", "☄", "✚", "🎲", "◷", "☠", "♔", "♾", "🔔",
-            "🌀", "◈", "❖", "♛", "⚑", "◆", "🏛", "🛡", "⚒", "➤",
-            "♟", "★", "⚗", "👁", "✦", "👝", "🧭", "✧", "⚒", "⛰", "⛪", "☼", "📊", "⌨", "✎"};
-    private static final String[] WORKSHOP_SPECS = {"forge", "armory", "mechanic", "foundry"};
-    private static final String[] HERITAGE_BRANCHES = {"survivor", "merchant", "lord"};
+    /** Chapitres : {id, icône, pages…}. L'ordre des pages suit celui des chapitres. */
+    private static final String[][] CHAPTERS = {
+            {"basics", "minecraft:book", "start", "blessings", "difficulty", "daily", "interface", "stats"},
+            {"modes", "minecraft:iron_sword", "classic", "frost", "desert", "breaches", "boss", "bossrush", "endless", "invasion"},
+            {"rift", "wavesurvivor:rift_shard", "rift", "rift_creatures", "rift_islets"},
+            {"conquest", "wavesurvivor:conquest_seal", "conquest", "conquest_banners", "conquest_doctrine", "conquest_secrets", "conquest_items"},
+            {"kingdom", "minecraft:golden_helmet", "kingdom", "objectives", "treasury", "monolith", "defenses", "workshop", "tools", "roles", "vocations", "alchemy", "omens"},
+            {"items", "wavesurvivor:grace_fragment", "relics", "pouch", "vestige", "shrine", "crafting", "renaissance"},
+            {"world", "minecraft:filled_map", "arenas", "ruins", "editor"}};
 
+    static final String[] PAGES;
+    private static final int[] CHAPTER_OF;
+    static {
+        List<String> p = new ArrayList<>();
+        for (String[] c : CHAPTERS) for (int i = 2; i < c.length; i++) p.add(c[i]);
+        PAGES = p.toArray(new String[0]);
+        CHAPTER_OF = new int[PAGES.length];
+        int k = 0;
+        for (int c = 0; c < CHAPTERS.length; c++) for (int i = 2; i < CHAPTERS[c].length; i++) CHAPTER_OF[k++] = c;
+    }
+
+    private static final Map<String, String> PAGE_ICON = new HashMap<>();
+    static {
+        String[] m = {"start", "minecraft:book", "classic", "minecraft:iron_sword", "frost", "minecraft:snowball", "desert", "minecraft:sand",
+                "breaches", "wavesurvivor:eclat_breche", "blessings", "wavesurvivor:grace_shard", "difficulty", "minecraft:skeleton_skull",
+                "daily", "minecraft:clock", "boss", "minecraft:wither_skeleton_skull", "bossrush", "minecraft:dragon_head", "endless", "minecraft:ender_pearl",
+                "invasion", "minecraft:bell", "rift", "wavesurvivor:rift_shard", "rift_creatures", "minecraft:phantom_membrane", "rift_islets", "minecraft:end_stone",
+                "conquest", "wavesurvivor:conquest_seal", "conquest_banners", "wavesurvivor:conquest_rally_banner", "conquest_doctrine", "minecraft:nether_star",
+                "conquest_secrets", "wavesurvivor:conquest_guardian_key", "conquest_items", "wavesurvivor:acid_grenade", "kingdom", "minecraft:golden_helmet",
+                "objectives", "minecraft:writable_book", "treasury", "minecraft:emerald", "monolith", "minecraft:lodestone", "defenses", "minecraft:shield",
+                "workshop", "minecraft:smithing_table", "tools", "minecraft:iron_pickaxe", "roles", "minecraft:armor_stand", "vocations", "minecraft:enchanted_book",
+                "alchemy", "minecraft:brewing_stand", "omens", "minecraft:ender_eye", "relics", "wavesurvivor:anneau_ancrage", "pouch", "wavesurvivor:key_pouch",
+                "vestige", "wavesurvivor:vestige_compass", "shrine", "wavesurvivor:seraph_shrine", "crafting", "minecraft:crafting_table", "arenas", "minecraft:target",
+                "ruins", "minecraft:cracked_stone_bricks", "renaissance", "minecraft:experience_bottle", "stats", "minecraft:spyglass", "interface", "minecraft:compass",
+                "editor", "minecraft:feather"};
+        for (int i = 0; i + 1 < m.length; i += 2) PAGE_ICON.put(m[i], m[i + 1]);
+    }
+
+    private static final String[] WORKSHOP_SPECS = {"forge", "armory", "enchant"};
+    private static final String[] HERITAGE_BRANCHES = {"survivor", "merchant", "lord"};
     private static final String[] DIFFICULTIES = {"easy", "normal", "hard", "nightmare"};
     private static final String[] MUTATORS = {"frenzy", "armored", "swarm", "volatile", "venomous", "fragile", "hungry",
             "one_life", "enraged", "escort", "eternal_night", "unstable", "glass_monolith", "brutes", "runts"};
@@ -51,20 +89,25 @@ public class CodexScreen extends Screen {
 
     /** Dernière page consultée (gardée pendant la session). */
     private static int lastPage = 0;
+    /** Ouvrir avec le curseur dans la recherche (onglet Codex du Carnet). */
+    private boolean focusSearch;
 
     private final Screen parent;
     private int page;
-    private int scroll = 0;
-    /** Première page visible dans le sommaire (le sommaire défile quand il y a plus de pages que de place). */
-    private int sideScroll = 0;
-    private int left, top, panelW, panelH;
-    private static final int SIDE_W = 128, ROW_H = 16, LINE_H = 10;
-    private List<FormattedCharSequence> lines = new ArrayList<>();
+    private int openChapter;
+    private int scroll = 0, sideScroll = 0;
+    private int L, T, W, H;
+    private EditBox search;
+    private String query = "";
+    private List<CodexSearch.Hit> hits = new ArrayList<>();
+    private List<Block> blocks = new ArrayList<>();
+    private int contentH;
 
     public CodexScreen(Screen parent) {
         super(Component.literal(WSLang.t("codex.title")));
         this.parent = parent;
-        this.page = lastPage;
+        this.page = Math.max(0, Math.min(PAGES.length - 1, lastPage));
+        this.openChapter = CHAPTER_OF[page];
     }
 
     public static void open(Screen parent) {
@@ -77,34 +120,47 @@ public class CodexScreen extends Screen {
         Minecraft.getInstance().setScreen(new CodexScreen(parent));
     }
 
+    /** 2.2 — Ouvre le Codex avec le curseur dans le champ de recherche. */
+    public static void openSearch(Screen parent) {
+        CodexScreen s = new CodexScreen(parent);
+        s.focusSearch = true;
+        Minecraft.getInstance().setScreen(s);
+    }
+
+    // ─── Mise en page ───
+
+    private int SX() { return L + 8; }
+    private static final int SW = 150;
+    private int CX() { return SX() + SW + 10; }
+    private int CW() { return L + W - CX() - 14; }
+    private int bodyTop() { return T + 66; }
+    private int bodyBottom() { return T + H - 10; }
+
     @Override
     protected void init() {
         clearWidgets();
-        panelW = Math.min(480, width - 16);
-        panelH = Math.min(320, height - 16);
-        left = (width - panelW) / 2;
-        top = (height - panelH) / 2;
-        addRenderableWidget(Button.builder(Component.literal(WSLang.t("ui.fermer")), b -> onClose())
-                .bounds(left + panelW - 66, top + 5, 60, 16).build());
-        ensureVisible();
+        // 2.2 : tout le Codex est dessiné 10 % plus grand (échelle S, coordonnées « virtuelles » = écran / S)
+        S = Math.max(1f, Math.min(1.1f, Math.min(width / 584f, height / 348f)));
+        int vw = Math.round(width / S), vh = Math.round(height / S);
+        W = Math.min(568, vw - 16);
+        H = Math.min(332, vh - 16);
+        L = (vw - W) / 2;
+        T = (vh - H) / 2;
+        int sx = L + 170, sw = Math.min(190, W - 170 - 84);
+        search = new EditBox(font, sx + 17, T + 12, sw - 20, 10, Component.literal(WSLang.t("codex.search.hint")));
+        search.setBordered(false);
+        search.setMaxLength(60);
+        search.setHint(Component.literal("§8" + WSLang.t("codex.search.hint")));
+        search.setValue(query);
+        search.setResponder(s -> { query = s; scroll = 0; hits = CodexSearch.run(s); });
+        addRenderableWidget(search);
+        if (focusSearch) {
+            setInitialFocus(search);
+            focusSearch = false;
+        }
+        kingdomButtons();
         rebuild();
     }
-
-    private int textX() { return left + SIDE_W + 12; }
-    private int textW() { return panelW - SIDE_W - 24; }
-    private int textTop() { return top + 42; }
-    private int visibleLines() { return Math.max(1, (top + panelH - 10 - textTop()) / LINE_H); }
-    private int sideRows() { return Math.max(1, (panelH - 28 - 8) / ROW_H); }
-
-    /** Garde la page choisie visible dans le sommaire. */
-    private void ensureVisible() {
-        int rows = sideRows();
-        if (page < sideScroll) sideScroll = page;
-        else if (page >= sideScroll + rows) sideScroll = page - rows + 1;
-        sideScroll = Math.max(0, Math.min(sideScroll, Math.max(0, PAGES.length - rows)));
-    }
-
-    // ─── Contenu ───
 
     private final List<Button> kingdomButtons = new ArrayList<>();
 
@@ -112,28 +168,42 @@ public class CodexScreen extends Screen {
     private void kingdomButtons() {
         for (Button b : kingdomButtons) removeWidget(b);
         kingdomButtons.clear();
-        if (!"kingdom".equals(PAGES[page])) return;
-        int bw = 96, bx = left + panelW - 8 - bw * 2 - 4;
+        if (!"kingdom".equals(PAGES[page]) || searching()) return;
+        int bw = 92, bx = CX() + CW() - bw * 2 - 4;
         kingdomButtons.add(addRenderableWidget(Button.builder(Component.literal(WSLang.t("kingdom.tuto.codex_cycle")),
-                b -> Minecraft.getInstance().setScreen(new KingdomCycleScreen(this))).bounds(bx, top + 24, bw, 14).build()));
+                b -> Minecraft.getInstance().setScreen(new KingdomCycleScreen(this))).bounds(bx, T + 32, bw, 12).build()));
         kingdomButtons.add(addRenderableWidget(Button.builder(Component.literal(WSLang.t("kingdom.tuto.codex_reset")),
                 b -> { com.wavesurvivor.network.NetworkHandler.CHANNEL.sendToServer(new com.wavesurvivor.network.KingdomTutoPackets.Action("reset")); b.active = false; })
                 .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(WSLang.t("kingdom.tuto.codex_reset_tip"))))
-                .bounds(bx + bw + 4, top + 24, bw, 14).build()));
+                .bounds(bx + bw + 4, T + 32, bw, 12).build()));
+    }
+
+    private boolean searching() { return query.trim().length() >= 2; }
+
+    private void goTo(int p) {
+        page = lastPage = Math.floorMod(p, PAGES.length);
+        openChapter = CHAPTER_OF[page];
+        scroll = 0;
+        kingdomButtons();
+        rebuild();
+        ensureSideVisible();
+        Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN, 1.0F));
     }
 
     private void rebuild() {
-        kingdomButtons();
-        List<String> raw = content(PAGES[page]);
-        lines = new ArrayList<>();
-        for (String para : raw) {
-            if (para.isEmpty()) { lines.add(FormattedCharSequence.EMPTY); continue; }
-            lines.addAll(font.split(Component.literal(para), textW()));
-        }
+        blocks = layout(content(PAGES[page]), CW());
+        contentH = 0;
+        for (Block b : blocks) contentH += b.h;
         scroll = Math.max(0, Math.min(scroll, maxScroll()));
     }
 
-    private int maxScroll() { return Math.max(0, lines.size() - visibleLines()); }
+    private int maxScroll() {
+        int view = bodyBottom() - bodyTop();
+        return Math.max(0, (searching() ? hits.size() * 26 : contentH) - view);
+    }
+
+    // ─── Contenu (texte du Codex + listes générées) ───
 
     /** Paragraphes de la page : texte du codex (lignes séparées par \n) + listes générées. */
     static List<String> content(String id) {
@@ -152,9 +222,8 @@ public class CodexScreen extends Screen {
                 section(out, "codex.sec.today");
                 out.add("§7" + plan.date() + " (UTC)");
                 out.add("§e• " + WSLang.t("daily.tip.diff", plan.difficulty().color + WSLang.t("difficulty." + plan.difficulty().id)));
-                for (com.wavesurvivor.horde.mutator.Mutator m : plan.mutators()) {
-                    entry(out, "§d" + m.icon + " " + WSLang.t("mutator." + m.id), WSLang.t("mutator." + m.id + ".desc"));
-                }
+                for (com.wavesurvivor.horde.mutator.Mutator m : plan.mutators())
+                    entry(out, "§d" + WSLang.t("mutator." + m.id), WSLang.t("mutator." + m.id + ".desc"));
             }
             case "boss" -> {
                 section(out, "codex.sec.affixes");
@@ -191,7 +260,7 @@ public class CodexScreen extends Screen {
                 for (String b : HERITAGE_BRANCHES) {
                     out.add("");
                     out.add("§e• " + WSLang.t("heritage." + b));
-                    for (int n = 1; n <= 5; n++) out.add("§7  " + n + ". " + WSLang.t("heritage." + b + "." + n));
+                    for (int n = 1; n <= com.wavesurvivor.horde.renaissance.Heritage.MAX_NODE; n++) out.add("§7  " + n + ". " + WSLang.t("heritage." + b + "." + n));
                 }
                 out.add("");
                 body(out, "codex.renaissance.tail");
@@ -209,9 +278,7 @@ public class CodexScreen extends Screen {
         return out;
     }
 
-    private static String block(String id) {
-        return Component.translatable("block.wavesurvivor." + id).getString();
-    }
+    private static String block(String id) { return Component.translatable("block.wavesurvivor." + id).getString(); }
 
     private static String strip(String s) { return s.replaceAll("§.", ""); }
 
@@ -239,96 +306,557 @@ public class CodexScreen extends Screen {
         for (int i = 1; i < parts.length; i++) out.add("  " + parts[i]);
     }
 
+    /** Nom court d'une page dans le sommaire (clé codex.<id>.short, sinon le titre sans « de la Conquête »). */
+    private static String shortName(String id) {
+        String k = "codex." + id + ".short", s = WSLang.t(k);
+        if (!s.equals(k)) return s;
+        return WSLang.t("codex." + id).replace(" de la Conquête", "").trim();
+    }
+
+    // ─── Blocs ───
+
+    private abstract static class Block {
+        int h;
+        abstract void draw(GuiGraphics g, int x, int y, int mx, int my);
+    }
+
+    /** Morceau d'une ligne : texte (codes § inclus), touche, objet ou commande. */
+    private record Piece(int kind, String text, ItemStack stack, int w, boolean glue) {}
+
+    private static final Pattern TOKEN = Pattern.compile("\\[(key|item|cmd):([^\\]]+)\\]");
+
+    private List<List<Piece>> wrap(String para, int width) {
+        para = para.replaceAll("§e(/[^§\\[]*?)\\s*(?=§|$)", "[cmd:$1]");   // « §e/ws … » → pastille de commande
+        List<Piece> pieces = new ArrayList<>();
+        String fmt = "";
+        boolean space = true;   // un blanc précède-t-il la position courante ?
+        Matcher m = TOKEN.matcher(para);
+        int at = 0;
+        while (true) {
+            boolean found = m.find();
+            String txt = para.substring(at, found ? m.start() : para.length());
+            StringBuilder word = new StringBuilder();
+            String wordFmt = fmt;
+            boolean wordGlue = false;
+            for (int i = 0; i < txt.length(); i++) {
+                char c = txt.charAt(i);
+                if (c == '§' && i + 1 < txt.length()) {
+                    char code = Character.toLowerCase(txt.charAt(++i));
+                    if ("0123456789abcdef".indexOf(code) >= 0) fmt = "§" + code;
+                    else if (code == 'r') fmt = "";
+                    else fmt += "§" + code;
+                    if (word.length() > 0) word.append('§').append(code);
+                    continue;
+                }
+                if (c == ' ') {
+                    if (word.length() > 0) { pieces.add(textPiece(wordFmt + word, wordGlue)); word.setLength(0); }
+                    space = true;
+                    continue;
+                }
+                if (word.length() == 0) {
+                    wordFmt = fmt;
+                    wordGlue = !space && !pieces.isEmpty();
+                    space = false;
+                }
+                word.append(c);
+            }
+            if (word.length() > 0) pieces.add(textPiece(wordFmt + word, wordGlue));
+            if (!found) break;
+            boolean glue = !space && !pieces.isEmpty();
+            String kind = m.group(1), val = m.group(2);
+            switch (kind) {
+                case "key" -> pieces.add(new Piece(1, val, null, Math.max(10, font.width(val) + 4), glue));
+                case "item" -> pieces.add(new Piece(2, val, UiKit.stack(val.trim()), 10, glue));
+                default -> pieces.add(new Piece(3, val, null, font.width(val) + 6, glue));
+            }
+            space = false;
+            at = m.end();
+        }
+        List<List<Piece>> lines = new ArrayList<>();
+        List<Piece> cur = new ArrayList<>();
+        int x = 0, sp = font.width(" ");
+        for (Piece p : pieces) {
+            int add = (cur.isEmpty() || p.glue() ? 0 : sp) + p.w();
+            if (!cur.isEmpty() && x + add > width) {
+                lines.add(cur);
+                cur = new ArrayList<>();
+                x = 0;
+                add = p.w();
+            }
+            cur.add(p);
+            x += add;
+        }
+        if (!cur.isEmpty() || lines.isEmpty()) lines.add(cur);
+        return lines;
+    }
+
+    private Piece textPiece(String s, boolean glue) { return new Piece(0, s, null, font.width(s), glue); }
+
+    /** Dessine une ligne de morceaux ; couleur par défaut {@code base} (texte sans code). */
+    private int drawLine(GuiGraphics g, List<Piece> line, int x, int y, int base) {
+        int sp = font.width(" "), cx = x;
+        for (int i = 0; i < line.size(); i++) {
+            Piece p = line.get(i);
+            if (i > 0 && !p.glue()) cx += sp;
+            switch (p.kind()) {
+                case 0 -> g.drawString(font, p.text(), cx, y, base, false);
+                case 1 -> {
+                    g.fill(cx, y - 1, cx + p.w(), y + 9, 0xFF3C4050);
+                    g.renderOutline(cx, y - 1, p.w(), 10, 0xFFC8C8D2);
+                    g.fill(cx + 1, y + 7, cx + p.w() - 1, y + 8, 0xFF1E2028);
+                    g.drawString(font, p.text(), cx + (p.w() - font.width(p.text())) / 2 + 1, y, 0xFFFFFFFF, false);
+                }
+                case 2 -> UiKit.item(g, p.stack(), cx, y - 1, 9);
+                default -> {
+                    g.fill(cx, y - 1, cx + p.w(), y + 9, 0xFF1A1E2C);
+                    g.renderOutline(cx, y - 1, p.w(), 10, 0xFF4A5068);
+                    g.drawString(font, "§e" + p.text(), cx + 3, y, 0xFFFFFFFF, false);
+                }
+            }
+            cx += p.w();
+        }
+        return cx - x;
+    }
+
+    private static final int BASE = 0xFFBFC3CF;
+
+    private List<Block> layout(List<String> raw, int cw) {
+        List<Block> out = new ArrayList<>();
+        for (int i = 0; i < raw.size(); i++) {
+            String line = raw.get(i);
+            String bare = line.replaceAll("^(§.)+", "");
+            if (line.isBlank()) { out.add(spacer(5)); continue; }
+            if (line.startsWith("[row]")) {
+                List<String[]> rows = new ArrayList<>();
+                while (i < raw.size() && raw.get(i).startsWith("[row]")) {
+                    String r = raw.get(i).substring(5);
+                    int bar = r.lastIndexOf('|');
+                    rows.add(bar < 0 ? new String[]{r, ""} : new String[]{r.substring(0, bar), r.substring(bar + 1)});
+                    i++;
+                }
+                i--;
+                out.add(table(rows, cw));
+                continue;
+            }
+            if (line.startsWith("[tip]") || line.startsWith("[warn]")) { out.add(callout(line.startsWith("[tip]"), line.substring(line.indexOf(']') + 1), cw)); continue; }
+            if (line.startsWith("[img:")) { out.add(image(line.substring(5, line.indexOf(']')), cw)); continue; }
+            if (line.startsWith("[widget:banners]")) { out.add(banners(cw)); continue; }
+            if (line.startsWith("[widget:levels]")) { out.add(levels(cw)); continue; }
+            if (line.startsWith("§6§l")) { out.add(subtitle(line.substring(4).replaceAll("§.", ""))); continue; }
+            if (bare.startsWith("• ")) {
+                String prefix = line.substring(0, line.length() - bare.length());
+                out.add(para(prefix + bare.substring(2), cw, 8, true));
+                continue;
+            }
+            int indent = 0;
+            if (bare.startsWith("  ")) indent = 8;
+            out.add(para(line, cw, indent, false));
+        }
+        out.add(spacer(6));
+        return out;
+    }
+
+    private Block spacer(int h) {
+        Block b = new Block() { @Override void draw(GuiGraphics g, int x, int y, int mx, int my) {} };
+        b.h = h;
+        return b;
+    }
+
+    private Block subtitle(String text) {
+        Block b = new Block() {
+            @Override
+            void draw(GuiGraphics g, int x, int y, int mx, int my) { UiKit.cz(g, font, text, x, y + 6, 12.5f, UiKit.GOLD, false); }
+        };
+        b.h = 21;
+        return b;
+    }
+
+    private Block para(String text, int cw, int indent, boolean bullet) {
+        List<List<Piece>> lines = wrap(text.replaceAll("^\\s+", ""), cw - indent);
+        Block b = new Block() {
+            @Override
+            void draw(GuiGraphics g, int x, int y, int mx, int my) {
+                if (bullet) UiKit.diamond(g, x + 2, y + 3, 2, UiKit.GOLD);
+                for (int k = 0; k < lines.size(); k++) drawLine(g, lines.get(k), x + indent, y + k * 10, BASE);
+            }
+        };
+        b.h = lines.size() * 10 + 1;
+        return b;
+    }
+
+    private Block callout(boolean tip, String text, int cw) {
+        List<List<Piece>> lines = wrap(text, cw - 14);
+        int fill = tip ? 0xFF0E2828 : 0xFF2A1212, edge = tip ? 0xFF288C82 : 0xFF8C3A2E, bar = tip ? 0xFF40D6C8 : 0xFFE0604A;
+        Block b = new Block() {
+            @Override
+            void draw(GuiGraphics g, int x, int y, int mx, int my) {
+                int h = this.h - 4;
+                g.fill(x, y, x + cw, y + h, fill);
+                g.renderOutline(x, y, cw, h, edge);
+                g.fill(x, y, x + 2, y + h, bar);
+                g.drawString(font, (tip ? "§b" : "§c") + WSLang.t(tip ? "codex.tip" : "codex.warn"), x + 8, y + 3, 0xFFFFFFFF, false);
+                for (int k = 0; k < lines.size(); k++) drawLine(g, lines.get(k), x + 8, y + 13 + k * 10, BASE);
+            }
+        };
+        b.h = 13 + lines.size() * 10 + 3 + 4;
+        return b;
+    }
+
+    private Block table(List<String[]> rows, int cw) {
+        boolean two = rows.size() >= 6;
+        int per = two ? (rows.size() + 1) / 2 : rows.size(), colw = two ? cw / 2 : cw;
+        Block b = new Block() {
+            @Override
+            void draw(GuiGraphics g, int x, int y, int mx, int my) {
+                for (int i = 0; i < rows.size(); i++) {
+                    int cx = x + (i / per) * colw, cy = y + (i % per) * 13, w = colw - (two ? 4 : 0);
+                    g.fill(cx, cy, cx + w, cy + 11, (i % 2 == 0) ? 0xFF161A2A : 0xFF121522);
+                    List<List<Piece>> left = wrap(rows.get(i)[0], w - 8);
+                    drawLine(g, left.get(0), cx + 2, cy + 2, 0xFFFFFFFF);
+                    String right = rows.get(i)[1];
+                    List<List<Piece>> rl = wrap(right, w);
+                    int rw = 0, sp = font.width(" ");
+                    for (int k = 0; k < rl.get(0).size(); k++) rw += rl.get(0).get(k).w() + (k > 0 && !rl.get(0).get(k).glue() ? sp : 0);
+                    drawLine(g, rl.get(0), cx + w - 4 - rw, cy + 2, 0xFFA0A6B8);
+                }
+            }
+        };
+        b.h = per * 13 + 4;
+        return b;
+    }
+
+    private static final Map<String, int[]> IMG_SIZE = new HashMap<>();
+
+    private Block image(String path, int cw) {
+        ResourceLocation rl = ResourceLocation.tryParse(path.trim());
+        int[] sz = rl == null ? null : IMG_SIZE.computeIfAbsent(path, k -> {
+            try (var in = Minecraft.getInstance().getResourceManager().open(rl); var img = com.mojang.blaze3d.platform.NativeImage.read(in)) {
+                return new int[]{img.getWidth(), img.getHeight()};
+            } catch (Exception e) {
+                return new int[]{0, 0};
+            }
+        });
+        Block b = new Block() {
+            @Override
+            void draw(GuiGraphics g, int x, int y, int mx, int my) {
+                if (sz == null || sz[0] <= 0) return;
+                int h = this.h - 4;
+                g.blit(rl, x, y, cw, h, 0, 0, sz[0], sz[1], sz[0], sz[1]);
+            }
+        };
+        b.h = sz == null || sz[0] <= 0 ? 0 : Math.round(cw * sz[1] / (float) sz[0]) + 4;
+        return b;
+    }
+
+    private Block banners(int cw) {
+        Block b = new Block() {
+            @Override
+            void draw(GuiGraphics g, int x, int y, int mx, int my) {
+                g.fillGradient(x, y, x + cw, y + 64, 0xFF141828, 0xFF1E1E30);
+                g.renderOutline(x, y, cw, 64, 0xFF282E42);
+                var all = com.wavesurvivor.horde.conquest.ConquestBanner.values();
+                float slot = cw / (float) all.length, t = BannerArt.time(0);
+                var open = ConquestBannerScreen.last;
+                for (int i = 0; i < all.length; i++) {
+                    float bx = x + slot * i + slot / 2;
+                    com.wavesurvivor.horde.conquest.BannerDesign d = null;
+                    int lv = 1;
+                    if (open != null) for (var v : open.banners) if (v.id() == i && v.unlocked()) { d = v.design(); lv = v.rank(); }
+                    float s = Math.min(0.58f, (slot - 4) / 54f);
+                    BannerArt.draw(g, all[i], d, lv, bx - 27 * s, y + 3, s, t, false);
+                    UiKit.czCenter(g, font, WSLang.t("conquest.banner." + all[i].id).toUpperCase(java.util.Locale.ROOT), bx, y + 53, 7f, i < 3 ? UiKit.INK : UiKit.MUTED, false);
+                }
+            }
+        };
+        b.h = 70;
+        return b;
+    }
+
+    private static final String[] LV_KIND = {"kit", "kit", "trait", "passive", "kit", "trait", "silver", "passive", "trait", "mastery"};
+
+    private Block levels(int cw) {
+        Block b = new Block() {
+            @Override
+            void draw(GuiGraphics g, int x, int y, int mx, int my) {
+                float step = (cw - 32) / 9f;
+                g.fill(x + 16, y + 6, x + cw - 16, y + 7, 0xFF464C62);
+                for (int i = 0; i < 10; i++) {
+                    int nx = Math.round(x + 16 + step * i);
+                    int col = i == 0 ? 0xFF6E7488 : switch (LV_KIND[i]) {
+                        case "trait" -> 0xFF40D6C8;
+                        case "passive" -> 0xFF78C85A;
+                        case "kit" -> 0xFFC8A050;
+                        case "silver" -> 0xFFC3CBD9;
+                        default -> UiKit.GOLD;
+                    };
+                    g.fill(nx - 6, y, nx + 7, y + 13, 0xFF0E111C);
+                    g.renderOutline(nx - 6, y, 13, 13, col);
+                    String n = String.valueOf(i + 1);
+                    g.drawString(font, n, nx - font.width(n) / 2 + 1, y + 3, col, false);
+                    String lab = WSLang.t("codex.lvl." + LV_KIND[i]);
+                    g.drawString(font, "§7" + lab, nx - font.width(lab) / 2, y + 16, 0xFFFFFFFF, false);
+                }
+            }
+        };
+        b.h = 30;
+        return b;
+    }
+
+    // ─── Sommaire ───
+
+    /** Lignes du sommaire : {type (0 chapitre, 1 page), index, y relatif}. */
+    private List<int[]> sideRows() {
+        List<int[]> out = new ArrayList<>();
+        int y = 0, k = 0;
+        for (int c = 0; c < CHAPTERS.length; c++) {
+            out.add(new int[]{0, c, y});
+            y += 18;
+            int n = CHAPTERS[c].length - 2;
+            if (c == openChapter) {
+                for (int i = 0; i < n; i++) { out.add(new int[]{1, k + i, y}); y += 14; }
+                y += 3;
+            }
+            k += n;
+        }
+        out.add(new int[]{2, 0, y});
+        return out;
+    }
+
+    private int sideTop() { return T + 36; }
+    private int sideBottom() { return T + H - 10; }
+
+    private int sideHeight() { List<int[]> r = sideRows(); return r.get(r.size() - 1)[2]; }
+
+    private void ensureSideVisible() {
+        for (int[] r : sideRows())
+            if (r[0] == 1 && r[1] == page) {
+                int view = sideBottom() - sideTop();
+                if (r[2] - sideScroll < 0) sideScroll = r[2];
+                else if (r[2] + 14 - sideScroll > view) sideScroll = r[2] + 14 - view;
+            }
+        sideScroll = Math.max(0, Math.min(sideScroll, Math.max(0, sideHeight() - (sideBottom() - sideTop()))));
+    }
+
     // ─── Interaction ───
 
-    private int pageAt(double mx, double my) {
-        int y0 = top + 28;
-        if (mx < left + 6 || mx >= left + SIDE_W) return -1;
-        int row = (int) Math.floor((my - y0) / ROW_H);
-        int i = row + sideScroll;
-        return my >= y0 && row >= 0 && row < sideRows() && i >= 0 && i < PAGES.length ? i : -1;
+    /** Échelle d'affichage du Codex (1,1 si l'écran le permet). */
+    private float S = 1f;
+
+    /** Ciseaux en coordonnées virtuelles (GuiGraphics les attend en coordonnées d'écran). */
+    private void scissor(GuiGraphics g, int x0, int y0, int x1, int y1) {
+        g.enableScissor(Math.round(x0 * S), Math.round(y0 * S), Math.round(x1 * S), Math.round(y1 * S));
     }
 
     @Override
-    public boolean mouseClicked(double mx, double my, int btn) {
-        int p = pageAt(mx, my);
-        if (p >= 0 && btn == 0) {
-            page = lastPage = p;
-            scroll = 0;
-            rebuild();
-            Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                    net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN, 1.0F));
-            return true;
+    public boolean mouseReleased(double mx, double my, int btn) { return super.mouseReleased(mx / S, my / S, btn); }
+
+    @Override
+    public boolean mouseDragged(double mx, double my, int btn, double dx, double dy) { return super.mouseDragged(mx / S, my / S, btn, dx / S, dy / S); }
+
+    @Override
+    public boolean mouseClicked(double rmx, double rmy, int btn) {
+        double mx = rmx / S, my = rmy / S;
+        if (super.mouseClicked(mx, my, btn)) return true;
+        if (btn != 0) return false;
+        // ◀ ▶ ✕
+        if (UiKit.in(mx, my, L + W - 74, T + 8, 18, 15)) { goTo(page - 1); return true; }
+        if (UiKit.in(mx, my, L + W - 52, T + 8, 18, 15)) { goTo(page + 1); return true; }
+        if (UiKit.in(mx, my, L + W - 26, T + 8, 18, 15)) { onClose(); return true; }
+        // Sommaire
+        if (mx >= SX() && mx < SX() + SW && my >= sideTop() && my < sideBottom()) {
+            for (int[] r : sideRows()) {
+                int y = sideTop() + r[2] - sideScroll;
+                if (r[0] == 0 && my >= y && my < y + 16) {
+                    int c = r[1];
+                    if (openChapter == c) { openChapter = -1; }
+                    else {
+                        openChapter = c;
+                        int first = 0;
+                        for (int cc = 0; cc < c; cc++) first += CHAPTERS[cc].length - 2;
+                        if (CHAPTER_OF[page] != c) { goTo(first); return true; }
+                    }
+                    ensureSideVisible();
+                    return true;
+                }
+                if (r[0] == 1 && my >= y && my < y + 13) {
+                    query = "";
+                    search.setValue("");
+                    goTo(r[1]);
+                    return true;
+                }
+            }
         }
-        return super.mouseClicked(mx, my, btn);
+        // Résultats de recherche
+        if (searching() && mx >= CX() && mx < CX() + CW() && my >= bodyTop() - 30 && my < bodyBottom()) {
+            int y0 = T + 36;
+            int row = (int) Math.floor((my - y0 + scroll) / 26.0);
+            if (my >= y0 && row >= 0 && row < hits.size()) {
+                int p = hits.get(row).page();
+                query = "";
+                search.setValue("");
+                goTo(p);
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
-    public boolean mouseScrolled(double mx, double my, double delta) {
-        if (mx < left + SIDE_W) { // sur le sommaire : il défile
-            sideScroll = Math.max(0, Math.min(Math.max(0, PAGES.length - sideRows()), sideScroll - (int) Math.signum(delta)));
+    public boolean mouseScrolled(double rmx, double rmy, double delta) {
+        double mx = rmx / S;
+        if (mx < SX() + SW) {
+            sideScroll = Math.max(0, Math.min(Math.max(0, sideHeight() - (sideBottom() - sideTop())), sideScroll - (int) Math.signum(delta) * 14));
             return true;
         }
-        scroll = Math.max(0, Math.min(maxScroll(), scroll - (int) Math.signum(delta) * 3));
+        scroll = Math.max(0, Math.min(maxScroll(), scroll - (int) Math.signum(delta) * 20));
         return true;
     }
 
     @Override
     public boolean keyPressed(int key, int sc, int mods) {
-        // ↑ / ↓ : page précédente / suivante
-        if (key == 265 || key == 264) {
-            int d = key == 265 ? -1 : 1;
-            page = lastPage = (page + d + PAGES.length) % PAGES.length;
-            scroll = 0;
-            ensureVisible();
-            rebuild();
+        if (key == 256 && !query.isEmpty()) {   // Échap : vide d'abord la recherche
+            query = "";
+            search.setValue("");
+            hits.clear();
+            return true;
+        }
+        boolean typing = search != null && search.isFocused();
+        if (key == 265 || key == 264 || (!typing && (key == 263 || key == 262))) {   // ↑ ↓ (et ← → hors saisie) : page précédente / suivante
+            goTo(page + ((key == 265 || key == 263) ? -1 : 1));
             return true;
         }
         return super.keyPressed(key, sc, mods);
     }
 
+    // ─── Rendu ───
+
     @Override
-    public void render(GuiGraphics g, int mx, int my, float pt) {
+    public void render(GuiGraphics g, int rmx, int rmy, float pt) {
         renderBackground(g);
-        g.fill(left, top, left + panelW, top + panelH, 0xF0141018);
-        g.fill(left, top, left + panelW, top + 2, 0xFFF59E0B);
-        g.fill(left + SIDE_W + 4, top + 26, left + SIDE_W + 5, top + panelH - 8, 0x55FFFFFF);
-        g.drawString(font, "§6§l📖 " + WSLang.t("codex.title"), left + 8, top + 9, 0xFFFFFFFF);
+        g.pose().pushPose();
+        g.pose().scale(S, S, 1f);
+        int mx = Math.round(rmx / S), my = Math.round(rmy / S);
+        draw(g, mx, my, pt);
+        g.pose().popPose();
+    }
 
-        // Sommaire
-        int hover = pageAt(mx, my);
-        for (int i = sideScroll; i < Math.min(PAGES.length, sideScroll + sideRows()); i++) {
-            int y = top + 28 + (i - sideScroll) * ROW_H;
-            if (i == page) g.fill(left + 6, y, left + SIDE_W, y + ROW_H - 2, 0x66F59E0B);
-            else if (i == hover) g.fill(left + 6, y, left + SIDE_W, y + ROW_H - 2, 0x33FFFFFF);
-            String label = ICONS[i] + " " + WSLang.t("codex." + PAGES[i]);
-            if (font.width(label) > SIDE_W - 14) label = font.plainSubstrByWidth(label, SIDE_W - 18) + "…";
-            g.drawString(font, (i == page ? "§f" : "§7") + label, left + 10, y + 4, 0xFFFFFFFF);
+    private void draw(GuiGraphics g, int mx, int my, float pt) {
+        UiKit.frame(g, L, T, L + W, T + H, UiKit.GOLD, 0xF50E111C, 0xFFFFE696);
+        // En-tête
+        g.fill(L + 4, T + 4, L + W - 4, T + 28, 0xFF161A2A);
+        g.fill(L + 4, T + 28, L + W - 4, T + 29, UiKit.GOLD_D);
+        UiKit.item(g, "minecraft:book", L + 10, T + 8, 16);
+        UiKit.cz(g, font, "CODEX", L + 30, T + 8, 17f, UiKit.GOLD, false);
+        int sx = L + 170, sw = Math.min(190, W - 170 - 84);
+        g.fill(sx, T + 9, sx + sw, T + 23, 0xFF0A0C14);
+        g.renderOutline(sx, T + 9, sw, 14, 0xFF464C62);
+        g.renderOutline(sx + 5, T + 11, 6, 6, 0xFF969CAF);
+        g.fill(sx + 10, T + 16, sx + 13, T + 19, 0xFF969CAF);
+        for (int i = 0; i < 2; i++) {
+            int bx = L + W - 74 + i * 22;
+            boolean hv = UiKit.in(mx, my, bx, T + 8, 18, 15);
+            g.fill(bx, T + 8, bx + 18, T + 23, hv ? 0xFF2E3448 : 0xFF1E2232);
+            g.renderOutline(bx, T + 8, 18, 15, UiKit.GOLD_D);
+            g.drawString(font, i == 0 ? "◀" : "▶", bx + 6, T + 12, UiKit.GOLD, false);
         }
+        int cx0 = L + W - 26;
+        g.fill(cx0, T + 8, cx0 + 18, T + 23, UiKit.in(mx, my, cx0, T + 8, 18, 15) ? 0xFF4A2020 : 0xFF321818);
+        g.renderOutline(cx0, T + 8, 18, 15, 0xFFA0463C);
+        g.drawString(font, "✕", cx0 + 6, T + 12, 0xFFE07060, false);
 
-        // Flèches : d'autres pages au-dessus / en dessous
-        if (sideScroll > 0) g.drawString(font, "§8▲", left + SIDE_W - 12, top + 12, 0xFFFFFFFF);
-        if (sideScroll + sideRows() < PAGES.length) g.drawString(font, "§8▼", left + SIDE_W - 12, top + panelH - 11, 0xFFFFFFFF);
+        renderSide(g, mx, my);
+        if (searching()) renderHits(g, mx, my);
+        else renderPage(g, mx, my);
+        super.render(g, mx, my, pt);
+    }
 
-        // Page
-        g.drawString(font, "§e§l" + ICONS[page] + " " + WSLang.t("codex." + PAGES[page]), textX(), top + 28, 0xFFFFFFFF);
-        int vis = visibleLines();
-        g.enableScissor(textX(), textTop(), textX() + textW() + 6, textTop() + vis * LINE_H);
-        for (int i = 0; i < vis && i + scroll < lines.size(); i++) {
-            g.drawString(font, lines.get(i + scroll), textX(), textTop() + i * LINE_H, 0xFFFFFFFF);
+    private void renderSide(GuiGraphics g, int mx, int my) {
+        int sx = SX();
+        g.fill(sx, T + 33, sx + SW, T + H - 8, 0xFF0A0C14);
+        scissor(g, sx, sideTop(), sx + SW, sideBottom());
+        for (int[] r : sideRows()) {
+            int y = sideTop() + r[2] - sideScroll;
+            if (y > sideBottom() || y + 16 < sideTop()) continue;
+            if (r[0] == 0) {
+                int c = r[1];
+                boolean open = c == openChapter;
+                g.fill(sx + 2, y, sx + SW - 2, y + 16, open ? 0xFF282212 : 0xFF141826);
+                if (open) g.fill(sx + 2, y, sx + 4, y + 16, UiKit.GOLD);
+                UiKit.item(g, CHAPTERS[c][1], sx + 6, y, 16);
+                UiKit.cz(g, font, WSLang.t("codex.ch." + CHAPTERS[c][0]), sx + 26, y + 4, 10f, open ? UiKit.GOLD : UiKit.INK, false);
+                String arrow = open ? "▾" : "▸";
+                g.drawString(font, arrow, sx + SW - 8 - font.width(arrow), y + 4, open ? UiKit.GOLD : 0xFF6A7080, false);
+                if (!open) {
+                    String cnt = String.valueOf(CHAPTERS[c].length - 2);
+                    g.drawString(font, cnt, sx + SW - 18 - font.width(cnt), y + 4, 0xFF6A7080, false);
+                }
+            } else if (r[0] == 1) {
+                int p = r[1];
+                boolean sel = p == page && !searching();
+                boolean hv = UiKit.in(mx, my, sx + 10, y, SW - 14, 13);
+                if (sel) {
+                    g.fill(sx + 10, y, sx + SW - 4, y + 13, 0x3DE9C25A);
+                    g.renderOutline(sx + 10, y, SW - 14, 13, 0x8CE9C25A);
+                } else if (hv) g.fill(sx + 10, y, sx + SW - 4, y + 13, 0x18FFFFFF);
+                UiKit.item(g, PAGE_ICON.getOrDefault(PAGES[p], "minecraft:paper"), sx + 13, y + 1, 12);
+                String lab = shortName(PAGES[p]);
+                if (font.width(lab) > SW - 34) lab = font.plainSubstrByWidth(lab, SW - 38) + "…";
+                g.drawString(font, (sel ? "§f" : "§7") + lab, sx + 28, y + 3, 0xFFFFFFFF, false);
+            }
         }
         g.disableScissor();
+    }
 
-        // Barre de défilement
-        if (maxScroll() > 0) {
-            int trackTop = textTop(), trackH = vis * LINE_H;
-            int barH = Math.max(12, trackH * vis / lines.size());
-            int barY = trackTop + (trackH - barH) * scroll / maxScroll();
-            int bx = left + panelW - 8;
-            g.fill(bx, trackTop, bx + 3, trackTop + trackH, 0x33FFFFFF);
-            g.fill(bx, barY, bx + 3, barY + barH, 0xFFF59E0B);
+    private void renderPage(GuiGraphics g, int mx, int my) {
+        int cx = CX(), cw = CW();
+        int c = CHAPTER_OF[page], first = 0;
+        for (int cc = 0; cc < c; cc++) first += CHAPTERS[cc].length - 2;
+        g.drawString(font, "§8" + WSLang.t("codex.ch." + CHAPTERS[c][0]) + "  ›  §7" + (page - first + 1) + " / " + (CHAPTERS[c].length - 2), cx, T + 34, 0xFFFFFFFF, false);
+        UiKit.cz(g, font, WSLang.t("codex." + PAGES[page]), cx, T + 45, 14f, UiKit.GOLD, false);
+        UiKit.ornament(g, cx, cx + cw, T + 62, UiKit.GOLD_D, UiKit.GOLD);
+        int top = bodyTop(), bottom = bodyBottom();
+        scissor(g, cx - 2, top, cx + cw + 2, bottom);
+        int y = top - scroll;
+        for (Block b : blocks) {
+            if (y + b.h >= top && y <= bottom) b.draw(g, cx, y, mx, my);
+            y += b.h;
         }
-        super.render(g, mx, my, pt);
+        g.disableScissor();
+        scrollbar(g, top, bottom, contentH);
+    }
+
+    private void scrollbar(GuiGraphics g, int top, int bottom, int total) {
+        int view = bottom - top;
+        if (total <= view) return;
+        int bx = L + W - 9;
+        g.fill(bx, top, bx + 3, bottom, 0xFF282C3C);
+        int barH = Math.max(14, view * view / total);
+        int barY = top + (view - barH) * scroll / Math.max(1, total - view);
+        g.fill(bx, barY, bx + 3, barY + barH, UiKit.GOLD_D);
+    }
+
+    private void renderHits(GuiGraphics g, int mx, int my) {
+        int cx = CX(), cw = CW(), y0 = T + 36, bottom = bodyBottom();
+        if (hits.isEmpty()) {
+            g.drawString(font, "§7" + WSLang.t("carnet.search.none"), cx, y0 + 4, 0xFFFFFFFF, false);
+            return;
+        }
+        scissor(g, cx - 2, y0, cx + cw + 2, bottom);
+        for (int i = 0; i < hits.size(); i++) {
+            CodexSearch.Hit h = hits.get(i);
+            int y = y0 + i * 26 - scroll;
+            if (y + 26 < y0 || y > bottom) continue;
+            boolean hv = UiKit.in(mx, my, cx, y, cw, 23);
+            g.fill(cx, y, cx + cw, y + 23, hv ? 0xFF2A2414 : 0xFF141826);
+            g.renderOutline(cx, y, cw, 23, hv ? UiKit.GOLD_D : 0xFF282E42);
+            UiKit.item(g, PAGE_ICON.getOrDefault(PAGES[h.page()], "minecraft:paper"), cx + 4, y + 5, 12);
+            g.drawString(font, "§e" + h.title(), cx + 20, y + 3, 0xFFFFFFFF, false);
+            String sn = h.snippet();
+            if (font.width(sn) > cw - 26) sn = font.plainSubstrByWidth(sn, cw - 32) + "…";
+            g.drawString(font, "§7" + sn, cx + 20, y + 13, 0xFFFFFFFF, false);
+        }
+        g.disableScissor();
+        scrollbar(g, y0, bottom, hits.size() * 26);
     }
 
     @Override

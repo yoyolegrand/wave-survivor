@@ -17,7 +17,7 @@ import java.util.function.Supplier;
 public class CarnetPacket {
 
     /** Un objectif tel que l'écran l'affiche. */
-    public record Obj(String id, long progress, long threshold, boolean done, int pr, List<String> items, List<Integer> counts) {}
+    public record Obj(String id, long progress, long threshold, boolean done, int pr, List<String> items, List<Integer> counts, String icon) {}
 
     public final List<Obj> objectives;
 
@@ -36,6 +36,7 @@ public class CarnetPacket {
                 b.writeUtf(o.items().get(i));
                 b.writeVarInt(o.counts().get(i));
             }
+            b.writeUtf(o.icon());
         }
     }
 
@@ -50,7 +51,7 @@ public class CarnetPacket {
             List<String> items = new ArrayList<>();
             List<Integer> counts = new ArrayList<>();
             for (int j = 0; j < k; j++) { items.add(b.readUtf()); counts.add(b.readVarInt()); }
-            out.add(new Obj(id, prog, thr, done, pr, items, counts));
+            out.add(new Obj(id, prog, thr, done, pr, items, counts, b.readUtf()));
         }
         return new CarnetPacket(out);
     }
@@ -68,7 +69,7 @@ public class CarnetPacket {
             List<String> items = new ArrayList<>();
             List<Integer> counts = new ArrayList<>();
             for (CarnetConfig.Reward r : o.items()) { items.add(r.item()); counts.add(r.count()); }
-            list.add(new Obj(o.id(), s.progress(), o.threshold(), s.done(), o.pr(), items, counts));
+            list.add(new Obj(o.id(), s.progress(), o.threshold(), s.done(), o.pr(), items, counts, o.icon()));
         }
         NetworkHandler.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new CarnetPacket(list));
     }

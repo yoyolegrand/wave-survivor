@@ -25,6 +25,9 @@ public class ClientModEvents {
         event.enqueueWork(() -> {
             net.minecraft.client.gui.screens.MenuScreens.register(com.wavesurvivor.registry.ModMenus.WORKSHOP.get(), WorkshopScreen::new);
             net.minecraft.client.gui.screens.MenuScreens.register(com.wavesurvivor.registry.ModMenus.SERAPH_SHRINE.get(), SeraphShrineScreen::new);
+            net.minecraft.client.gui.screens.MenuScreens.register(com.wavesurvivor.registry.ModMenus.WAR_FORGE.get(), WarForgeScreen::new);   // 2.2
+            net.minecraft.client.gui.screens.MenuScreens.register(com.wavesurvivor.registry.ModMenus.FUSION_ASTROLABE.get(), FusionAstrolabeScreen::new);   // 2.2
+            net.minecraft.client.gui.screens.MenuScreens.register(com.wavesurvivor.registry.ModMenus.CONQUEST_NOOK.get(), ConquestNookScreen::new);   // 2.2 : Colporteur des ombres
             net.minecraft.client.gui.screens.MenuScreens.register(com.wavesurvivor.registry.ModMenus.OFFERING_BRAZIER.get(), OfferingBrazierScreen::new);
             net.minecraft.client.gui.screens.MenuScreens.register(com.wavesurvivor.registry.ModMenus.RAMPART.get(), RampartScreen::new);
             net.minecraft.client.gui.screens.MenuScreens.register(com.wavesurvivor.registry.ModMenus.GLEANER.get(), GleanerScreen::new);
@@ -38,6 +41,11 @@ public class ClientModEvents {
                 net.minecraft.client.renderer.item.ItemProperties.register(ro.get(), new net.minecraft.resources.ResourceLocation("wavesurvivor", "rift_look"),
                         (stack, level, entity, seed) -> com.wavesurvivor.item.RiftArmor.look(stack));
             // Boussole des Vestiges : même aiguille que la boussole vanilla (image 00 = cible droit devant), cible reçue du serveur
+            // 2.2 — Boussole de butin : l'aiguille pointe le coffre visé (gardé dans l'objet activé), sinon elle tourne
+            net.minecraft.client.renderer.item.ItemProperties.register(com.wavesurvivor.registry.ModItems.LOOT_COMPASS.get(),
+                    new net.minecraft.resources.ResourceLocation("angle"),
+                    new net.minecraft.client.renderer.item.CompassItemPropertyFunction((level, stack, entity) ->
+                            com.wavesurvivor.horde.conquest.ConquestConsumableItem.lootTarget(stack)));
             net.minecraft.client.renderer.item.ItemProperties.register(com.wavesurvivor.registry.ModItems.VESTIGE_COMPASS.get(),
                     new net.minecraft.resources.ResourceLocation("angle"),
                     new net.minecraft.client.renderer.item.CompassItemPropertyFunction((level, stack, entity) -> VestigeClient.target));
@@ -67,13 +75,26 @@ public class ClientModEvents {
     /** Fil d'événements (notifications à gauche de l'écran). */
     @SubscribeEvent
     public static void onFeedOverlay(net.minecraftforge.client.event.RegisterGuiOverlaysEvent event) {
+        event.registerAboveAll("ws_conquest_hud", ConquestHud.INSTANCE);   // 2.2 : encart de la Conquête (au-dessus du fil)
         event.registerAboveAll("ws_event_feed", EventFeedOverlay.INSTANCE);
+        event.registerAboveAll("ws_conquest_minimap", ConquestMinimap.INSTANCE);   // 2.2 : carte de l'étage (sous le fil)
     }
 
     /** Boussole du Royaume : cadran vanilla teinté en or. */
     @SubscribeEvent
     public static void onItemColorsCompass(net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) {
         event.register((stack, tint) -> tint == 0 ? 0xFFD54A : -1, com.wavesurvivor.registry.ModItems.KINGDOM_COMPASS.get());
+    }
+
+    /** 2.2 — Anneaux et cœur de l'Astrolabe de fusion (rendus par son BER). */
+    @SubscribeEvent
+    public static void onRegisterModels(net.minecraftforge.client.event.ModelEvent.RegisterAdditional event) {
+        event.register(FusionAstrolabeRenderer.RING_OUTER);
+        event.register(FusionAstrolabeRenderer.RING_INNER);
+        event.register(FusionAstrolabeRenderer.CORE);
+        event.register(ConquestLauncherRenderer.ISLAND);        // 2.2 : Îlot enchaîné
+        event.register(ConquestLauncherRenderer.RING_TEAL);
+        event.register(ConquestLauncherRenderer.RING_VIOLET);
     }
 
     @SubscribeEvent
@@ -111,6 +132,11 @@ public class ClientModEvents {
         // Mode Kingdom : structures 3D des défenses (tours, sanctuaire, baraquement)
         event.registerBlockEntityRenderer(ModBlockEntities.DEFENSE.get(), DefenseRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SERAPH_SHRINE.get(), SeraphShrineRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.MINI_SHRINE.get(), MiniShrineRenderer::new);   // 2.2 : statues miniatures
+        event.registerBlockEntityRenderer(ModBlockEntities.WAR_FORGE.get(), WarForgeRenderer::new);   // 2.2 : forge de guerre (arme animée)
+        event.registerBlockEntityRenderer(ModBlockEntities.FUSION_ASTROLABE.get(), FusionAstrolabeRenderer::new);   // 2.2 : astrolabe de fusion
+        event.registerBlockEntityRenderer(ModBlockEntities.CONQUEST_LAUNCHER.get(), ConquestLauncherRenderer::new);   // 2.2 : Îlot enchaîné
+        event.registerBlockEntityRenderer(ModBlockEntities.STANDARD_BANNER.get(), StandardBannerRenderer::new);     // 2.2 : étendard planté
         event.registerBlockEntityRenderer(ModBlockEntities.CRAFT_UTILITY.get(), ObeliskCrystalRenderer::new); // cristal tournant de l'Obélisque profane
         event.registerEntityRenderer(com.wavesurvivor.registry.ModEntities.DIABLOTIN.get(), DiablotinRenderer::new);
         event.registerEntityRenderer(com.wavesurvivor.registry.ModEntities.SIEGE_ENGINE.get(), SiegeEngineRenderer::new);

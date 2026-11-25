@@ -156,6 +156,12 @@ public final class KingdomAlchemy {
         p.displayClientMessage(WSLang.c("voc.free_flask", WSLang.t("kingdom.alchemy.flask." + FLASKS[i])), true);
     }
 
+    /** 2.2 — Fiole d'alchimie de niveau 1 (kit de l'Alchimiste de la Conquête, Distillation, Récolte d'essences). */
+    public static ItemStack conquestFlask(int i) { return flask(Math.floorMod(i, FLASKS.length), 1); }
+
+    /** 2.2 — Fiole de Conquête d'un niveau donné (Distillateur II). */
+    public static ItemStack conquestFlask(int i, int lvl) { return flask(Math.floorMod(i, FLASKS.length), Math.max(1, lvl)); }
+
     private static ItemStack flask(int i, int lvl) {
         ItemStack st = new ItemStack(com.wavesurvivor.registry.ModItems.ALCHEMY_FLASK.get());
         var tag = st.getOrCreateTag();

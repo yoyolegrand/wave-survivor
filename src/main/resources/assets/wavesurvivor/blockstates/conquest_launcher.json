@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "active=false": {
+   "model": "wavesurvivor:block/conquest_launcher"
+  },
+  "active=true": {
+   "model": "wavesurvivor:block/conquest_launcher_active"
+  }
+ }
+}

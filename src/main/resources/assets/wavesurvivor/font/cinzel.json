@@ -1,0 +1,18 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "wavesurvivor:cinzel.ttf",
+      "shift": [
+        0,
+        1
+      ],
+      "size": 11.0,
+      "oversample": 4.0
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:default"
+    }
+  ]
+}

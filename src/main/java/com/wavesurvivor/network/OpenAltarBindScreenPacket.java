@@ -22,11 +22,12 @@ public class OpenAltarBindScreenPacket {
     /**
      * @param kingdom  horde en mode Kingdom (onglet « ♛ Kingdoms »)
      * @param rift     horde en mode La Faille (onglet « 🌌 La Faille »)
+     * @param conquest horde en mode Conquête (onglet « ⚑ Conquête »)
      * @param unlocked conditions de déblocage remplies (ou créatif)
      * @param lock     conditions encodées « 1|texte » / « 0|texte » séparées par des retours à la ligne (vide = aucune)
      */
     public record Option(String hordeName, int totalWaves, int totalBosses, boolean canBind, List<Ing> ingredients,
-                         boolean kingdom, boolean unlocked, String lock, boolean rift) {}
+                         boolean kingdom, boolean unlocked, String lock, boolean rift, boolean conquest) {}
 
     public final BlockPos pos;
     public final List<Option> options;
@@ -54,6 +55,7 @@ public class OpenAltarBindScreenPacket {
             buf.writeBoolean(o.unlocked());
             buf.writeUtf(o.lock() == null ? "" : o.lock(), 4096);
             buf.writeBoolean(o.rift());
+            buf.writeBoolean(o.conquest());
         }
     }
 
@@ -73,7 +75,8 @@ public class OpenAltarBindScreenPacket {
             boolean unlocked = buf.readBoolean();
             String lock = buf.readUtf(4096);
             boolean rift = buf.readBoolean();
-            opts.add(new Option(name, waves, bosses, can, ings, kingdom, unlocked, lock, rift));
+            boolean conquest = buf.readBoolean();
+            opts.add(new Option(name, waves, bosses, can, ings, kingdom, unlocked, lock, rift, conquest));
         }
         return new OpenAltarBindScreenPacket(pos, opts);
     }

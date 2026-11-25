@@ -1,0 +1,30 @@
+{
+  "type": "wavesurvivor:knowledge",
+  "category": "misc",
+  "banner": "archer",
+  "level": 6,
+  "ingredients": [
+    {
+      "item": "minecraft:arrow"
+    },
+    {
+      "item": "minecraft:arrow"
+    },
+    {
+      "item": "minecraft:arrow"
+    },
+    {
+      "item": "minecraft:arrow"
+    },
+    {
+      "item": "minecraft:gunpowder"
+    },
+    {
+      "item": "minecraft:string"
+    }
+  ],
+  "result": {
+    "item": "wavesurvivor:explosive_arrow",
+    "count": 4
+  }
+}
