@@ -1,0 +1,1644 @@
+{
+  "_comment": "Wave Survivor 2.2 : horde « La Conquête » (mode Conquest), prête à lier à l'autel. Réglages : onglet Conquête de l'éditeur.",
+  "hordes": [
+    {
+      "hordeName": "La Conquête",
+      "hordeDescription": "Un portail mène aux forteresses flottantes : prends-les d'assaut étage par étage, choisis ta route sur la carte et encaisse ton butin avant de tout perdre.",
+      "configData": {
+        "mode": "conquest",
+        "totalWaves": 0,
+        "delayBetweenWaves": 20,
+        "spawnType": "fixed",
+        "spawnRadius": 14,
+        "gameOverRadius": 2000,
+        "hordeEntities": [],
+        "useBossWaves": false,
+        "bossWaves": [
+          {
+            "waveNumber": 0,
+            "bossName": "§7§lGorr, Stone Warden",
+            "entityType": "wavesurvivor:stone_brute",
+            "useCustomEntity": false,
+            "maxHealth": 180,
+            "attackDamage": 10,
+            "movementSpeed": 0.25,
+            "knockbackResistance": 1.0,
+            "equipment": {},
+            "useMinionSummon": false,
+            "minionConfig": {},
+            "lootTable": [
+              {
+                "item": "minecraft:emerald",
+                "minQty": 4,
+                "maxQty": 8,
+                "chance": 100
+              },
+              {
+                "item": "minecraft:gold_ingot",
+                "minQty": 2,
+                "maxQty": 5,
+                "chance": 100
+              },
+              {
+                "item": "minecraft:diamond",
+                "minQty": 1,
+                "maxQty": 1,
+                "chance": 40
+              }
+            ],
+            "conquestRole": "guardian",
+            "conquestWeight": 1,
+            "conquestSkills": [
+              "conq_g_seisme",
+              "conq_g_charge"
+            ],
+            "conquestThemes": [
+              "stone"
+            ]
+          },
+          {
+            "waveNumber": 0,
+            "bossName": "§6§lIgnar, Ember Warden",
+            "entityType": "minecraft:blaze",
+            "useCustomEntity": false,
+            "maxHealth": 140,
+            "attackDamage": 8,
+            "movementSpeed": 0.25,
+            "knockbackResistance": 1.0,
+            "equipment": {},
+            "useMinionSummon": false,
+            "minionConfig": {},
+            "lootTable": [
+              {
+                "item": "minecraft:emerald",
+                "minQty": 4,
+                "maxQty": 8,
+                "chance": 100
+              },
+              {
+                "item": "minecraft:gold_ingot",
+                "minQty": 2,
+                "maxQty": 5,
+                "chance": 100
+              },
+              {
+                "item": "minecraft:diamond",
+                "minQty": 1,
+                "maxQty": 1,
+                "chance": 40
+              }
+            ],
+            "conquestRole": "guardian",
+            "conquestWeight": 1,
+            "conquestSkills": [
+              "conq_g_eruption",
+              "conq_g_orbes"
+            ],
+            "conquestThemes": [
+              "nether"
+            ]
+          },
+          {
+            "waveNumber": 0,
+            "bossName": "§b§lHrimvald, Frost Warden",
+            "entityType": "wavesurvivor:snow_sorcerer",
+            "useCustomEntity": false,
+            "maxHealth": 150,
+            "attackDamage": 8,
+            "movementSpeed": 0.28,
+            "knockbackResistance": 1.0,
+            "equipment": {},
+            "useMinionSummon": false,
+            "minionConfig": {},
+            "lootTable": [
+              {
+                "item": "minecraft:emerald",
+                "minQty": 4,
+                "maxQty": 8,
+                "chance": 100
+              },
+              {
+                "item": "minecraft:gold_ingot",
+                "minQty": 2,
+                "maxQty": 5,
+                "chance": 100
+              },
+              {
+                "item": "minecraft:diamond",
+                "minQty": 1,
+                "maxQty": 1,
+                "chance": 40
+              }
+            ],
+            "conquestRole": "guardian",
+            "conquestWeight": 1,
+            "conquestSkills": [
+              "conq_g_puits",
+              "conq_g_orbes"
+            ],
+            "conquestThemes": [
+              "frost"
+            ]
+          },
+          {
+            "waveNumber": 0,
+            "bossName": "§e§lSekhmar, Sand Warden",
+            "entityType": "wavesurvivor:sandstone_golem",
+            "useCustomEntity": false,
+            "maxHealth": 190,
+            "attackDamage": 10,
+            "movementSpeed": 0.24,
+            "knockbackResistance": 1.0,
+            "equipment": {},
+            "useMinionSummon": false,
+            "minionConfig": {},
+            "lootTable": [
+              {
+                "item": "minecraft:emerald",
+                "minQty": 4,
+                "maxQty": 8,
+                "chance": 100
+              },
+              {
+                "item": "minecraft:gold_ingot",
+                "minQty": 2,
+                "maxQty": 5,
+                "chance": 100
+              },
+              {
+                "item": "minecraft:diamond",
+                "minQty": 1,
+                "maxQty": 1,
+                "chance": 40
+              }
+            ],
+            "conquestRole": "guardian",
+            "conquestWeight": 1,
+            "conquestSkills": [
+              "conq_g_charge",
+              "conq_g_seisme"
+            ],
+            "conquestThemes": [
+              "desert"
+            ]
+          },
+          {
+            "waveNumber": 0,
+            "bossName": "§5§lVoidwatcher",
+            "entityType": "wavesurvivor:neantide",
+            "useCustomEntity": false,
+            "maxHealth": 160,
+            "attackDamage": 9,
+            "movementSpeed": 0.27,
+            "knockbackResistance": 1.0,
+            "equipment": {},
+            "useMinionSummon": false,
+            "minionConfig": {},
+            "lootTable": [
+              {
+                "item": "minecraft:emerald",
+                "minQty": 4,
+                "maxQty": 8,
+                "chance": 100
+              },
+              {
+                "item": "minecraft:gold_ingot",
+                "minQty": 2,
+                "maxQty": 5,
+                "chance": 100
+              },
+              {
+                "item": "minecraft:diamond",
+                "minQty": 1,
+                "maxQty": 1,
+                "chance": 40
+              }
+            ],
+            "conquestRole": "guardian",
+            "conquestWeight": 1,
+            "conquestSkills": [
+              "conq_g_puits",
+              "conq_g_rugissement"
+            ],
+            "conquestThemes": [
+              "rift"
+            ]
+          },
+          {
+            "waveNumber": 0,
+            "bossName": "§2§lThe Moss King",
+            "entityType": "minecraft:vindicator",
+            "useCustomEntity": false,
+            "maxHealth": 160,
+            "attackDamage": 9,
+            "movementSpeed": 0.3,
+            "knockbackResistance": 1.0,
+            "equipment": {
+              "mainhand": {
+                "item": "minecraft:iron_axe",
+                "dropChance": 0
+              },
+              "head": {
+                "item": "minecraft:chainmail_helmet",
+                "dropChance": 0
+              },
+              "chest": {
+                "item": "minecraft:chainmail_chestplate",
+                "dropChance": 0
+              }
+            },
+            "useMinionSummon": false,
+            "minionConfig": {},
+            "lootTable": [
+              {
+                "item": "minecraft:emerald",
+                "minQty": 4,
+                "maxQty": 8,
+                "chance": 100
+              },
+              {
+                "item": "minecraft:gold_ingot",
+                "minQty": 2,
+                "maxQty": 5,
+                "chance": 100
+              },
+              {
+                "item": "minecraft:diamond",
+                "minQty": 1,
+                "maxQty": 1,
+                "chance": 40
+              }
+            ],
+            "conquestRole": "guardian",
+            "conquestWeight": 1,
+            "conquestSkills": [
+              "conq_g_rugissement",
+              "conq_g_charge"
+            ],
+            "conquestThemes": [
+              "ruins"
+            ]
+          },
+          {
+            "waveNumber": 0,
+            "bossName": "§4§lMorvhal, Lord of Ashes",
+            "entityType": "minecraft:wither_skeleton",
+            "useCustomEntity": false,
+            "maxHealth": 320,
+            "attackDamage": 14,
+            "movementSpeed": 0.3,
+            "knockbackResistance": 1.0,
+            "equipment": {
+              "mainhand": {
+                "item": "minecraft:netherite_sword",
+                "dropChance": 0
+              },
+              "head": {
+                "item": "minecraft:netherite_helmet",
+                "dropChance": 0
+              },
+              "chest": {
+                "item": "minecraft:netherite_chestplate",
+                "dropChance": 0
+              },
+              "legs": {
+                "item": "minecraft:netherite_leggings",
+                "dropChance": 0
+              },
+              "feet": {
+                "item": "minecraft:netherite_boots",
+                "dropChance": 0
+              }
+            },
+            "useMinionSummon": false,
+            "minionConfig": {},
+            "lootTable": [
+              {
+                "item": "minecraft:emerald",
+                "minQty": 10,
+                "maxQty": 16,
+                "chance": 100
+              },
+              {
+                "item": "minecraft:diamond",
+                "minQty": 2,
+                "maxQty": 4,
+                "chance": 100
+              },
+              {
+                "item": "minecraft:netherite_scrap",
+                "minQty": 1,
+                "maxQty": 1,
+                "chance": 30
+              },
+              {
+                "item": "minecraft:enchanted_golden_apple",
+                "minQty": 1,
+                "maxQty": 1,
+                "chance": 10
+              }
+            ],
+            "conquestRole": "warlord",
+            "conquestWeight": 1,
+            "conquestSkills": [
+              "conq_w_bannieres",
+              "conq_w_marque",
+              "conq_g_eruption",
+              "conq_g_dernier_souffle"
+            ]
+          },
+          {
+            "waveNumber": 0,
+            "bossName": "§3§lYsgrim, Frost Tyrant",
+            "entityType": "wavesurvivor:frost_golem",
+            "useCustomEntity": false,
+            "maxHealth": 380,
+            "attackDamage": 16,
+            "movementSpeed": 0.25,
+            "knockbackResistance": 1.0,
+            "equipment": {},
+            "useMinionSummon": false,
+            "minionConfig": {},
+            "lootTable": [
+              {
+                "item": "minecraft:emerald",
+                "minQty": 10,
+                "maxQty": 16,
+                "chance": 100
+              },
+              {
+                "item": "minecraft:diamond",
+                "minQty": 2,
+                "maxQty": 4,
+                "chance": 100
+              },
+              {
+                "item": "minecraft:netherite_scrap",
+                "minQty": 1,
+                "maxQty": 1,
+                "chance": 30
+              },
+              {
+                "item": "minecraft:enchanted_golden_apple",
+                "minQty": 1,
+                "maxQty": 1,
+                "chance": 10
+              }
+            ],
+            "conquestRole": "warlord",
+            "conquestWeight": 1,
+            "conquestSkills": [
+              "conq_w_bannieres",
+              "conq_g_seisme",
+              "conq_g_rugissement",
+              "conq_g_charge"
+            ]
+          },
+          {
+            "waveNumber": 0,
+            "bossName": "§d§lVaelor the Usurper",
+            "entityType": "minecraft:evoker",
+            "useCustomEntity": false,
+            "maxHealth": 280,
+            "attackDamage": 12,
+            "movementSpeed": 0.3,
+            "knockbackResistance": 1.0,
+            "equipment": {},
+            "useMinionSummon": false,
+            "minionConfig": {},
+            "lootTable": [
+              {
+                "item": "minecraft:emerald",
+                "minQty": 10,
+                "maxQty": 16,
+                "chance": 100
+              },
+              {
+                "item": "minecraft:diamond",
+                "minQty": 2,
+                "maxQty": 4,
+                "chance": 100
+              },
+              {
+                "item": "minecraft:netherite_scrap",
+                "minQty": 1,
+                "maxQty": 1,
+                "chance": 30
+              },
+              {
+                "item": "minecraft:enchanted_golden_apple",
+                "minQty": 1,
+                "maxQty": 1,
+                "chance": 10
+              }
+            ],
+            "conquestRole": "warlord",
+            "conquestWeight": 1,
+            "conquestSkills": [
+              "conq_w_marque",
+              "conq_g_orbes",
+              "conq_g_puits",
+              "conq_g_dernier_souffle"
+            ]
+          }
+        ],
+        "useSpecialWaves": false,
+        "specialWaves": [],
+        "chaosEnabled": false,
+        "conquest": {
+          "banners": {
+            "mage": {
+              "levels": {
+                "1": {
+                  "items": [
+                    {
+                      "item": "minecraft:wooden_sword",
+                      "count": 1
+                    },
+                    {
+                      "item": "minecraft:potion#irons_spellbooks:instant_mana_one",
+                      "count": 2
+                    },
+                    {
+                      "item": "minecraft:bread",
+                      "count": 3
+                    },
+                    {
+                      "item": "irons_spellbooks:common_ink",
+                      "count": 2
+                    }
+                  ],
+                  "spellbook": 1,
+                  "attributes": [],
+                  "head": "irons_spellbooks:wandering_magician_helmet"
+                },
+                "2": {
+                  "items": [
+                    {
+                      "item": "minecraft:wooden_sword",
+                      "count": 1
+                    },
+                    {
+                      "item": "minecraft:potion#irons_spellbooks:instant_mana_one",
+                      "count": 2
+                    },
+                    {
+                      "item": "irons_spellbooks:scroll{\"irons_spellbooks:spell_container\":{data:[{id:\"irons_spellbooks:heal\",index:0,level:1,locked:1b}],maxSpells:1,mustEquip:0b,spellWheel:0b}}",
+                      "count": 1
+                    },
+                    {
+                      "item": "minecraft:bread",
+                      "count": 3
+                    },
+                    {
+                      "item": "irons_spellbooks:common_ink",
+                      "count": 2
+                    }
+                  ],
+                  "spellbook": 1,
+                  "attributes": [],
+                  "feet": "irons_spellbooks:wandering_magician_boots"
+                },
+                "5": {
+                  "items": [
+                    {
+                      "item": "minecraft:wooden_sword",
+                      "count": 1
+                    },
+                    {
+                      "item": "minecraft:potion#irons_spellbooks:instant_mana_one",
+                      "count": 2
+                    },
+                    {
+                      "item": "irons_spellbooks:scroll{\"irons_spellbooks:spell_container\":{data:[{id:\"irons_spellbooks:heal\",index:0,level:1,locked:1b}],maxSpells:1,mustEquip:0b,spellWheel:0b}}",
+                      "count": 1
+                    },
+                    {
+                      "item": "minecraft:bread",
+                      "count": 3
+                    },
+                    {
+                      "item": "irons_spellbooks:uncommon_ink",
+                      "count": 1
+                    }
+                  ],
+                  "spellbook": 2,
+                  "attributes": []
+                },
+                "3": {
+                  "items": [],
+                  "attributes": [],
+                  "feet": "irons_spellbooks:wandering_magician_boots",
+                  "legs": "irons_spellbooks:wandering_magician_leggings"
+                },
+                "4": {
+                  "items": [],
+                  "attributes": [],
+                  "chest": "irons_spellbooks:wandering_magician_chestplate"
+                },
+                "6": {
+                  "items": [
+                    {
+                      "item": "irons_spellbooks:lesser_spell_slot_upgrade",
+                      "count": 1
+                    }
+                  ],
+                  "attributes": []
+                },
+                "10": {
+                  "items": [
+                    {
+                      "item": "irons_spellbooks:lesser_spell_slot_upgrade",
+                      "count": 1
+                    },
+                    {
+                      "item": "irons_spellbooks:uncommon_ink",
+                      "count": 1
+                    }
+                  ],
+                  "attributes": []
+                }
+              }
+            },
+            "crusader": {
+              "levels": {
+                "1": {
+                  "items": [
+                    {
+                      "item": "minecraft:iron_sword",
+                      "count": 1
+                    },
+                    {
+                      "item": "wavesurvivor:conquest_rally_banner",
+                      "count": 1
+                    },
+                    {
+                      "item": "minecraft:bread",
+                      "count": 6
+                    }
+                  ],
+                  "attributes": [
+                    {
+                      "attr": "minecraft:generic.max_health",
+                      "amount": 2,
+                      "op": "add"
+                    }
+                  ],
+                  "chest": "minecraft:leather_chestplate"
+                },
+                "2": {
+                  "off": "minecraft:shield",
+                  "items": [
+                    {
+                      "item": "minecraft:iron_sword",
+                      "count": 1
+                    },
+                    {
+                      "item": "wavesurvivor:conquest_rally_banner",
+                      "count": 1
+                    },
+                    {
+                      "item": "minecraft:bread",
+                      "count": 6
+                    }
+                  ],
+                  "attributes": [],
+                  "feet": "minecraft:leather_boots"
+                },
+                "5": {
+                  "chest": "minecraft:iron_chestplate",
+                  "off": "minecraft:shield",
+                  "items": [
+                    {
+                      "item": "minecraft:iron_sword{Enchantments:[{id:\"minecraft:smite\",lvl:1s}]}",
+                      "count": 1
+                    },
+                    {
+                      "item": "wavesurvivor:conquest_rally_banner",
+                      "count": 1
+                    },
+                    {
+                      "item": "minecraft:bread",
+                      "count": 6
+                    }
+                  ],
+                  "attributes": []
+                },
+                "3": {
+                  "items": [],
+                  "attributes": [],
+                  "legs": "minecraft:leather_leggings"
+                },
+                "4": {
+                  "items": [],
+                  "attributes": []
+                },
+                "6": {
+                  "items": [],
+                  "attributes": [
+                    {
+                      "attr": "minecraft:generic.max_health",
+                      "amount": 4.0,
+                      "op": "add"
+                    }
+                  ],
+                  "off": "dungeons_and_combat:iron_shield",
+                  "feet": "minecraft:iron_boots"
+                },
+                "8": {
+                  "items": [],
+                  "attributes": [
+                    {
+                      "attr": "minecraft:generic.max_health",
+                      "amount": 6,
+                      "op": "add"
+                    }
+                  ],
+                  "feet": "dungeons_and_combat:iron_metal_boots"
+                },
+                "10": {
+                  "items": [],
+                  "attributes": [],
+                  "chest": "dungeons_and_combat:iron_metal_chestplate"
+                }
+              }
+            },
+            "warrior": {
+              "levels": {
+                "1": {
+                  "items": [
+                    {
+                      "item": "minecraft:stone_sword",
+                      "count": 1
+                    },
+                    {
+                      "item": "minecraft:bread",
+                      "count": 4
+                    }
+                  ],
+                  "off": "minecraft:shield",
+                  "chest": "minecraft:leather_chestplate"
+                },
+                "2": {
+                  "items": [
+                    {
+                      "item": "minecraft:golden_apple",
+                      "count": 1
+                    }
+                  ],
+                  "feet": "minecraft:leather_boots"
+                },
+                "3": {
+                  "items": [],
+                  "head": "minecraft:leather_helmet"
+                },
+                "4": {
+                  "items": [],
+                  "feet": "dungeons_and_combat:copper_boots"
+                },
+                "5": {
+                  "items": [
+                    {
+                      "item": "minecraft:iron_sword",
+                      "count": 1
+                    }
+                  ]
+                },
+                "6": {
+                  "items": [
+                    {
+                      "item": "minecraft:golden_apple",
+                      "count": 2
+                    }
+                  ],
+                  "chest": "dungeons_and_combat:copper_chestplate"
+                },
+                "7": {
+                  "items": [],
+                  "head": "dungeons_and_combat:steel_helmet"
+                },
+                "8": {
+                  "items": [],
+                  "legs": "dungeons_and_combat:steel_leggings",
+                  "feet": "dungeons_and_combat:steel_boots"
+                },
+                "9": {
+                  "items": [],
+                  "chest": "dungeons_and_combat:steel_chestplate",
+                  "off": "dungeons_and_combat:iron_shield"
+                },
+                "10": {
+                  "items": [
+                    {
+                      "item": "dungeons_and_combat:steel_sword{Enchantments:[{id:\"minecraft:sharpness\",lvl:1s}]}",
+                      "count": 1
+                    }
+                  ]
+                }
+              }
+            },
+            "herald": {
+              "levels": {
+                "1": {
+                  "items": [
+                    {
+                      "item": "wavesurvivor:herald_horn",
+                      "count": 1
+                    },
+                    {
+                      "item": "minecraft:stone_sword",
+                      "count": 1
+                    },
+                    {
+                      "item": "minecraft:bread",
+                      "count": 4
+                    }
+                  ],
+                  "chest": "minecraft:leather_chestplate"
+                },
+                "2": {
+                  "items": [
+                    {
+                      "item": "wavesurvivor:bandage",
+                      "count": 2
+                    }
+                  ],
+                  "feet": "minecraft:leather_boots"
+                },
+                "3": {
+                  "items": [],
+                  "head": "dungeons_and_combat:copper_helmet"
+                },
+                "4": {
+                  "items": [],
+                  "legs": "minecraft:leather_leggings"
+                },
+                "5": {
+                  "items": [
+                    {
+                      "item": "dungeons_and_combat:bronze_sword",
+                      "count": 1
+                    }
+                  ],
+                  "chest": "dungeons_and_combat:copper_chestplate"
+                },
+                "6": {
+                  "items": [],
+                  "feet": "dungeons_and_combat:copper_boots"
+                },
+                "7": {
+                  "items": [
+                    {
+                      "item": "minecraft:golden_apple",
+                      "count": 2
+                    }
+                  ]
+                },
+                "8": {
+                  "items": [],
+                  "legs": "minecraft:chainmail_leggings"
+                },
+                "9": {
+                  "items": [],
+                  "off": "dungeons_and_combat:copper_shield"
+                },
+                "10": {
+                  "items": [
+                    {
+                      "item": "dungeons_and_combat:silver_sword{Enchantments:[{id:\"minecraft:sharpness\",lvl:1s}]}",
+                      "count": 1
+                    }
+                  ]
+                }
+              }
+            },
+            "veteran": {
+              "levels": {
+                "1": {
+                  "items": [
+                    {
+                      "item": "minecraft:stone_sword",
+                      "count": 1
+                    },
+                    {
+                      "item": "minecraft:bread",
+                      "count": 4
+                    }
+                  ],
+                  "off": "dungeons_and_combat:old_shield",
+                  "head": "dungeons_and_combat:forgotten_knight_helmet",
+                  "chest": "minecraft:leather_chestplate"
+                },
+                "2": {
+                  "items": [
+                    {
+                      "item": "minecraft:cooked_beef",
+                      "count": 4
+                    }
+                  ],
+                  "feet": "dungeons_and_combat:forgotten_knight_boots"
+                },
+                "3": {
+                  "items": [],
+                  "legs": "minecraft:leather_leggings"
+                },
+                "4": {
+                  "items": [
+                    {
+                      "item": "minecraft:golden_apple",
+                      "count": 2
+                    }
+                  ]
+                },
+                "5": {
+                  "items": [
+                    {
+                      "item": "dungeons_and_combat:deserter_steel_sword",
+                      "count": 1
+                    }
+                  ]
+                },
+                "6": {
+                  "items": [
+                    {
+                      "item": "minecraft:cooked_beef",
+                      "count": 8
+                    }
+                  ]
+                },
+                "7": {
+                  "items": [],
+                  "legs": "dungeons_and_combat:forgotten_knight_leggings"
+                },
+                "8": {
+                  "items": [
+                    {
+                      "item": "wavesurvivor:bandage",
+                      "count": 2
+                    }
+                  ]
+                },
+                "9": {
+                  "items": [],
+                  "chest": "dungeons_and_combat:forgotten_knight_chestplate"
+                },
+                "10": {
+                  "items": [
+                    {
+                      "item": "dungeons_and_combat:deserter_steel_sword{Enchantments:[{id:\"minecraft:sharpness\",lvl:1s}]}",
+                      "count": 1
+                    }
+                  ],
+                  "off": "dungeons_and_combat:iron_shield"
+                }
+              }
+            },
+            "archer": {
+              "levels": {
+                "1": {
+                  "items": [
+                    {
+                      "item": "minecraft:bow",
+                      "count": 1
+                    },
+                    {
+                      "item": "minecraft:arrow",
+                      "count": 24
+                    },
+                    {
+                      "item": "dungeons_and_combat:copper_dagger",
+                      "count": 1
+                    },
+                    {
+                      "item": "minecraft:bread",
+                      "count": 4
+                    }
+                  ],
+                  "chest": "minecraft:leather_chestplate"
+                },
+                "2": {
+                  "items": [
+                    {
+                      "item": "minecraft:arrow",
+                      "count": 40
+                    },
+                    {
+                      "item": "wavesurvivor:blessed_arrow",
+                      "count": 8
+                    }
+                  ],
+                  "feet": "minecraft:leather_boots"
+                },
+                "3": {
+                  "items": [],
+                  "head": "dungeons_and_combat:rogue_helmet"
+                },
+                "4": {
+                  "items": [],
+                  "feet": "dungeons_and_combat:rogue_boots"
+                },
+                "5": {
+                  "items": [
+                    {
+                      "item": "minecraft:bow{Enchantments:[{id:\"minecraft:power\",lvl:1s}]}",
+                      "count": 1
+                    }
+                  ],
+                  "chest": "dungeons_and_combat:rogue_chestplate"
+                },
+                "6": {
+                  "items": [
+                    {
+                      "item": "minecraft:arrow",
+                      "count": 56
+                    }
+                  ],
+                  "legs": "dungeons_and_combat:rogue_leggings"
+                },
+                "7": {
+                  "items": [
+                    {
+                      "item": "dungeons_and_combat:iron_dagger",
+                      "count": 1
+                    }
+                  ]
+                },
+                "8": {
+                  "items": [
+                    {
+                      "item": "minecraft:bow{Enchantments:[{id:\"minecraft:power\",lvl:2s}]}",
+                      "count": 1
+                    },
+                    {
+                      "item": "wavesurvivor:blessed_arrow",
+                      "count": 16
+                    }
+                  ]
+                },
+                "9": {
+                  "items": [
+                    {
+                      "item": "minecraft:spectral_arrow",
+                      "count": 16
+                    }
+                  ]
+                },
+                "10": {
+                  "items": [
+                    {
+                      "item": "irons_spellbooks:autoloader_crossbow",
+                      "count": 1
+                    },
+                    {
+                      "item": "minecraft:arrow",
+                      "count": 64
+                    }
+                  ]
+                }
+              }
+            },
+            "raider": {
+              "levels": {
+                "1": {
+                  "items": [
+                    {
+                      "item": "dungeons_and_combat:copper_axe",
+                      "count": 1
+                    },
+                    {
+                      "item": "wavesurvivor:conquest_breach_charge",
+                      "count": 1
+                    },
+                    {
+                      "item": "minecraft:bread",
+                      "count": 4
+                    }
+                  ],
+                  "chest": "dungeons_and_combat:vagabond_chestplate"
+                },
+                "2": {
+                  "items": [
+                    {
+                      "item": "wavesurvivor:conquest_breach_charge",
+                      "count": 2
+                    },
+                    {
+                      "item": "wavesurvivor:lanterne_vigie",
+                      "count": 1
+                    }
+                  ],
+                  "feet": "dungeons_and_combat:vagabond_boots"
+                },
+                "3": {
+                  "items": [],
+                  "head": "dungeons_and_combat:vagabond_helmet"
+                },
+                "4": {
+                  "items": [],
+                  "legs": "dungeons_and_combat:vagabond_leggings"
+                },
+                "5": {
+                  "items": [
+                    {
+                      "item": "dungeons_and_combat:iron_axe",
+                      "count": 1
+                    }
+                  ],
+                  "chest": "dungeons_and_combat:rogue_chestplate"
+                },
+                "6": {
+                  "items": [
+                    {
+                      "item": "wavesurvivor:conquest_breach_charge",
+                      "count": 3
+                    }
+                  ],
+                  "feet": "dungeons_and_combat:rogue_boots"
+                },
+                "7": {
+                  "items": [],
+                  "head": "dungeons_and_combat:rogue_helmet"
+                },
+                "8": {
+                  "items": [
+                    {
+                      "item": "dungeons_and_combat:iron_axe{Enchantments:[{id:\"minecraft:sharpness\",lvl:1s}]}",
+                      "count": 1
+                    }
+                  ],
+                  "legs": "dungeons_and_combat:bounty_hunter_leggings"
+                },
+                "9": {
+                  "items": [],
+                  "chest": "dungeons_and_combat:bounty_hunter_chestplate"
+                },
+                "10": {
+                  "items": [
+                    {
+                      "item": "dungeons_and_combat:iron_axe{Enchantments:[{id:\"minecraft:sharpness\",lvl:2s}]}",
+                      "count": 1
+                    }
+                  ],
+                  "feet": "dungeons_and_combat:bounty_hunter_boots"
+                }
+              }
+            },
+            "alchemist": {
+              "levels": {
+                "1": {
+                  "items": [
+                    {
+                      "item": "dungeons_and_combat:copper_dagger",
+                      "count": 1
+                    },
+                    {
+                      "item": "wavesurvivor:acid_vial",
+                      "count": 2
+                    },
+                    {
+                      "item": "wavesurvivor:conquest_flask#0",
+                      "count": 1
+                    },
+                    {
+                      "item": "wavesurvivor:conquest_flask#1",
+                      "count": 1
+                    },
+                    {
+                      "item": "wavesurvivor:conquest_flask#2",
+                      "count": 1
+                    },
+                    {
+                      "item": "wavesurvivor:elixir_force",
+                      "count": 1
+                    },
+                    {
+                      "item": "minecraft:bread",
+                      "count": 4
+                    }
+                  ],
+                  "chest": "minecraft:leather_chestplate"
+                },
+                "2": {
+                  "items": [
+                    {
+                      "item": "minecraft:splash_potion{Potion:\"minecraft:healing\"}",
+                      "count": 2
+                    }
+                  ],
+                  "feet": "minecraft:leather_boots"
+                },
+                "3": {
+                  "items": [],
+                  "head": "irons_spellbooks:plagued_helmet"
+                },
+                "4": {
+                  "items": [
+                    {
+                      "item": "wavesurvivor:conquest_flask#3",
+                      "count": 1
+                    }
+                  ],
+                  "legs": "minecraft:leather_leggings"
+                },
+                "5": {
+                  "items": [
+                    {
+                      "item": "dungeons_and_combat:silver_dagger",
+                      "count": 1
+                    },
+                    {
+                      "item": "wavesurvivor:conquest_flask#4",
+                      "count": 1
+                    }
+                  ],
+                  "chest": "minecraft:chainmail_chestplate"
+                },
+                "6": {
+                  "items": [
+                    {
+                      "item": "wavesurvivor:acid_vial",
+                      "count": 4
+                    }
+                  ]
+                },
+                "7": {
+                  "items": [
+                    {
+                      "item": "wavesurvivor:elixir_resistance",
+                      "count": 1
+                    }
+                  ]
+                },
+                "8": {
+                  "items": [
+                    {
+                      "item": "minecraft:splash_potion{Potion:\"minecraft:healing\"}",
+                      "count": 3
+                    },
+                    {
+                      "item": "wavesurvivor:acid_grenade",
+                      "count": 2
+                    }
+                  ]
+                },
+                "9": {
+                  "items": [],
+                  "chest": "dungeons_and_combat:counselor_chestplate"
+                },
+                "10": {
+                  "items": [
+                    {
+                      "item": "dungeons_and_combat:ceremonial_dagger",
+                      "count": 1
+                    },
+                    {
+                      "item": "wavesurvivor:elixir_force",
+                      "count": 2
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "arenas": [
+            {
+              "id": "burning_arena",
+              "requiresMod": "cataclysm",
+              "source": {
+                "type": "structure",
+                "id": "cataclysm:burning_arena"
+              },
+              "foundation": "minecraft:blackstone",
+              "playerSpawn": "auto",
+              "bossSpawn": "center",
+              "strip": {
+                "containers": true,
+                "spawners": true,
+                "blocks": [
+                  "cataclysm:altar_of_fire",
+                  "cataclysm:altar_of_void",
+                  "cataclysm:altar_of_amethyst",
+                  "cataclysm:altar_of_abyss",
+                  "cataclysm:goddess_statue",
+                  "cataclysm:cursed_tombstone",
+                  "cataclysm:boss_respawner",
+                  "minecraft:jigsaw",
+                  "minecraft:structure_block"
+                ],
+                "entities": true
+              }
+            },
+            {
+              "id": "soul_black_smith",
+              "requiresMod": "cataclysm",
+              "source": {
+                "type": "structure",
+                "id": "cataclysm:soul_black_smith"
+              },
+              "foundation": "minecraft:basalt",
+              "playerSpawn": "auto",
+              "bossSpawn": "center",
+              "strip": {
+                "containers": true,
+                "spawners": true,
+                "blocks": [
+                  "cataclysm:altar_of_fire",
+                  "cataclysm:altar_of_void",
+                  "cataclysm:altar_of_amethyst",
+                  "cataclysm:altar_of_abyss",
+                  "cataclysm:goddess_statue",
+                  "cataclysm:cursed_tombstone",
+                  "cataclysm:boss_respawner",
+                  "minecraft:jigsaw",
+                  "minecraft:structure_block"
+                ],
+                "entities": true
+              }
+            },
+            {
+              "id": "ancient_factory",
+              "requiresMod": "cataclysm",
+              "source": {
+                "type": "structure",
+                "id": "cataclysm:ancient_factory"
+              },
+              "foundation": "minecraft:deepslate",
+              "playerSpawn": "auto",
+              "bossSpawn": "center",
+              "strip": {
+                "containers": true,
+                "spawners": true,
+                "blocks": [
+                  "cataclysm:altar_of_fire",
+                  "cataclysm:altar_of_void",
+                  "cataclysm:altar_of_amethyst",
+                  "cataclysm:altar_of_abyss",
+                  "cataclysm:goddess_statue",
+                  "cataclysm:cursed_tombstone",
+                  "cataclysm:boss_respawner",
+                  "minecraft:jigsaw",
+                  "minecraft:structure_block"
+                ],
+                "entities": true
+              }
+            },
+            {
+              "id": "ruined_citadel",
+              "requiresMod": "cataclysm",
+              "source": {
+                "type": "structure",
+                "id": "cataclysm:ruined_citadel"
+              },
+              "foundation": "minecraft:end_stone",
+              "playerSpawn": "auto",
+              "bossSpawn": "center",
+              "strip": {
+                "containers": true,
+                "spawners": true,
+                "blocks": [
+                  "cataclysm:altar_of_fire",
+                  "cataclysm:altar_of_void",
+                  "cataclysm:altar_of_amethyst",
+                  "cataclysm:altar_of_abyss",
+                  "cataclysm:goddess_statue",
+                  "cataclysm:cursed_tombstone",
+                  "cataclysm:boss_respawner",
+                  "minecraft:jigsaw",
+                  "minecraft:structure_block"
+                ],
+                "entities": true
+              }
+            },
+            {
+              "id": "frosted_prison",
+              "requiresMod": "cataclysm",
+              "source": {
+                "type": "structure",
+                "id": "cataclysm:frosted_prison"
+              },
+              "foundation": "minecraft:packed_ice",
+              "playerSpawn": "auto",
+              "bossSpawn": "center",
+              "strip": {
+                "containers": true,
+                "spawners": true,
+                "blocks": [
+                  "cataclysm:altar_of_fire",
+                  "cataclysm:altar_of_void",
+                  "cataclysm:altar_of_amethyst",
+                  "cataclysm:altar_of_abyss",
+                  "cataclysm:goddess_statue",
+                  "cataclysm:cursed_tombstone",
+                  "cataclysm:boss_respawner",
+                  "minecraft:jigsaw",
+                  "minecraft:structure_block"
+                ],
+                "entities": true
+              }
+            },
+            {
+              "id": "cursed_pyramid",
+              "requiresMod": "cataclysm",
+              "source": {
+                "type": "structure",
+                "id": "cataclysm:cursed_pyramid"
+              },
+              "foundation": "minecraft:sandstone",
+              "playerSpawn": "auto",
+              "bossSpawn": "center",
+              "strip": {
+                "containers": true,
+                "spawners": true,
+                "blocks": [
+                  "cataclysm:altar_of_fire",
+                  "cataclysm:altar_of_void",
+                  "cataclysm:altar_of_amethyst",
+                  "cataclysm:altar_of_abyss",
+                  "cataclysm:goddess_statue",
+                  "cataclysm:cursed_tombstone",
+                  "cataclysm:boss_respawner",
+                  "minecraft:jigsaw",
+                  "minecraft:structure_block"
+                ],
+                "entities": true
+              }
+            },
+            {
+              "id": "sunken_city_boss",
+              "requiresMod": "cataclysm",
+              "source": {
+                "type": "template",
+                "id": "cataclysm:sunken_city_lower"
+              },
+              "foundation": "minecraft:prismarine",
+              "playerSpawn": "auto",
+              "bossSpawn": "center",
+              "strip": {
+                "containers": true,
+                "spawners": true,
+                "blocks": [
+                  "cataclysm:altar_of_fire",
+                  "cataclysm:altar_of_void",
+                  "cataclysm:altar_of_amethyst",
+                  "cataclysm:altar_of_abyss",
+                  "cataclysm:goddess_statue",
+                  "cataclysm:cursed_tombstone",
+                  "cataclysm:boss_respawner",
+                  "minecraft:jigsaw",
+                  "minecraft:structure_block"
+                ],
+                "entities": true
+              }
+            },
+            {
+              "id": "acropolis_boss",
+              "requiresMod": "cataclysm",
+              "source": {
+                "type": "template",
+                "id": "cataclysm:acropolis_2"
+              },
+              "foundation": "minecraft:prismarine_bricks",
+              "playerSpawn": "auto",
+              "bossSpawn": "center",
+              "strip": {
+                "containers": true,
+                "spawners": true,
+                "blocks": [
+                  "cataclysm:altar_of_fire",
+                  "cataclysm:altar_of_void",
+                  "cataclysm:altar_of_amethyst",
+                  "cataclysm:altar_of_abyss",
+                  "cataclysm:goddess_statue",
+                  "cataclysm:cursed_tombstone",
+                  "cataclysm:boss_respawner",
+                  "minecraft:jigsaw",
+                  "minecraft:structure_block"
+                ],
+                "entities": true
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "altarRecipes": {
+    "La Conquête": {
+      "ingredients": [
+        {
+          "item": "minecraft:diamond",
+          "count": 1
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 8
+        }
+      ],
+      "zone": {
+        "radius": 10,
+        "floor": [
+          {
+            "block": "minecraft:stone_bricks",
+            "weight": 100
+          }
+        ],
+        "autoLayout": true,
+        "maxChests": 0
+      }
+    }
+  },
+  "skills": [
+    {
+      "skillName": "conq_charge",
+      "skillType": "dash_charge",
+      "displayName": "Charge",
+      "description": "Fonce sur les joueurs qui gardent leurs distances",
+      "id": "98d24c2a90045d8ab05c37d1",
+      "cooldown": 7,
+      "dashDelay": 140,
+      "dashMinDistance": 5,
+      "dashPower": 1.9,
+      "dashDamageMultiplier": 1.4,
+      "dashSpeedThreshold": 0.6,
+      "dashResistanceDuration": 10,
+      "dashWarningDelay": 14,
+      "dashSound": "minecraft:entity.ravager.step"
+    },
+    {
+      "skillName": "conq_fracas",
+      "skillType": "uppercut",
+      "displayName": "Fracas",
+      "description": "Projette les joueurs collés au monstre",
+      "id": "3cdb9d4fcd58522eae5074fc",
+      "cooldown": 7,
+      "uppercutPower": 1.4,
+      "uppercutCooldown": 150,
+      "uppercutSlownessDuration": 40,
+      "uppercutSlownessAmplifier": 1,
+      "uppercutParticle": "minecraft:crit",
+      "uppercutRange": 4.0
+    },
+    {
+      "skillName": "conq_clignement",
+      "skillType": "blink",
+      "displayName": "Pas de l'ombre",
+      "description": "Se téléporte dans le dos de la cible",
+      "id": "d5d825e02abd5ab9aaa4e1de",
+      "cooldown": 8,
+      "blinkCooldown": 180,
+      "blinkRange": 18,
+      "blinkDistance": 1.8,
+      "blinkStrike": true,
+      "blinkBonusDamage": 2,
+      "blinkSound": "minecraft:entity.enderman.teleport"
+    },
+    {
+      "skillName": "conq_cri",
+      "skillType": "void_scream",
+      "displayName": "Cri de guerre",
+      "description": "Repousse et blesse les joueurs proches",
+      "id": "d7929b1edb5c5a05b323040d",
+      "cooldown": 12,
+      "voidScreamCooldown": 260,
+      "voidScreamDamage": 3,
+      "voidScreamKnockback": 1.4,
+      "voidScreamRange": 6,
+      "voidScreamSound": "minecraft:entity.vindicator.celebrate",
+      "voidScreamParticle": "minecraft:sweep_attack"
+    },
+    {
+      "skillName": "conq_g_seisme",
+      "skillType": "telegraph",
+      "displayName": "Séisme",
+      "description": "Le sol s'embrase sous les joueurs, puis éclate",
+      "id": "d60a81cfabc651cc842b2672",
+      "cooldown": 9,
+      "telegraphStyle": "slam",
+      "telegraphCount": 4,
+      "telegraphRadius": 3.0,
+      "telegraphWarning": 30,
+      "telegraphDamage": 10,
+      "telegraphKnockUp": 0.8,
+      "telegraphCooldown": 180,
+      "telegraphMessage": "conquest.skill.seisme"
+    },
+    {
+      "skillName": "conq_g_eruption",
+      "skillType": "eruption",
+      "displayName": "Éruption",
+      "description": "Des geysers de flammes jaillissent sous les joueurs",
+      "id": "67336c7d8c4d5b35863e1361",
+      "cooldown": 10,
+      "eruptionCooldown": 200,
+      "eruptionRange": 22,
+      "eruptionTargets": 3,
+      "eruptionDelay": 30,
+      "eruptionRadius": 2.5,
+      "eruptionDamage": 8,
+      "eruptionFireSeconds": 3,
+      "eruptionKnockup": 0.9,
+      "eruptionSound": "minecraft:entity.blaze.shoot",
+      "eruptionMessage": "conquest.skill.eruption"
+    },
+    {
+      "skillName": "conq_g_orbes",
+      "skillType": "homing_orbs",
+      "displayName": "Orbes traqueurs",
+      "description": "Des orbes poursuivent les joueurs",
+      "id": "95fb7d5d1ec154378e00d460",
+      "cooldown": 11,
+      "homingOrbsCooldown": 180,
+      "homingOrbsCount": 4,
+      "homingOrbsRange": 28,
+      "homingOrbsMessage": "conquest.skill.orbes"
+    },
+    {
+      "skillName": "conq_g_puits",
+      "skillType": "gravity_well",
+      "displayName": "Puits de gravité",
+      "description": "Attire les joueurs vers le gardien",
+      "id": "fff03d8e28fc5e3eb98b94a7",
+      "cooldown": 14,
+      "gravityWellCooldown": 280,
+      "gravityWellRange": 20,
+      "gravityWellRadius": 6,
+      "gravityWellDuration": 60,
+      "gravityWellStrength": 0.11
+    },
+    {
+      "skillName": "conq_g_rugissement",
+      "skillType": "void_scream",
+      "displayName": "Rugissement",
+      "description": "Repousse et blesse les joueurs proches",
+      "id": "b4bad03d53a65ecf854beb8f",
+      "cooldown": 12,
+      "voidScreamCooldown": 260,
+      "voidScreamDamage": 5,
+      "voidScreamKnockback": 2.0,
+      "voidScreamRange": 9,
+      "voidScreamSound": "minecraft:entity.ravager.roar",
+      "voidScreamParticle": "minecraft:large_smoke",
+      "voidScreamMessage": "conquest.skill.rugissement"
+    },
+    {
+      "skillName": "conq_g_charge",
+      "skillType": "dash_charge",
+      "displayName": "Charge du gardien",
+      "description": "Fonce sur les joueurs à distance",
+      "id": "83aaefa3ca4759bdbf479ce6",
+      "cooldown": 8,
+      "dashDelay": 150,
+      "dashMinDistance": 5,
+      "dashPower": 2.2,
+      "dashDamageMultiplier": 1.8,
+      "dashSpeedThreshold": 0.6,
+      "dashResistanceDuration": 10,
+      "dashWarningDelay": 14,
+      "dashSound": "minecraft:entity.ravager.roar"
+    },
+    {
+      "skillName": "conq_g_dernier_souffle",
+      "skillType": "supernova",
+      "displayName": "Dernier souffle",
+      "description": "Une explosion quand le gardien est à bout de forces",
+      "id": "c0c55ddcce78559a93f57c03",
+      "cooldown": 20,
+      "supernovaCooldown": 400,
+      "supernovaHealthThreshold": 0.3,
+      "supernovaChargeDelay": 70,
+      "supernovaChargeParticle": "minecraft:flame",
+      "supernovaExplosionPower": 4,
+      "supernovaDestroyBlocks": "none",
+      "supernovaMessage": "conquest.skill.dernier_souffle"
+    },
+    {
+      "skillName": "conq_w_bannieres",
+      "skillType": "war_banner",
+      "displayName": "Bannières de guerre",
+      "description": "Plante des bannières : le Seigneur de guerre résiste tant qu'elles tiennent",
+      "id": "730ae14bd1da5773ade76d79",
+      "cooldown": 30,
+      "warBannerCooldown": 600,
+      "warBannerCount": 2,
+      "warBannerRadius": 10,
+      "warBannerDistance": 8,
+      "warBannerLifetime": 40,
+      "warBannerResistance": 2,
+      "warBannerMessage": "conquest.skill.bannieres"
+    },
+    {
+      "skillName": "conq_w_marque",
+      "skillType": "death_mark",
+      "displayName": "Marque du Seigneur",
+      "description": "Marque un joueur : il subit plus de dégâts",
+      "id": "b742199fca5855d291899d32",
+      "cooldown": 15,
+      "deathMarkCooldown": 320,
+      "deathMarkDuration": 160,
+      "deathMarkDamageBonus": 25,
+      "deathMarkRadius": 32,
+      "deathMarkSound": "minecraft:entity.wither.ambient",
+      "deathMarkMessage": "conquest.skill.marque"
+    }
+  ]
+}

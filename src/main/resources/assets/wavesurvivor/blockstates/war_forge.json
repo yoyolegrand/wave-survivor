@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,forging=false": {
+      "model": "wavesurvivor:block/war_forge"
+    },
+    "facing=north,forging=true": {
+      "model": "wavesurvivor:block/war_forge_forging"
+    },
+    "facing=east,forging=false": {
+      "model": "wavesurvivor:block/war_forge",
+      "y": 90
+    },
+    "facing=east,forging=true": {
+      "model": "wavesurvivor:block/war_forge_forging",
+      "y": 90
+    },
+    "facing=south,forging=false": {
+      "model": "wavesurvivor:block/war_forge",
+      "y": 180
+    },
+    "facing=south,forging=true": {
+      "model": "wavesurvivor:block/war_forge_forging",
+      "y": 180
+    },
+    "facing=west,forging=false": {
+      "model": "wavesurvivor:block/war_forge",
+      "y": 270
+    },
+    "facing=west,forging=true": {
+      "model": "wavesurvivor:block/war_forge_forging",
+      "y": 270
+    }
+  }
+}

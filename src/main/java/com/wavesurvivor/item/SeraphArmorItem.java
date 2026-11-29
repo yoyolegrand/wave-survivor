@@ -45,6 +45,7 @@ public class SeraphArmorItem extends ArmorItem implements CraftGearItems.FixedAl
             getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
         var base = super.getAttributeModifiers(slot, stack);
         if (slot != this.type.getSlot()) return base;
+        base = ArmorAttributeGuard.withDefaults(this, base);   // 2.2 : attributs par défaut vides dans certains packs (jambières)
         var b = com.google.common.collect.ImmutableMultimap.<net.minecraft.world.entity.ai.attributes.Attribute, net.minecraft.world.entity.ai.attributes.AttributeModifier>builder();
         b.putAll(base);
         var reg = net.minecraftforge.registries.ForgeRegistries.ATTRIBUTES;

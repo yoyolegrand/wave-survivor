@@ -13,7 +13,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 public class BenedictionEvents {
 
     private static void refresh(ServerPlayer p) {
-        if (com.wavesurvivor.horde.HordeManager.get().isRunning()) RogueUpgradeManager.reapplyAll(p);
+        if (RogueUpgradeManager.inRun(p)) RogueUpgradeManager.reapplyAll(p);
         else if (!RogueUpgradeManager.keptForResume(p.getServer())) RogueUpgradeManager.clearAll(p);   // partie à reprendre : on garde
     }
 
@@ -38,6 +38,6 @@ public class BenedictionEvents {
 
     @SubscribeEvent
     public void onChangeDim(PlayerEvent.PlayerChangedDimensionEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p && com.wavesurvivor.horde.HordeManager.get().isRunning()) RogueUpgradeManager.reapplyAll(p);
+        if (e.getEntity() instanceof ServerPlayer p && RogueUpgradeManager.inRun(p)) RogueUpgradeManager.reapplyAll(p);
     }
 }

@@ -55,6 +55,7 @@ public class AltarEventHandler {
             entry.ownerUuid = placer.getUUID().toString();
             entry.ownerName = placer.getGameProfile().getName();
         }
+        entry.particle = AltarParticles.GLYPHES.id; // 2.2 : préréglage par défaut du Monolithe runique
         AltarStore.register(entry);
 
         WaveSurvivorMod.LOGGER.info("[Altar] Enregistré @ {} (horde={}, dim={})",
@@ -65,7 +66,7 @@ public class AltarEventHandler {
     @SubscribeEvent
     public void onExplosion(net.minecraftforge.event.level.ExplosionEvent.Detonate event) {
         if (!(event.getLevel() instanceof ServerLevel sl)) return;
-        event.getAffectedBlocks().removeIf(p -> sl.getBlockState(p).getBlock() == ModBlocks.ALTAR_RUNIC.get() && com.wavesurvivor.arena.ArenaAltar.isLocked(sl, p));
+        event.getAffectedBlocks().removeIf(p -> lockedMonolith(sl, p));
     }
 
     /** Les pistons ne déplacent ni ne détruisent l'autel d'une arène. */
@@ -74,8 +75,22 @@ public class AltarEventHandler {
         if (!(event.getLevel() instanceof ServerLevel sl)) return;
         var helper = event.getStructureHelper();
         if (helper == null || !helper.resolve()) return;
-        for (BlockPos p : helper.getToPush()) if (sl.getBlockState(p).getBlock() == ModBlocks.ALTAR_RUNIC.get() && com.wavesurvivor.arena.ArenaAltar.isLocked(sl, p)) { event.setCanceled(true); return; }
-        for (BlockPos p : helper.getToDestroy()) if (sl.getBlockState(p).getBlock() == ModBlocks.ALTAR_RUNIC.get() && com.wavesurvivor.arena.ArenaAltar.isLocked(sl, p)) { event.setCanceled(true); return; }
+        for (BlockPos p : helper.getToPush()) if (lockedMonolith(sl, p)) { event.setCanceled(true); return; }
+        for (BlockPos p : helper.getToDestroy()) if (lockedMonolith(sl, p)) { event.setCanceled(true); return; }
+    }
+
+    /** 2.2 : un des 3 blocs d'un Monolithe verrouillé par une arène ? */
+    private static boolean lockedMonolith(ServerLevel sl, BlockPos p) {
+        var st = sl.getBlockState(p);
+        if (!MonolithParts.isMonolith(st)) return false;
+        BlockPos base = MonolithParts.baseOf(st, p);
+        return sl.getBlockState(base).getBlock() == ModBlocks.ALTAR_RUNIC.get() && com.wavesurvivor.arena.ArenaAltar.isLocked(sl, base);
+    }
+
+    /** 2.2 : à la connexion, infos de nos barres de boss en cours (une seule barre par boss). */
+    @SubscribeEvent
+    public void onLogin(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) {
+        if (e.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) com.wavesurvivor.network.BossBarMetaPacket.sendAll(sp);
     }
 
     @SubscribeEvent
@@ -83,16 +98,18 @@ public class AltarEventHandler {
         Level level = (Level) event.getLevel();
         if (level.isClientSide()) return;
         if (!(level instanceof ServerLevel sl)) return;
-        if (event.getState().getBlock() != ModBlocks.ALTAR_RUNIC.get()) return;
+        if (!MonolithParts.isMonolith(event.getState())) return;
+        BlockPos base = MonolithParts.baseOf(event.getState(), event.getPos());
+        if (sl.getBlockState(base).getBlock() != ModBlocks.ALTAR_RUNIC.get()) return;
 
-        // Autel d'une arène : incassable en Survie
-        if (com.wavesurvivor.arena.ArenaAltar.isLocked(sl, event.getPos()) && !event.getPlayer().getAbilities().instabuild) {
+        // Autel d'une arène : incassable en Survie (sur ses 3 blocs)
+        if (com.wavesurvivor.arena.ArenaAltar.isLocked(sl, base) && !event.getPlayer().getAbilities().instabuild) {
             event.setCanceled(true);
             event.getPlayer().displayClientMessage(net.minecraft.network.chat.Component.literal(com.wavesurvivor.i18n.WSLang.t("arena.altar_unbreakable")), true);
             return;
         }
         String dim = sl.dimension().location().toString();
-        // Autel 2 blocs : la référence est toujours la moitié basse
-        AltarStore.unregister(dim, AltarBlock.basePos(event.getState(), event.getPos()));
+        // Monolithe 3 blocs : la référence est toujours la base
+        AltarStore.unregister(dim, base);
     }
 }

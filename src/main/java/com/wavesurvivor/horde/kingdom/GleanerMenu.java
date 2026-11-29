@@ -111,6 +111,12 @@ public class GleanerMenu extends AbstractContainerMenu {
             be.setFilter(be.getFilter() ^ (1 << id));
             return true;
         }
+        if (id == MERGE) {   // 2.2 : regrouper les objets identiques des Glaneurs proches
+            int moved = merge(sp, tabs.isEmpty() ? List.of(pos) : tabs);
+            sp.displayClientMessage(com.wavesurvivor.i18n.WSLang.c(moved > 0 ? "ui.gleaner.merged" : "ui.gleaner.merged_none", moved), true);
+            if (moved > 0) sp.playNotifySound(net.minecraft.sounds.SoundEvents.BUNDLE_INSERT, net.minecraft.sounds.SoundSource.BLOCKS, 0.8f, 1f);
+            return true;
+        }
         if (id >= 100 && id - 100 < tabs.size()) {
             BlockPos target = tabs.get(id - 100);
             if (!target.equals(pos) && sp.level().getBlockEntity(target) instanceof DefenseBlockEntity) {
@@ -119,6 +125,93 @@ public class GleanerMenu extends AbstractContainerMenu {
             return true;
         }
         return false;
+    }
+
+    /** Bouton « Regrouper » (id du clic). */
+    public static final int MERGE = 50;
+
+    /**
+     * 2.2 — REGROUPER : pour chaque objet (même objet, mêmes données) présent dans plusieurs Glaneurs, tout est transvasé dans un seul :
+     * celui qui en a déjà le plus, en priorité parmi ceux dont le filtre l'accepte. S'il est plein, le reste ne bouge pas.
+     * @return nombre d'objets déplacés
+     */
+    static int merge(ServerPlayer sp, List<BlockPos> where) {
+        List<SimpleContainer> cs = new ArrayList<>();
+        List<Integer> filters = new ArrayList<>();
+        for (BlockPos p : where)
+            if (sp.level().getBlockEntity(p) instanceof DefenseBlockEntity be && be.getStorage() != null) {
+                cs.add(be.getStorage());
+                filters.add(be.getFilter());
+            }
+        if (cs.size() < 2) return 0;
+        // Objets distincts présents dans au moins deux Glaneurs
+        List<ItemStack> kinds = new ArrayList<>();
+        for (SimpleContainer c : cs)
+            for (int i = 0; i < c.getContainerSize(); i++) {
+                ItemStack s = c.getItem(i);
+                if (s.isEmpty()) continue;
+                boolean known = false;
+                for (ItemStack k : kinds) if (ItemStack.isSameItemSameTags(k, s)) { known = true; break; }
+                if (!known) kinds.add(s.copyWithCount(1));
+            }
+        int moved = 0;
+        for (ItemStack kind : kinds) {
+            int[] have = new int[cs.size()];
+            int holders = 0;
+            for (int c = 0; c < cs.size(); c++) {
+                have[c] = count(cs.get(c), kind);
+                if (have[c] > 0) holders++;
+            }
+            if (holders < 2) continue;
+            int target = -1;
+            for (int pass = 0; pass < 2 && target < 0; pass++)   // d'abord parmi les Glaneurs dont le filtre l'accepte
+                for (int c = 0; c < cs.size(); c++) {
+                    if (have[c] == 0 || (pass == 0 && !GleanerSort.accepts(filters.get(c), kind))) continue;
+                    if (target < 0 || have[c] > have[target]) target = c;
+                }
+            if (target < 0) continue;
+            SimpleContainer dst = cs.get(target);
+            for (int c = 0; c < cs.size(); c++) {
+                if (c == target) continue;
+                SimpleContainer src = cs.get(c);
+                for (int i = 0; i < src.getContainerSize(); i++) {
+                    ItemStack s = src.getItem(i);
+                    if (s.isEmpty() || !ItemStack.isSameItemSameTags(s, kind)) continue;
+                    int before = s.getCount();
+                    ItemStack rest = insert(dst, s.copy());
+                    moved += before - rest.getCount();
+                    src.setItem(i, rest);
+                }
+                src.setChanged();
+            }
+            dst.setChanged();
+        }
+        return moved;
+    }
+
+    private static int count(Container c, ItemStack kind) {
+        int n = 0;
+        for (int i = 0; i < c.getContainerSize(); i++) if (ItemStack.isSameItemSameTags(c.getItem(i), kind)) n += c.getItem(i).getCount();
+        return n;
+    }
+
+    /** Ajoute la pile au conteneur (piles existantes d'abord, puis cases vides). @return ce qui n'a pas pu entrer */
+    private static ItemStack insert(Container c, ItemStack s) {
+        for (int i = 0; i < c.getContainerSize() && !s.isEmpty(); i++) {
+            ItemStack d = c.getItem(i);
+            if (d.isEmpty() || !ItemStack.isSameItemSameTags(d, s)) continue;
+            int room = Math.min(d.getMaxStackSize(), c.getMaxStackSize()) - d.getCount();
+            if (room <= 0) continue;
+            int k = Math.min(room, s.getCount());
+            d.grow(k);
+            s.shrink(k);
+        }
+        for (int i = 0; i < c.getContainerSize() && !s.isEmpty(); i++) {
+            if (!c.getItem(i).isEmpty()) continue;
+            int k = Math.min(s.getCount(), Math.min(s.getMaxStackSize(), c.getMaxStackSize()));
+            c.setItem(i, s.split(k));
+        }
+        return s.isEmpty() ? ItemStack.EMPTY : s;
     }
 
     @Override

@@ -61,7 +61,15 @@ public final class ReadyManager {
         e.end = end;
         ENTRIES.add(e);
         Component msg = Component.literal(WSLang.t("ready.prompt", bonusText(s)));
-        for (ServerPlayer p : pause.players()) p.displayClientMessage(msg, true);
+        // 2.2 : lien cliquable « Prêt » dans le chat (marche même si la touche est prise par un autre mod)
+        Component link = Component.literal(WSLang.t("ready.chat")).append(Component.literal(" " + WSLang.t("ready.chat_link"))
+                .withStyle(st -> st.withColor(net.minecraft.ChatFormatting.GREEN).withBold(true)
+                        .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, "/ws ready"))
+                        .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Component.literal(WSLang.t("ready.btn_tip"))))));
+        for (ServerPlayer p : pause.players()) {
+            p.displayClientMessage(msg, true);
+            p.sendSystemMessage(link);
+        }
     }
 
     /** Fin de la pause (la vague démarre, la partie s'arrête…) : on oublie les « prêts ». */

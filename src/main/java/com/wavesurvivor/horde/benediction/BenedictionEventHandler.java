@@ -19,7 +19,7 @@ public class BenedictionEventHandler {
     @SubscribeEvent
     public void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer sp)) return;
-        if (HordeManager.get().isRunning()) {
+        if (RogueUpgradeManager.inRun(sp)) {
             RogueUpgradeManager.reapplyAll(sp);
             WaveSurvivorMod.LOGGER.info("[Benediction] Respawn de '{}' pendant horde → reapply",
                     sp.getName().getString());
@@ -32,7 +32,7 @@ public class BenedictionEventHandler {
     @SubscribeEvent
     public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer sp)) return;
-        if (HordeManager.get().isRunning()) {
+        if (RogueUpgradeManager.inRun(sp)) {
             RogueUpgradeManager.reapplyAll(sp);
             WaveSurvivorMod.LOGGER.info("[Benediction] Login de '{}' pendant horde → reapply",
                     sp.getName().getString());

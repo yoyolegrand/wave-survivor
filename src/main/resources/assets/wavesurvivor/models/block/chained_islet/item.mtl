@@ -1,0 +1,33 @@
+newmtl dais
+map_Kd wavesurvivor:block/chained_islet/dais
+
+newmtl daistop
+map_Kd wavesurvivor:block/chained_islet/dais_top
+
+newmtl gold
+map_Kd minecraft:block/gold_block
+
+newmtl gtop2
+map_Kd wavesurvivor:block/chained_islet/grass
+
+newmtl isl
+map_Kd wavesurvivor:block/chained_islet/rock
+
+newmtl leaf
+map_Kd wavesurvivor:block/chained_islet/leaves
+
+newmtl log
+map_Kd minecraft:block/oak_log
+
+newmtl post
+map_Kd wavesurvivor:block/chained_islet/post
+
+newmtl rubble
+map_Kd wavesurvivor:block/chained_islet/rubble
+
+newmtl ruin
+map_Kd minecraft:block/stone_bricks
+
+newmtl tcry
+map_Kd wavesurvivor:block/chained_islet/crystal
+

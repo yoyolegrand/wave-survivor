@@ -1,0 +1,24 @@
+{
+  "type": "wavesurvivor:knowledge",
+  "category": "misc",
+  "banner": "crusader",
+  "level": 5,
+  "ingredients": [
+    {
+      "item": "minecraft:white_banner"
+    },
+    {
+      "item": "wavesurvivor:grace_shard"
+    },
+    {
+      "item": "wavesurvivor:grace_shard"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    }
+  ],
+  "result": {
+    "item": "wavesurvivor:conquest_rally_banner",
+    "count": 1
+  }
+}

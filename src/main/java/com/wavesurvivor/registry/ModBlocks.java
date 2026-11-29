@@ -27,11 +27,26 @@ public class ModBlocks {
                     BlockBehaviour.Properties.of()
                             .mapColor(MapColor.COLOR_RED)
                             .strength(3.0f, 6.0f)          // hardness + resistance
-                            .sound(SoundType.ANVIL)
+                            .sound(SoundType.DEEPSLATE)
                             .requiresCorrectToolForDrops()
-                            .lightLevel(state -> 7),        // léger halo lumineux
+                            .noOcclusion()
+                            .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+                            // 2.2 : lumière selon le lien (vierge 3, lié 7, horde en cours 12)
+                            .lightLevel(state -> state.hasProperty(AltarBlock.LINK) ? state.getValue(AltarBlock.LINK).light : 7),
                     AltarBlock.AltarType.HORDE_TRIGGER
             ));
+
+    /** 2.2 — Milieu et sommet du Monolithe runique : invisibles, collision seulement (le visuel vient de la base). */
+    public static final RegistryObject<Block> MONOLITH_PART = BLOCKS.register("monolith_part",
+            () -> new com.wavesurvivor.altar.MonolithPartBlock(
+                    BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.COLOR_RED)
+                            .strength(3.0f, 6.0f)
+                            .sound(SoundType.DEEPSLATE)
+                            .requiresCorrectToolForDrops()
+                            .noOcclusion()
+                            .noLootTable()
+                            .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
 
     /** Autel de Renaissance — ouvre l'écran Sacrifice / Boutique. */
     public static final RegistryObject<Block> RENAISSANCE_ALTAR = BLOCKS.register("renaissance_altar",
@@ -83,6 +98,29 @@ public class ModBlocks {
                     .mapColor(MapColor.COLOR_BLACK).strength(3.0f, 1200.0f).sound(SoundType.STONE).noOcclusion().lightLevel(s -> 12)));
 
     /** Sanctuaire du Séraphin : statue à trois paires d'ailes (modèle 3D), purifiée ou corrompue par les offrandes. */
+    /** 2.2 — Astrolabe de fusion : fusionne deux reliques Curios d'autres mods (forme de l'une, couleurs de l'autre, effets des deux). */
+    public static final RegistryObject<Block> FUSION_ASTROLABE = BLOCKS.register("fusion_astrolabe",
+            () -> new com.wavesurvivor.fusion.FusionAstrolabeBlock(BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(3.5f, 6f)
+                    .requiresCorrectToolForDrops().sound(SoundType.AMETHYST).noOcclusion().lightLevel(s -> s.getValue(com.wavesurvivor.fusion.FusionAstrolabeBlock.ACTIVE) ? 12 : 7)));
+    /** 2.2 — Îlot enchaîné : bloc de lancement de la Conquête (îlot flottant enchaîné, embarquement à 6 blocs). */
+    public static final RegistryObject<Block> CONQUEST_LAUNCHER = BLOCKS.register("conquest_launcher",
+            () -> new com.wavesurvivor.horde.conquest.ConquestLauncherBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(3.5f, 6f)
+                    .requiresCorrectToolForDrops().sound(SoundType.STONE).noOcclusion().lightLevel(s -> s.getValue(com.wavesurvivor.horde.conquest.ConquestLauncherBlock.ACTIVE) ? 13 : 6)));
+    /** 2.2 — Étendard planté (Croisé, ralliement) aux couleurs de l'étendard personnalisé du joueur. Pas d'objet, ne lâche rien. */
+    public static final RegistryObject<Block> STANDARD_BANNER = BLOCKS.register("standard_banner",
+            () -> new com.wavesurvivor.horde.conquest.StandardBannerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.0f)
+                    .sound(SoundType.WOOD).noOcclusion().noCollission().noLootTable()));
+    /** 2.2 — Forge de guerre (salles de la Conquête) : amélioration aléatoire des statistiques contre des Sceaux. Incassable. */
+    public static final RegistryObject<Block> WAR_FORGE = BLOCKS.register("war_forge",
+            () -> new com.wavesurvivor.warforge.WarForgeBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(-1.0f, 3600000.0f)
+                    .sound(SoundType.ANVIL).noOcclusion().lightLevel(s -> 10).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+    /** 2.2 — Statues miniatures du Séraphin (chapelles de la Conquête) : bénie / corrompue, incassables. */
+    public static final RegistryObject<Block> MINI_SHRINE_GRACE = BLOCKS.register("mini_shrine_grace",
+            () -> new com.wavesurvivor.shrine.MiniShrineBlock(BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).strength(-1.0f, 3600000.0f)
+                    .sound(SoundType.STONE).noOcclusion().lightLevel(s -> 9).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK), 1));
+    public static final RegistryObject<Block> MINI_SHRINE_TAINT = BLOCKS.register("mini_shrine_taint",
+            () -> new com.wavesurvivor.shrine.MiniShrineBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(-1.0f, 3600000.0f)
+                    .sound(SoundType.STONE).noOcclusion().lightLevel(s -> 7).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK), 2));
     public static final RegistryObject<Block> SERAPH_SHRINE = BLOCKS.register("seraph_shrine",
             () -> new com.wavesurvivor.shrine.SeraphShrineBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.QUARTZ).strength(-1.0f, 3600000.0f).sound(SoundType.STONE).noOcclusion().lightLevel(s -> 10)

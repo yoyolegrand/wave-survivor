@@ -44,6 +44,7 @@ public class AltarTerrainChecker {
         for (int dy = 1; dy <= MIN_HEADROOM + 2; dy++) {
             BlockPos p = altarPos.above(dy);
             BlockState state = level.getBlockState(p);
+            if (MonolithParts.isMonolith(state)) { headroom++; continue; } // 2.2 : le Monolithe lui-même (3 blocs)
             if (state.isAir() || !state.getFluidState().isEmpty() && state.getFluidState().isEmpty()) {
                 headroom++;
             } else if (!state.isSolid() && !state.blocksMotion()) {

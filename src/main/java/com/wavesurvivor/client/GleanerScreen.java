@@ -42,6 +42,11 @@ public class GleanerScreen extends AbstractContainerScreen<GleanerMenu> {
                             + "\n§8" + t.getX() + ", " + t.getY() + ", " + t.getZ()))).build());
             b.active = !here;
         }
+        // 2.2 — Regrouper les objets identiques des Glaneurs proches (à droite de la fenêtre)
+        if (menu.tabs().size() > 1)
+            addRenderableWidget(Button.builder(Component.literal("§a⇄ " + WSLang.t("ui.gleaner.merge")), x -> click(GleanerMenu.MERGE))
+                    .bounds(leftPos + imageWidth + 4, topPos, 72, 18)
+                    .tooltip(Tooltip.create(WSLang.c("ui.gleaner.merge_tip"))).build());
         // Filtre de tri
         int w = (imageWidth - 14 - 5 * 2) / CATS.length;
         for (int i = 0; i < CATS.length; i++) {

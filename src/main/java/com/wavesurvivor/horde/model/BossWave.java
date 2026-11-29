@@ -29,6 +29,30 @@ public class BossWave {
     @SerializedName("customEntityName")
     public String customEntityName;
 
+    /** 2.2 — Conquête : coût dans le budget de menace (0 = calculé d'après PV et dégâts) et thèmes où il apparaît (vide = tous). */
+    @com.google.gson.annotations.SerializedName("conquestCost")
+    public int conquestCost = 0;
+    /** 2.2 — Conquête : rôle (« guardian » = gardien du sommet, « warlord » = Seigneur de guerre, « both »), poids du tirage, forteresses de … à (0 = sans limite). */
+    /** 2.2 — Conquête : compétences propres de ce gardien / Seigneur (vide = tirées dans les listes générales). */
+    @com.google.gson.annotations.SerializedName("conquestSkills")
+    public java.util.List<String> conquestSkills;
+    @com.google.gson.annotations.SerializedName("conquestRole")
+    public String conquestRole = "both";
+    @com.google.gson.annotations.SerializedName("conquestWeight")
+    public int conquestWeight = 1;
+    @com.google.gson.annotations.SerializedName("conquestFrom")
+    public int conquestFrom = 0;
+    @com.google.gson.annotations.SerializedName("conquestTo")
+    public int conquestTo = 0;
+    @com.google.gson.annotations.SerializedName("conquestThemes")
+    public java.util.List<String> conquestThemes;
+    /** 2.2 — Arène de la Conquête où ce boss se bat (id des règles « arenas » ; vide = sommet de la forteresse). */
+    @com.google.gson.annotations.SerializedName("arena")
+    public String arena;
+    /** 2.2 — Barre de boss : « auto » (la nôtre disparaît si le boss a déjà la sienne), « ours » (toujours la nôtre), « theirs » (jamais la nôtre). */
+    @com.google.gson.annotations.SerializedName("bossBar")
+    public String bossBar = "auto";
+
     @SerializedName("maxHealth")
     public double maxHealth = 100;
 

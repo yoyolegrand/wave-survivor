@@ -1,0 +1,39 @@
+{
+  "type": "wavesurvivor:knowledge",
+  "category": "misc",
+  "banner": "crusader",
+  "level": 8,
+  "ingredients": [
+    {
+      "item": "wavesurvivor:grace_fragment"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "wavesurvivor:conquest_seal"
+    },
+    {
+      "item": "wavesurvivor:conquest_seal"
+    },
+    {
+      "item": "wavesurvivor:conquest_seal"
+    },
+    {
+      "item": "wavesurvivor:conquest_seal"
+    }
+  ],
+  "result": {
+    "item": "wavesurvivor:grace_totem",
+    "count": 1
+  }
+}

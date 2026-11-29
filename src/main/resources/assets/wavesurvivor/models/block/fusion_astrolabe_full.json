@@ -1,0 +1,4100 @@
+{
+ "credit": "Wave Survivor \u2014 Astrolabe de fusion : mod\u00e8le complet fig\u00e9 (objet en main / inventaire)",
+ "parent": "block/block",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "marble": "wavesurvivor:block/fusion_astrolabe_marble",
+  "marble_top": "wavesurvivor:block/fusion_astrolabe_marble_top",
+  "brass": "wavesurvivor:block/fusion_astrolabe_brass",
+  "brass_top": "wavesurvivor:block/fusion_astrolabe_brass_top",
+  "runes": "wavesurvivor:block/fusion_astrolabe_runes",
+  "gem_teal": "wavesurvivor:block/fusion_astrolabe_gem_teal",
+  "gem_violet": "wavesurvivor:block/fusion_astrolabe_gem_violet",
+  "ring": "wavesurvivor:block/fusion_astrolabe_ring",
+  "core": "wavesurvivor:block/fusion_astrolabe_core",
+  "particle": "wavesurvivor:block/fusion_astrolabe_marble"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    2,
+    16
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      2
+     ],
+     "texture": "#marble",
+     "cullface": "north"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      2
+     ],
+     "texture": "#marble",
+     "cullface": "south"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      2
+     ],
+     "texture": "#marble",
+     "cullface": "east"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      2
+     ],
+     "texture": "#marble",
+     "cullface": "west"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#marble_top"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#marble",
+     "cullface": "down"
+    }
+   },
+   "name": "socle"
+  },
+  {
+   "from": [
+    1.5,
+    2,
+    1.5
+   ],
+   "to": [
+    14.5,
+    3,
+    14.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      1,
+      6,
+      14.0,
+      7
+     ],
+     "texture": "#runes"
+    },
+    "south": {
+     "uv": [
+      1,
+      6,
+      14.0,
+      7
+     ],
+     "texture": "#runes"
+    },
+    "east": {
+     "uv": [
+      1,
+      6,
+      14.0,
+      7
+     ],
+     "texture": "#runes"
+    },
+    "west": {
+     "uv": [
+      1,
+      6,
+      14.0,
+      7
+     ],
+     "texture": "#runes"
+    }
+   },
+   "name": "bande_runes",
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    1.5,
+    2.99,
+    1.5
+   ],
+   "to": [
+    14.5,
+    3,
+    14.5
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      1.5,
+      1.5,
+      14.5,
+      14.5
+     ],
+     "texture": "#marble_top"
+    }
+   },
+   "name": "dessus_bande"
+  },
+  {
+   "from": [
+    6,
+    3,
+    6
+   ],
+   "to": [
+    10,
+    6,
+    10
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      6,
+      2,
+      10,
+      5
+     ],
+     "texture": "#brass"
+    },
+    "south": {
+     "uv": [
+      6,
+      2,
+      10,
+      5
+     ],
+     "texture": "#brass"
+    },
+    "east": {
+     "uv": [
+      6,
+      2,
+      10,
+      5
+     ],
+     "texture": "#brass"
+    },
+    "west": {
+     "uv": [
+      6,
+      2,
+      10,
+      5
+     ],
+     "texture": "#brass"
+    }
+   },
+   "name": "pied"
+  },
+  {
+   "from": [
+    5,
+    6,
+    5
+   ],
+   "to": [
+    11,
+    7,
+    11
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      6,
+      1
+     ],
+     "texture": "#brass"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      6,
+      1
+     ],
+     "texture": "#brass"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      6,
+      1
+     ],
+     "texture": "#brass"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      6,
+      1
+     ],
+     "texture": "#brass"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      6,
+      6
+     ],
+     "texture": "#brass_top"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      6,
+      6
+     ],
+     "texture": "#brass"
+    }
+   },
+   "name": "couronne"
+  },
+  {
+   "from": [
+    5,
+    7,
+    5
+   ],
+   "to": [
+    6,
+    9,
+    6
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      5,
+      0,
+      6,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "south": {
+     "uv": [
+      5,
+      0,
+      6,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "east": {
+     "uv": [
+      5,
+      0,
+      6,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "west": {
+     "uv": [
+      5,
+      0,
+      6,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "up": {
+     "uv": [
+      5,
+      0,
+      6,
+      1
+     ],
+     "texture": "#brass"
+    }
+   },
+   "name": "griffe"
+  },
+  {
+   "from": [
+    10,
+    7,
+    5
+   ],
+   "to": [
+    11,
+    9,
+    6
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      2,
+      0,
+      3,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "south": {
+     "uv": [
+      2,
+      0,
+      3,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "east": {
+     "uv": [
+      2,
+      0,
+      3,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "west": {
+     "uv": [
+      2,
+      0,
+      3,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "up": {
+     "uv": [
+      2,
+      0,
+      3,
+      1
+     ],
+     "texture": "#brass"
+    }
+   },
+   "name": "griffe"
+  },
+  {
+   "from": [
+    5,
+    7,
+    10
+   ],
+   "to": [
+    6,
+    9,
+    11
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      5,
+      0,
+      6,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "south": {
+     "uv": [
+      5,
+      0,
+      6,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "east": {
+     "uv": [
+      5,
+      0,
+      6,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "west": {
+     "uv": [
+      5,
+      0,
+      6,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "up": {
+     "uv": [
+      5,
+      0,
+      6,
+      1
+     ],
+     "texture": "#brass"
+    }
+   },
+   "name": "griffe"
+  },
+  {
+   "from": [
+    10,
+    7,
+    10
+   ],
+   "to": [
+    11,
+    9,
+    11
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      2,
+      0,
+      3,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "south": {
+     "uv": [
+      2,
+      0,
+      3,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "east": {
+     "uv": [
+      2,
+      0,
+      3,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "west": {
+     "uv": [
+      2,
+      0,
+      3,
+      2
+     ],
+     "texture": "#brass"
+    },
+    "up": {
+     "uv": [
+      2,
+      0,
+      3,
+      1
+     ],
+     "texture": "#brass"
+    }
+   },
+   "name": "griffe"
+  },
+  {
+   "from": [
+    0.5,
+    2,
+    0.5
+   ],
+   "to": [
+    1.5,
+    3.5,
+    1.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_teal"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_teal"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_teal"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_teal"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.0
+     ],
+     "texture": "#gem_teal"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.0
+     ],
+     "texture": "#gem_teal"
+    }
+   },
+   "name": "gemme_coin",
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    14.5,
+    2,
+    0.5
+   ],
+   "to": [
+    15.5,
+    3.5,
+    1.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_violet"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_violet"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_violet"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_violet"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.0
+     ],
+     "texture": "#gem_violet"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.0
+     ],
+     "texture": "#gem_violet"
+    }
+   },
+   "name": "gemme_coin",
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    0.5,
+    2,
+    14.5
+   ],
+   "to": [
+    1.5,
+    3.5,
+    15.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_violet"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_violet"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_violet"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_violet"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.0
+     ],
+     "texture": "#gem_violet"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.0
+     ],
+     "texture": "#gem_violet"
+    }
+   },
+   "name": "gemme_coin",
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    14.5,
+    2,
+    14.5
+   ],
+   "to": [
+    15.5,
+    3.5,
+    15.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_teal"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_teal"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_teal"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.5
+     ],
+     "texture": "#gem_teal"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.0
+     ],
+     "texture": "#gem_teal"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      1.0,
+      1.0
+     ],
+     "texture": "#gem_teal"
+    }
+   },
+   "name": "gemme_coin",
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    6.9,
+    12.5,
+    6.9
+   ],
+   "to": [
+    9.1,
+    15.5,
+    9.1
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      2.2,
+      3.0
+     ],
+     "texture": "#core"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      2.2,
+      3.0
+     ],
+     "texture": "#core"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      2.2,
+      3.0
+     ],
+     "texture": "#core"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      2.2,
+      3.0
+     ],
+     "texture": "#core"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      2.2,
+      2.2
+     ],
+     "texture": "#core"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      2.2,
+      2.2
+     ],
+     "texture": "#core"
+    }
+   },
+   "name": "coeur",
+   "rotation": {
+    "angle": 45,
+    "axis": "y",
+    "origin": [
+     8,
+     14,
+     8
+    ]
+   },
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    7.4,
+    11.0,
+    7.4
+   ],
+   "to": [
+    8.6,
+    17.0,
+    8.6
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      6.0
+     ],
+     "texture": "#core"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      6.0
+     ],
+     "texture": "#core"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      6.0
+     ],
+     "texture": "#core"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      6.0
+     ],
+     "texture": "#core"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#core"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#core"
+    }
+   },
+   "name": "coeur_pointe",
+   "rotation": {
+    "angle": 45,
+    "axis": "y",
+    "origin": [
+     8,
+     14,
+     8
+    ]
+   },
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    14.05,
+    12.505,
+    7.55
+   ],
+   "to": [
+    14.95,
+    15.495,
+    8.45
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      0.9,
+      2.99
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      0.9,
+      2.99
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      0.9,
+      2.99
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      0.9,
+      2.99
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      0.9,
+      0.9
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      0.9,
+      0.9
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_ext_0"
+  },
+  {
+   "from": [
+    13.9,
+    13.4,
+    7.4
+   ],
+   "to": [
+    15.1,
+    14.6,
+    8.6
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#gem_teal"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#gem_teal"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#gem_teal"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#gem_teal"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#gem_teal"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#gem_teal"
+    }
+   },
+   "name": "anneau_ext_gemme_0",
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    13.555,
+    14.992,
+    7.55
+   ],
+   "to": [
+    14.455,
+    17.983,
+    8.45
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      3,
+      0.9,
+      5.991
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      3,
+      0.9,
+      5.991
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      3,
+      0.9,
+      5.991
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      3,
+      0.9,
+      5.991
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      3,
+      0.9,
+      3.9
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      3,
+      0.9,
+      3.9
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_ext_1",
+   "rotation": {
+    "angle": 22.5,
+    "axis": "z",
+    "origin": [
+     14.005,
+     16.487,
+     8
+    ]
+   }
+  },
+  {
+   "from": [
+    12.146,
+    17.101,
+    7.55
+   ],
+   "to": [
+    13.046,
+    20.092,
+    8.45
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      6,
+      0.9,
+      8.991
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      6,
+      0.9,
+      8.991
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      6,
+      0.9,
+      8.991
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      6,
+      0.9,
+      8.991
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      6,
+      0.9,
+      6.9
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      6,
+      0.9,
+      6.9
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_ext_2",
+   "rotation": {
+    "angle": 45.0,
+    "axis": "z",
+    "origin": [
+     12.596,
+     18.596,
+     8
+    ]
+   }
+  },
+  {
+   "from": [
+    8.992,
+    19.555,
+    7.55
+   ],
+   "to": [
+    11.983,
+    20.455,
+    8.45
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      9,
+      2.991,
+      9.9
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      9,
+      2.991,
+      9.9
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      9,
+      0.9,
+      9.9
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      9,
+      0.9,
+      9.9
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      9,
+      2.991,
+      9.9
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      9,
+      2.991,
+      9.9
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_ext_3",
+   "rotation": {
+    "angle": -22.5,
+    "axis": "z",
+    "origin": [
+     10.487,
+     20.005,
+     8
+    ]
+   }
+  },
+  {
+   "from": [
+    6.505,
+    20.05,
+    7.55
+   ],
+   "to": [
+    9.495,
+    20.95,
+    8.45
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      2.99,
+      0.9
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      2.99,
+      0.9
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      0.9,
+      0.9
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      0.9,
+      0.9
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      2.99,
+      0.9
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      2.99,
+      0.9
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_ext_4"
+  },
+  {
+   "from": [
+    7.4,
+    19.9,
+    7.4
+   ],
+   "to": [
+    8.6,
+    21.1,
+    8.6
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#gem_teal"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#gem_teal"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#gem_teal"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#gem_teal"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#gem_teal"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#gem_teal"
+    }
+   },
+   "name": "anneau_ext_gemme_4",
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    4.017,
+    19.555,
+    7.55
+   ],
+   "to": [
+    7.008,
+    20.455,
+    8.45
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      3,
+      2.991,
+      3.9
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      3,
+      2.991,
+      3.9
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      3,
+      0.9,
+      3.9
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      3,
+      0.9,
+      3.9
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      3,
+      2.991,
+      3.9
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      3,
+      2.991,
+      3.9
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_ext_5",
+   "rotation": {
+    "angle": 22.5,
+    "axis": "z",
+    "origin": [
+     5.513,
+     20.005,
+     8
+    ]
+   }
+  },
+  {
+   "from": [
+    1.908,
+    18.146,
+    7.55
+   ],
+   "to": [
+    4.899,
+    19.046,
+    8.45
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      6,
+      2.991,
+      6.9
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      6,
+      2.991,
+      6.9
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      6,
+      0.9,
+      6.9
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      6,
+      0.9,
+      6.9
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      6,
+      2.991,
+      6.9
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      6,
+      2.991,
+      6.9
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_ext_6",
+   "rotation": {
+    "angle": 45.0,
+    "axis": "z",
+    "origin": [
+     3.404,
+     18.596,
+     8
+    ]
+   }
+  },
+  {
+   "from": [
+    1.545,
+    14.992,
+    7.55
+   ],
+   "to": [
+    2.445,
+    17.983,
+    8.45
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      9,
+      0.9,
+      11.991
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      9,
+      0.9,
+      11.991
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      9,
+      0.9,
+      11.991
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      9,
+      0.9,
+      11.991
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      9,
+      0.9,
+      9.9
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      9,
+      0.9,
+      9.9
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_ext_7",
+   "rotation": {
+    "angle": -22.5,
+    "axis": "z",
+    "origin": [
+     1.995,
+     16.487,
+     8
+    ]
+   }
+  },
+  {
+   "from": [
+    1.05,
+    12.505,
+    7.55
+   ],
+   "to": [
+    1.95,
+    15.495,
+    8.45
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      0.9,
+      2.99
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      0.9,
+      2.99
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      0.9,
+      2.99
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      0.9,
+      2.99
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      0.9,
+      0.9
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      0.9,
+      0.9
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_ext_8"
+  },
+  {
+   "from": [
+    0.9,
+    13.4,
+    7.4
+   ],
+   "to": [
+    2.1,
+    14.6,
+    8.6
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#gem_teal"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#gem_teal"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#gem_teal"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#gem_teal"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#gem_teal"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#gem_teal"
+    }
+   },
+   "name": "anneau_ext_gemme_8",
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    1.545,
+    10.017,
+    7.55
+   ],
+   "to": [
+    2.445,
+    13.008,
+    8.45
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      3,
+      0.9,
+      5.991
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      3,
+      0.9,
+      5.991
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      3,
+      0.9,
+      5.991
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      3,
+      0.9,
+      5.991
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      3,
+      0.9,
+      3.9
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      3,
+      0.9,
+      3.9
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_ext_9",
+   "rotation": {
+    "angle": 22.5,
+    "axis": "z",
+    "origin": [
+     1.995,
+     11.513,
+     8
+    ]
+   }
+  },
+  {
+   "from": [
+    2.954,
+    7.908,
+    7.55
+   ],
+   "to": [
+    3.854,
+    10.899,
+    8.45
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      6,
+      0.9,
+      8.991
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      6,
+      0.9,
+      8.991
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      6,
+      0.9,
+      8.991
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      6,
+      0.9,
+      8.991
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      6,
+      0.9,
+      6.9
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      6,
+      0.9,
+      6.9
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_ext_10",
+   "rotation": {
+    "angle": 45.0,
+    "axis": "z",
+    "origin": [
+     3.404,
+     9.404,
+     8
+    ]
+   }
+  },
+  {
+   "from": [
+    4.017,
+    7.545,
+    7.55
+   ],
+   "to": [
+    7.008,
+    8.445,
+    8.45
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      9,
+      2.991,
+      9.9
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      9,
+      2.991,
+      9.9
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      9,
+      0.9,
+      9.9
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      9,
+      0.9,
+      9.9
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      9,
+      2.991,
+      9.9
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      9,
+      2.991,
+      9.9
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_ext_11",
+   "rotation": {
+    "angle": -22.5,
+    "axis": "z",
+    "origin": [
+     5.513,
+     7.995,
+     8
+    ]
+   }
+  },
+  {
+   "from": [
+    6.505,
+    7.05,
+    7.55
+   ],
+   "to": [
+    9.495,
+    7.95,
+    8.45
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      2.99,
+      0.9
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      2.99,
+      0.9
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      0.9,
+      0.9
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      0.9,
+      0.9
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      2.99,
+      0.9
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      2.99,
+      0.9
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_ext_12"
+  },
+  {
+   "from": [
+    7.4,
+    6.9,
+    7.4
+   ],
+   "to": [
+    8.6,
+    8.1,
+    8.6
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#gem_teal"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#gem_teal"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#gem_teal"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#gem_teal"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#gem_teal"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      1.2,
+      1.2
+     ],
+     "texture": "#gem_teal"
+    }
+   },
+   "name": "anneau_ext_gemme_12",
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    8.992,
+    7.545,
+    7.55
+   ],
+   "to": [
+    11.983,
+    8.445,
+    8.45
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      3,
+      2.991,
+      3.9
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      3,
+      2.991,
+      3.9
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      3,
+      0.9,
+      3.9
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      3,
+      0.9,
+      3.9
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      3,
+      2.991,
+      3.9
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      3,
+      2.991,
+      3.9
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_ext_13",
+   "rotation": {
+    "angle": 22.5,
+    "axis": "z",
+    "origin": [
+     10.487,
+     7.995,
+     8
+    ]
+   }
+  },
+  {
+   "from": [
+    11.101,
+    8.954,
+    7.55
+   ],
+   "to": [
+    14.092,
+    9.854,
+    8.45
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      6,
+      2.991,
+      6.9
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      6,
+      2.991,
+      6.9
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      6,
+      0.9,
+      6.9
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      6,
+      0.9,
+      6.9
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      6,
+      2.991,
+      6.9
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      6,
+      2.991,
+      6.9
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_ext_14",
+   "rotation": {
+    "angle": 45.0,
+    "axis": "z",
+    "origin": [
+     12.596,
+     9.404,
+     8
+    ]
+   }
+  },
+  {
+   "from": [
+    13.555,
+    10.017,
+    7.55
+   ],
+   "to": [
+    14.455,
+    13.008,
+    8.45
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      9,
+      0.9,
+      11.991
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      9,
+      0.9,
+      11.991
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      9,
+      0.9,
+      11.991
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      9,
+      0.9,
+      11.991
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      9,
+      0.9,
+      9.9
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      9,
+      0.9,
+      9.9
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_ext_15",
+   "rotation": {
+    "angle": -22.5,
+    "axis": "z",
+    "origin": [
+     14.005,
+     11.513,
+     8
+    ]
+   }
+  },
+  {
+   "from": [
+    7.625,
+    18.625,
+    6.837
+   ],
+   "to": [
+    8.375,
+    19.375,
+    9.163
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      0.75,
+      0.75
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      0.75,
+      0.75
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      2.326,
+      0.75
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      2.326,
+      0.75
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      0.75,
+      2.326
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      0.75,
+      2.326
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_int_0"
+  },
+  {
+   "from": [
+    7.475,
+    18.475,
+    7.475
+   ],
+   "to": [
+    8.525,
+    19.525,
+    8.525
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      1.05,
+      1.05
+     ],
+     "texture": "#gem_violet"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      1.05,
+      1.05
+     ],
+     "texture": "#gem_violet"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      1.05,
+      1.05
+     ],
+     "texture": "#gem_violet"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      1.05,
+      1.05
+     ],
+     "texture": "#gem_violet"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      1.05,
+      1.05
+     ],
+     "texture": "#gem_violet"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      1.05,
+      1.05
+     ],
+     "texture": "#gem_violet"
+    }
+   },
+   "name": "anneau_int_gemme_0",
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    7.625,
+    18.244,
+    8.75
+   ],
+   "to": [
+    8.375,
+    18.994,
+    11.077
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      3,
+      0.75,
+      3.75
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      3,
+      0.75,
+      3.75
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      3,
+      2.327,
+      3.75
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      3,
+      2.327,
+      3.75
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      3,
+      0.75,
+      5.327
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      3,
+      0.75,
+      5.327
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_int_1",
+   "rotation": {
+    "angle": 22.5,
+    "axis": "x",
+    "origin": [
+     8,
+     18.619,
+     9.913
+    ]
+   }
+  },
+  {
+   "from": [
+    7.625,
+    17.161,
+    10.372
+   ],
+   "to": [
+    8.375,
+    17.911,
+    12.699
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      6,
+      0.75,
+      6.75
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      6,
+      0.75,
+      6.75
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      6,
+      2.327,
+      6.75
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      6,
+      2.327,
+      6.75
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      6,
+      0.75,
+      8.327
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      6,
+      0.75,
+      8.327
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_int_2",
+   "rotation": {
+    "angle": 45.0,
+    "axis": "x",
+    "origin": [
+     8,
+     17.536,
+     11.536
+    ]
+   }
+  },
+  {
+   "from": [
+    7.625,
+    14.75,
+    12.244
+   ],
+   "to": [
+    8.375,
+    17.077,
+    12.994
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      9,
+      0.75,
+      11.327
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      9,
+      0.75,
+      11.327
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      9,
+      0.75,
+      11.327
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      9,
+      0.75,
+      11.327
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      9,
+      0.75,
+      9.75
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      9,
+      0.75,
+      9.75
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_int_3",
+   "rotation": {
+    "angle": -22.5,
+    "axis": "x",
+    "origin": [
+     8,
+     15.913,
+     12.619
+    ]
+   }
+  },
+  {
+   "from": [
+    7.625,
+    12.837,
+    12.625
+   ],
+   "to": [
+    8.375,
+    15.163,
+    13.375
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      0.75,
+      2.326
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      0.75,
+      2.326
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      0.75,
+      2.326
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      0.75,
+      2.326
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      0.75,
+      0.75
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      0.75,
+      0.75
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_int_4"
+  },
+  {
+   "from": [
+    7.475,
+    13.475,
+    12.475
+   ],
+   "to": [
+    8.525,
+    14.525,
+    13.525
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      1.05,
+      1.05
+     ],
+     "texture": "#gem_violet"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      1.05,
+      1.05
+     ],
+     "texture": "#gem_violet"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      1.05,
+      1.05
+     ],
+     "texture": "#gem_violet"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      1.05,
+      1.05
+     ],
+     "texture": "#gem_violet"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      1.05,
+      1.05
+     ],
+     "texture": "#gem_violet"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      1.05,
+      1.05
+     ],
+     "texture": "#gem_violet"
+    }
+   },
+   "name": "anneau_int_gemme_4",
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    7.625,
+    10.923,
+    12.244
+   ],
+   "to": [
+    8.375,
+    13.25,
+    12.994
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      3,
+      0.75,
+      5.327
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      3,
+      0.75,
+      5.327
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      3,
+      0.75,
+      5.327
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      3,
+      0.75,
+      5.327
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      3,
+      0.75,
+      3.75
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      3,
+      0.75,
+      3.75
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_int_5",
+   "rotation": {
+    "angle": 22.5,
+    "axis": "x",
+    "origin": [
+     8,
+     12.087,
+     12.619
+    ]
+   }
+  },
+  {
+   "from": [
+    7.625,
+    9.301,
+    11.161
+   ],
+   "to": [
+    8.375,
+    11.628,
+    11.911
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      6,
+      0.75,
+      8.327
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      6,
+      0.75,
+      8.327
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      6,
+      0.75,
+      8.327
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      6,
+      0.75,
+      8.327
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      6,
+      0.75,
+      6.75
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      6,
+      0.75,
+      6.75
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_int_6",
+   "rotation": {
+    "angle": 45.0,
+    "axis": "x",
+    "origin": [
+     8,
+     10.464,
+     11.536
+    ]
+   }
+  },
+  {
+   "from": [
+    7.625,
+    9.006,
+    8.75
+   ],
+   "to": [
+    8.375,
+    9.756,
+    11.077
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      9,
+      0.75,
+      9.75
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      9,
+      0.75,
+      9.75
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      9,
+      2.327,
+      9.75
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      9,
+      2.327,
+      9.75
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      9,
+      0.75,
+      11.327
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      9,
+      0.75,
+      11.327
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_int_7",
+   "rotation": {
+    "angle": -22.5,
+    "axis": "x",
+    "origin": [
+     8,
+     9.381,
+     9.913
+    ]
+   }
+  },
+  {
+   "from": [
+    7.625,
+    8.625,
+    6.837
+   ],
+   "to": [
+    8.375,
+    9.375,
+    9.163
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      0.75,
+      0.75
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      0.75,
+      0.75
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      2.326,
+      0.75
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      2.326,
+      0.75
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      0.75,
+      2.326
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      0.75,
+      2.326
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_int_8"
+  },
+  {
+   "from": [
+    7.475,
+    8.475,
+    7.475
+   ],
+   "to": [
+    8.525,
+    9.525,
+    8.525
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      1.05,
+      1.05
+     ],
+     "texture": "#gem_violet"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      1.05,
+      1.05
+     ],
+     "texture": "#gem_violet"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      1.05,
+      1.05
+     ],
+     "texture": "#gem_violet"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      1.05,
+      1.05
+     ],
+     "texture": "#gem_violet"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      1.05,
+      1.05
+     ],
+     "texture": "#gem_violet"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      1.05,
+      1.05
+     ],
+     "texture": "#gem_violet"
+    }
+   },
+   "name": "anneau_int_gemme_8",
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    7.625,
+    9.006,
+    4.923
+   ],
+   "to": [
+    8.375,
+    9.756,
+    7.25
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      3,
+      0.75,
+      3.75
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      3,
+      0.75,
+      3.75
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      3,
+      2.327,
+      3.75
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      3,
+      2.327,
+      3.75
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      3,
+      0.75,
+      5.327
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      3,
+      0.75,
+      5.327
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_int_9",
+   "rotation": {
+    "angle": 22.5,
+    "axis": "x",
+    "origin": [
+     8,
+     9.381,
+     6.087
+    ]
+   }
+  },
+  {
+   "from": [
+    7.625,
+    10.089,
+    3.301
+   ],
+   "to": [
+    8.375,
+    10.839,
+    5.628
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      6,
+      0.75,
+      6.75
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      6,
+      0.75,
+      6.75
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      6,
+      2.327,
+      6.75
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      6,
+      2.327,
+      6.75
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      6,
+      0.75,
+      8.327
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      6,
+      0.75,
+      8.327
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_int_10",
+   "rotation": {
+    "angle": 45.0,
+    "axis": "x",
+    "origin": [
+     8,
+     10.464,
+     4.464
+    ]
+   }
+  },
+  {
+   "from": [
+    7.625,
+    10.923,
+    3.006
+   ],
+   "to": [
+    8.375,
+    13.25,
+    3.756
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      9,
+      0.75,
+      11.327
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      9,
+      0.75,
+      11.327
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      9,
+      0.75,
+      11.327
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      9,
+      0.75,
+      11.327
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      9,
+      0.75,
+      9.75
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      9,
+      0.75,
+      9.75
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_int_11",
+   "rotation": {
+    "angle": -22.5,
+    "axis": "x",
+    "origin": [
+     8,
+     12.087,
+     3.381
+    ]
+   }
+  },
+  {
+   "from": [
+    7.625,
+    12.837,
+    2.625
+   ],
+   "to": [
+    8.375,
+    15.163,
+    3.375
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      0.75,
+      2.326
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      0.75,
+      2.326
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      0.75,
+      2.326
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      0.75,
+      2.326
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      0.75,
+      0.75
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      0.75,
+      0.75
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_int_12"
+  },
+  {
+   "from": [
+    7.475,
+    13.475,
+    2.475
+   ],
+   "to": [
+    8.525,
+    14.525,
+    3.525
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      1.05,
+      1.05
+     ],
+     "texture": "#gem_violet"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      1.05,
+      1.05
+     ],
+     "texture": "#gem_violet"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      1.05,
+      1.05
+     ],
+     "texture": "#gem_violet"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      1.05,
+      1.05
+     ],
+     "texture": "#gem_violet"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      1.05,
+      1.05
+     ],
+     "texture": "#gem_violet"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      1.05,
+      1.05
+     ],
+     "texture": "#gem_violet"
+    }
+   },
+   "name": "anneau_int_gemme_12",
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    7.625,
+    14.75,
+    3.006
+   ],
+   "to": [
+    8.375,
+    17.077,
+    3.756
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      3,
+      0.75,
+      5.327
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      3,
+      0.75,
+      5.327
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      3,
+      0.75,
+      5.327
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      3,
+      0.75,
+      5.327
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      3,
+      0.75,
+      3.75
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      3,
+      0.75,
+      3.75
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_int_13",
+   "rotation": {
+    "angle": 22.5,
+    "axis": "x",
+    "origin": [
+     8,
+     15.913,
+     3.381
+    ]
+   }
+  },
+  {
+   "from": [
+    7.625,
+    16.372,
+    4.089
+   ],
+   "to": [
+    8.375,
+    18.699,
+    4.839
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      6,
+      0.75,
+      8.327
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      6,
+      0.75,
+      8.327
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      6,
+      0.75,
+      8.327
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      6,
+      0.75,
+      8.327
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      6,
+      0.75,
+      6.75
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      6,
+      0.75,
+      6.75
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_int_14",
+   "rotation": {
+    "angle": 45.0,
+    "axis": "x",
+    "origin": [
+     8,
+     17.536,
+     4.464
+    ]
+   }
+  },
+  {
+   "from": [
+    7.625,
+    18.244,
+    4.923
+   ],
+   "to": [
+    8.375,
+    18.994,
+    7.25
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      9,
+      0.75,
+      9.75
+     ],
+     "texture": "#ring"
+    },
+    "south": {
+     "uv": [
+      0,
+      9,
+      0.75,
+      9.75
+     ],
+     "texture": "#ring"
+    },
+    "east": {
+     "uv": [
+      0,
+      9,
+      2.327,
+      9.75
+     ],
+     "texture": "#ring"
+    },
+    "west": {
+     "uv": [
+      0,
+      9,
+      2.327,
+      9.75
+     ],
+     "texture": "#ring"
+    },
+    "up": {
+     "uv": [
+      0,
+      9,
+      0.75,
+      11.327
+     ],
+     "texture": "#ring"
+    },
+    "down": {
+     "uv": [
+      0,
+      9,
+      0.75,
+      11.327
+     ],
+     "texture": "#ring"
+    }
+   },
+   "name": "anneau_int_15",
+   "rotation": {
+    "angle": -22.5,
+    "axis": "x",
+    "origin": [
+     8,
+     18.619,
+     6.087
+    ]
+   }
+  }
+ ],
+ "display": {
+  "gui": {
+   "rotation": [
+    30,
+    225,
+    0
+   ],
+   "translation": [
+    0,
+    -1.5,
+    0
+   ],
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ]
+  },
+  "ground": {
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "translation": [
+    0,
+    2,
+    0
+   ],
+   "scale": [
+    0.25,
+    0.25,
+    0.25
+   ]
+  },
+  "fixed": {
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "translation": [
+    0,
+    -1,
+    0
+   ],
+   "scale": [
+    0.45,
+    0.45,
+    0.45
+   ]
+  },
+  "thirdperson_righthand": {
+   "rotation": [
+    75,
+    45,
+    0
+   ],
+   "translation": [
+    0,
+    2.5,
+    0
+   ],
+   "scale": [
+    0.3,
+    0.3,
+    0.3
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    0,
+    45,
+    0
+   ],
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    0.32,
+    0.32,
+    0.32
+   ]
+  },
+  "firstperson_lefthand": {
+   "rotation": [
+    0,
+    225,
+    0
+   ],
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    0.32,
+    0.32,
+    0.32
+   ]
+  }
+ }
+}

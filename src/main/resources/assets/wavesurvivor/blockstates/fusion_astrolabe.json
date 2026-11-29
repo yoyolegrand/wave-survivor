@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "active=false": {
+   "model": "wavesurvivor:block/fusion_astrolabe"
+  },
+  "active=true": {
+   "model": "wavesurvivor:block/fusion_astrolabe_active"
+  }
+ }
+}

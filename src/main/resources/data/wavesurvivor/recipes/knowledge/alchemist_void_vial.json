@@ -1,0 +1,24 @@
+{
+  "type": "wavesurvivor:knowledge",
+  "category": "misc",
+  "banner": "alchemist",
+  "level": 5,
+  "ingredients": [
+    {
+      "item": "minecraft:glass_bottle"
+    },
+    {
+      "item": "wavesurvivor:taint_shard"
+    },
+    {
+      "item": "minecraft:glowstone_dust"
+    },
+    {
+      "item": "minecraft:glowstone_dust"
+    }
+  ],
+  "result": {
+    "item": "wavesurvivor:fiole_neant",
+    "count": 1
+  }
+}

@@ -20,6 +20,21 @@ public class AlchemyFlaskItem extends SplashPotionItem {
         super(props);
     }
 
+    /** Nom de base « Fiole d'alchimiste » (pas la clé de potion vanilla « …effect.empty » quand la fiole n'a pas de données). */
+    @Override
+    public String getDescriptionId(ItemStack stack) { return getDescriptionId(); }
+
+    /**
+     * Filet de sécurité : fiole sans données (venue d'une source qui ne connaît que l'identifiant) → dès qu'elle est dans un
+     * inventaire, elle devient une vraie fiole au hasard (gel, feu, soin, tempête, bastion) avec son nom, sa couleur et son effet.
+     */
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, net.minecraft.world.entity.Entity holder, int slot, boolean selected) {
+        if (level.isClientSide || (stack.hasTag() && !stack.getTag().getString(KingdomAlchemy.FLASK_TAG).isEmpty())) return;
+        ItemStack f = KingdomAlchemy.conquestFlask(level.random.nextInt(KingdomAlchemy.FLASKS.length));
+        stack.setTag(f.getTag() == null ? null : f.getTag().copy());
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> tip, TooltipFlag flag) {
         if (!stack.hasTag()) return;

@@ -29,6 +29,10 @@ public enum AltarParticles {
     LUEUR("lueur", "Lueur", Items.GLOW_INK_SAC),
     FEUX("feux", "Feux d'artifice", Items.FIREWORK_ROCKET),
     POUSSIERE("poussiere", "Poussière teintée", Items.REDSTONE),
+    // 2.2 — Monolithe runique : particules teintées générées côté client (orbite), voir client/MonolithFx
+    GLYPHES("glyphes", "altar.particles.glyphes", Items.ECHO_SHARD),
+    ORBES("orbes", "altar.particles.orbes", Items.GLOWSTONE_DUST),
+    ECLATS("eclats", "altar.particles.eclats", Items.AMETHYST_SHARD),
     AUCUNE("aucune", "Aucune", Items.BARRIER);
 
     public final String id;
@@ -44,6 +48,16 @@ public enum AltarParticles {
     public static AltarParticles byId(String id) {
         if (id != null) for (AltarParticles p : values()) if (p.id.equalsIgnoreCase(id)) return p;
         return AMES;
+    }
+
+    /** Préréglage du Monolithe runique (généré côté client) : style du sprite 0 glyphe, 1 orbe, 2 éclat ; -1 sinon. */
+    public int moteStyle() {
+        return switch (this) {
+            case GLYPHES -> 0;
+            case ORBES -> 1;
+            case ECLATS -> 2;
+            default -> -1;
+        };
     }
 
     public static boolean exists(String id) {
@@ -66,7 +80,7 @@ public enum AltarParticles {
             case LUEUR -> ParticleTypes.GLOW;
             case FEUX -> ParticleTypes.FIREWORK;
             case POUSSIERE -> dust(color);
-            case AUCUNE -> null;
+            case GLYPHES, ORBES, ECLATS, AUCUNE -> null;
         };
     }
 
@@ -82,7 +96,7 @@ public enum AltarParticles {
             case LUEUR -> ParticleTypes.GLOW;
             case FEUX -> ParticleTypes.FIREWORK;
             case POUSSIERE -> dust(color);
-            case AUCUNE -> null;
+            case GLYPHES, ORBES, ECLATS, AUCUNE -> null;
         };
     }
 
@@ -92,27 +106,30 @@ public enum AltarParticles {
                 ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f), 1.0f);
     }
 
-    /** Appelé toutes les 2 ticks par AltarTickHandler. */
+    /**
+     * Appelé toutes les 2 ticks par AltarTickHandler ({@code baseY} = pied du monolithe).
+     * Les préréglages du Monolithe runique (Glyphes, Orbes, Éclats) ne font rien ici : ils sont générés côté client.
+     */
     public void spawn(ServerLevel level, double cx, double baseY, double cz, long now, boolean bound, DyeColor color) {
         ParticleOptions ring = ring(color);
         if (ring == null) return;
 
         if (!bound) {
-            if (now % 10 == 0) level.sendParticles(ring, cx, baseY + 0.5, cz, 1, 0.3, 0.2, 0.3, 0.01);
+            if (now % 10 == 0) level.sendParticles(ring, cx, baseY + 3.2, cz, 1, 0.3, 0.2, 0.3, 0.01);
             return;
         }
 
-        // Cercle tournant de 3 particules
+        // Cercle tournant de 3 particules, autour du monolithe (au-dessus des cristaux)
         double angleOffset = (now % 60) * (Math.PI * 2 / 60);
         for (int i = 0; i < 3; i++) {
             double a = (Math.PI * 2 / 3) * i + angleOffset;
-            level.sendParticles(ring, cx + Math.cos(a) * 0.7, baseY + 0.2, cz + Math.sin(a) * 0.7,
+            level.sendParticles(ring, cx + Math.cos(a) * 0.95, baseY + 1.3, cz + Math.sin(a) * 0.95,
                     1, 0, 0, 0, 0.005);
         }
-        // Colonne montante
+        // Colonne montante, depuis le sommet
         if (now % 6 == 0) {
             ParticleOptions col = column(color);
-            if (col != null) level.sendParticles(col, cx, baseY + 0.3, cz, 1, 0.05, 0.4, 0.05, 0.02);
+            if (col != null) level.sendParticles(col, cx, baseY + 3.2, cz, 1, 0.05, 0.4, 0.05, 0.02);
         }
     }
 }

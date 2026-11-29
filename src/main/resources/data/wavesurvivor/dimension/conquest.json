@@ -1,0 +1,13 @@
+{
+  "type": "wavesurvivor:conquest",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "wavesurvivor:conquest",
+      "layers": [],
+      "lakes": false,
+      "features": false,
+      "structure_overrides": []
+    }
+  }
+}

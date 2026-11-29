@@ -95,6 +95,15 @@ public class HordeConfigMultiData {
         /** 2.0 — La Faille : cette « horde » ouvre un portail vers une dimension dédiée (nécessite le mod Pehkui). */
         public boolean isRift() { return "rift".equalsIgnoreCase(mode); }
 
+        /** 2.2 — La Conquête : cette « horde » ouvre un portail vers la dimension des forteresses (réglages : onglet Conquête, étape 6). */
+        public boolean isConquest() { return "conquest".equalsIgnoreCase(mode); }
+
+        /** Réglages de la Conquête (jamais null). */
+        public ConquestSettings conquest() { return conquest != null ? conquest : new ConquestSettings(); }
+
+        @SerializedName("conquest")
+        public ConquestSettings conquest = new ConquestSettings();
+
         /** Réglages de la Faille (jamais null). */
         public RiftSettings rift() { return rift != null ? rift : new RiftSettings(); }
 
@@ -366,6 +375,199 @@ public class HordeConfigMultiData {
         public MerchantItem(String item, int count, int price, int stock) { this.item = item; this.count = count; this.price = price; this.stock = stock; }
     }
 
+    /** 2.2 — La Conquête : vies, budget de menace, objectifs d'étage, encaissement (onglet Conquête de l'éditeur, étape 6). */
+    /**
+     * 2.2 — Passive Skill Tree pendant la Conquête ({@code conquest.passiveSkillTree}) :
+     * <ul>
+     *   <li>{@code suspendInConquest} : scelle les bonus PST dans la dimension de Conquête (désactivé par défaut) ;</li>
+     *   <li>{@code suspendedTrees} : arbres scellés (ex. « skilltree:main_tree ») ; vide = tous ;</li>
+     *   <li>{@code suspendItemBonuses} : scelle aussi les bonus d'objets à événement (les bonus d'attributs posés sur l'équipement restent) ;</li>
+     *   <li>{@code notifyPlayer} : messages à l'entrée et à la sortie.</li>
+     * </ul>
+     * Rien n'est désappris : les effets sont suspendus puis rétablis à la sortie (déconnexion, mort, crash compris).
+     */
+    public static class PstSettings {
+        @SerializedName("suspendInConquest") public boolean suspendInConquest = false;
+        @SerializedName("suspendedTrees") public java.util.List<String> suspendedTrees = new java.util.ArrayList<>(java.util.List.of("skilltree:main_tree"));
+        @SerializedName("suspendItemBonuses") public boolean suspendItemBonuses = false;
+        @SerializedName("notifyPlayer") public boolean notifyPlayer = true;
+    }
+
+    public static class ConquestSettings {
+        /** Vies en réserve par joueur (§6) et délai de réapparition (s). */
+        @SerializedName("lives") public int lives = 2;
+        @SerializedName("reviveSeconds") public int reviveSeconds = 5;
+        /** 2.2 — Musique de la Conquête ; « leader » = toute l'équipe entend celle du joueur le plus avancé, « player » = chacun la sienne. */
+        @SerializedName("musicEnabled") public boolean musicEnabled = true;
+        @SerializedName("musicMode") public String musicMode = "leader";
+        /** Budget de menace d'un étage = base × (1 + croissance)^(N - 1) × (1 + étage × hausse par étage) × multiplicateur d'équipe. */
+        @SerializedName("budgetBase") public double budgetBase = 20;
+        @SerializedName("budgetGrowth") public double budgetGrowth = 0.12;
+        @SerializedName("floorGrowth") public double floorGrowth = 0.15;
+        /** Multiplicateur d'équipe : ×1 seul, ×1,6 à deux, ×2,1 à trois, puis + 0,4 par joueur. */
+        @SerializedName("teamDuo") public double teamDuo = 1.6;
+        @SerializedName("teamTrio") public double teamTrio = 2.1;
+        @SerializedName("teamExtra") public double teamExtra = 0.4;
+        /** Monstres par étage au plus (le budget restant renforce leurs PV). */
+        @SerializedName("maxUnitsPerFloor") public int maxUnitsPerFloor = 55;
+        /** PV et dégâts des monstres : × (1 + a × (N - 1)). */
+        @SerializedName("hpPerFortress") public double hpPerFortress = 0.08;
+        @SerializedName("damagePerFortress") public double damagePerFortress = 0.05;
+        /** Élites : à partir de la forteresse X, chance (%) de base + par forteresse, plafond. */
+        @SerializedName("eliteFrom") public int eliteFrom = 3;
+        @SerializedName("eliteChance") public double eliteChance = 4;
+        @SerializedName("eliteChancePerFortress") public double eliteChancePerFortress = 1;
+        @SerializedName("eliteChanceMax") public double eliteChanceMax = 25;
+        /** Compétences tirées au hasard pour les élites (1, puis 2 dès la forteresse 8 ; la cible de « Chasse à l'élite » en a 2 de plus). */
+        /** Élites : PV et dégâts ×, nombre de compétences (puis plus à partir d'une forteresse) ; la cible de « Chasse » en a 1 de plus. */
+        @SerializedName("eliteHpMult") public double eliteHpMult = 2.5;
+        @SerializedName("eliteDamageMult") public double eliteDamageMult = 1.4;
+        @SerializedName("eliteSkillCount") public int eliteSkillCount = 1;
+        @SerializedName("eliteSkillCountLate") public int eliteSkillCountLate = 2;
+        @SerializedName("eliteSkillLateFrom") public int eliteSkillLateFrom = 8;
+        /** Gardiens du sommet : compétences de base, +1 à partir de la forteresse up1, +1 à partir de up2. */
+        @SerializedName("guardianSkillBase") public int guardianSkillBase = 2;
+        @SerializedName("guardianSkillUp1") public int guardianSkillUp1 = 4;
+        @SerializedName("guardianSkillUp2") public int guardianSkillUp2 = 10;
+        /**
+         * Seigneur de guerre : { scale, knockback, guardianSkills (nombre tiré en plus), reinforceHp, reinforceDamage,
+         * phases : [ { at (% de PV), reinforce, perPlayer, effects : [ {id, amp} ], skills : [ … ] } ] } ; absent = d'origine.
+         */
+        @SerializedName("warlord") public com.google.gson.JsonObject warlord;
+        @SerializedName("eliteSkills") public List<String> eliteSkills = new java.util.ArrayList<>(List.of("conq_charge", "conq_fracas", "conq_clignement", "conq_cri"));
+        /** Compétences du gardien promu au sommet (2, + 1 dès la forteresse 4, + 1 dès la 10) ; aussi données à un boss de horde qui n'en a aucune. */
+        /** Seigneur de guerre (forteresse Boss) : compétences toujours données, en plus de 4 compétences de gardien tirées au hasard. */
+        @SerializedName("warlordSkills") public List<String> warlordSkills = new java.util.ArrayList<>(List.of("conq_w_bannieres", "conq_w_marque", "conq_g_dernier_souffle"));
+        @SerializedName("guardianSkills") public List<String> guardianSkills = new java.util.ArrayList<>(List.of("conq_g_seisme", "conq_g_eruption",
+                "conq_g_orbes", "conq_g_puits", "conq_g_rugissement", "conq_g_charge", "conq_g_dernier_souffle"));
+        /** Poids des objectifs d'étage (§3.3). */
+        @SerializedName("weightClear") public int weightClear = 30;
+        @SerializedName("weightAltar") public int weightAltar = 15;
+        @SerializedName("weightPrisoner") public int weightPrisoner = 15;
+        @SerializedName("weightElite") public int weightElite = 15;
+        @SerializedName("weightTrap") public int weightTrap = 10;
+        @SerializedName("weightTimed") public int weightTimed = 15;
+        /** Tenir l'autel : nombre de mini-vagues et part du budget de l'étage par vague. */
+        @SerializedName("altarWaves") public int altarWaves = 3;
+        @SerializedName("altarWaveBudget") public double altarWaveBudget = 0.35;
+        /** Course contre la montre : durée = base + par salle (s). */
+        @SerializedName("timedBaseSeconds") public int timedBaseSeconds = 90;
+        @SerializedName("timedPerRoomSeconds") public int timedPerRoomSeconds = 15;
+        /** Chasse à l'élite : PV et dégâts de la cible. */
+        @SerializedName("huntHpMult") public double huntHpMult = 4;
+        @SerializedName("huntDamageMult") public double huntDamageMult = 1.5;
+        // 2.2 — Némésis : forteresse de départ, chance de naissance (%, 0 = jamais), PV / dégâts (× d'un monstre normal), PR à sa mort, valeur d'un lambeau
+        @SerializedName("nemesisFrom") public int nemesisFrom = 3;
+        @SerializedName("nemesisChance") public int nemesisChance = 25;
+        @SerializedName("nemesisHpMult") public double nemesisHpMult = 6;
+        @SerializedName("nemesisDamageMult") public double nemesisDamageMult = 1.6;
+        @SerializedName("nemesisKillPr") public int nemesisKillPr = 40;
+        @SerializedName("nemesisScrapPr") public int nemesisScrapPr = 15;
+        // 2.2 — Prisonnier libéré : poids des 4 rôles (au round suivant) et XP d'étendard de l'Instructeur
+        @SerializedName("prisonerMerchant") public int prisonerMerchant = 25;
+        @SerializedName("prisonerScout") public int prisonerScout = 25;
+        @SerializedName("prisonerInstructor") public int prisonerInstructor = 25;
+        @SerializedName("prisonerBonesetter") public int prisonerBonesetter = 25;
+        @SerializedName("prisonerInstructorXp") public int prisonerInstructorXp = 15;
+        // 2.2 — Pactes au camp : nombre de pactes proposés, PR des pactes Chair fragile (petit) et Sans répit (gros)
+        @SerializedName("pactChoices") public int pactChoices = 3;
+        @SerializedName("pactPrSmall") public int pactPrSmall = 25;
+        @SerializedName("pactPrBig") public int pactPrBig = 40;
+        // 2.2 — Colporteur des ombres (recoin caché) : chance qu'il soit là (sinon un tonneau), objets sacrifiés pour les niveaux 2 et 3
+        @SerializedName("nookMerchantChance") public int nookMerchantChance = 70;
+        @SerializedName("nookLevel2") public int nookLevel2 = 512;
+        @SerializedName("nookLevel3") public int nookLevel3 = 1536;
+        /** Boss du sommet « promu » (si la horde n'a pas de boss) : PV × X. */
+        @SerializedName("promotedBossHpMult") public double promotedBossHpMult = 10;
+        /** Sceaux de conquête : chance (%) qu'un monstre en lâche. */
+        @SerializedName("sealChance") public int sealChance = 35;
+        /** 2.2 — Chance (%) qu'une jarre cassée lâche des Sceaux de conquête (1-2, +1 toutes les 6 forteresses). */
+        @SerializedName("jarSealChance") public int jarSealChance = 25;
+        /** Part du butin convertie en PR : encaisser (100 %) et game over (50 %). */
+        @SerializedName("payCashOut") public int payCashOut = 100;
+        @SerializedName("payGameOver") public int payGameOver = 50;
+        /** 2.2 — Part de la valeur du butin convertie en PR (1/3 : on gagnait beaucoup trop de PR). */
+        @SerializedName("lootPrRatio") public double lootPrRatio = 0.333;
+        /** 2.2 — Project MMO (s'il est installé) : prérequis de compétence ignorés pendant la Conquête, joueur par joueur. */
+        @SerializedName("pmmoIgnoreRequirements") public boolean pmmoIgnoreRequirements = true;
+        /** 2.2 — Passive Skill Tree (s'il est installé) : bonus des arbres choisis scellés pendant la Conquête (voir PstCompat). */
+        @SerializedName("passiveSkillTree") public PstSettings passiveSkillTree = new PstSettings();
+        /** 2.2 — Arènes de boss : structures (ou gabarits) posées à part et reliées par un portail (voir ConquestArenas). */
+        @SerializedName("arenas") public com.google.gson.JsonArray arenas;
+        // ─── Carte (étape 4) ───
+        /** Poids d'apparition des îles sur la carte : types de forteresses (§4) et étapes sans combat (§5 bis). */
+        @SerializedName("weightCombat") public int weightCombat = 40;
+        @SerializedName("weightSanctuary") public int weightSanctuary = 12;
+        @SerializedName("weightTreasure") public int weightTreasure = 12;
+        @SerializedName("weightMerchant") public int weightMerchant = 10;
+        @SerializedName("weightCursed") public int weightCursed = 10;
+        @SerializedName("weightCamp") public int weightCamp = 6;
+        @SerializedName("weightPact") public int weightPact = 4;
+        @SerializedName("weightEvent") public int weightEvent = 12;
+        /** Une rangée de Boss toutes les X rangées de la carte. */
+        @SerializedName("bossEvery") public int bossEvery = 5;
+        /** Vote en multijoueur : durée (s) et règle (« majority » ou « host » : le premier joueur entré décide). */
+        @SerializedName("voteSeconds") public int voteSeconds = 30;
+        @SerializedName("voteRule") public String voteRule = "majority";
+        /** Menace selon le type : Marchand (peu de monstres), Maudite (plus dure) ; PV des monstres d'une Maudite. */
+        @SerializedName("merchantThreat") public double merchantThreat = 0.4;
+        @SerializedName("cursedThreat") public double cursedThreat = 1.4;
+        @SerializedName("cursedHp") public double cursedHp = 1.25;
+        /** Boss : PV du boss d'une forteresse Boss. */
+        @SerializedName("bossFortressHp") public double bossFortressHp = 2.5;
+        /** Bonus de conquête : PR de fin en plus (Combat, Trésor, Maudite), relances (Sanctuaire), remise (Marchand, % par conquête). */
+        @SerializedName("bonusCombatPr") public double bonusCombatPr = 0.03;
+        @SerializedName("bonusTreasurePr") public double bonusTreasurePr = 0.10;
+        @SerializedName("bonusCursedPr") public double bonusCursedPr = 0.25;
+        @SerializedName("bonusSanctuaryRerolls") public int bonusSanctuaryRerolls = 1;
+        @SerializedName("bonusMerchantDiscount") public int bonusMerchantDiscount = 15;
+        @SerializedName("bonusBossLives") public int bonusBossLives = 1;
+        // ─── Étape 6 : bonus de fin, classement, étendards, événements, thèmes, butin ───
+        /** Bonus de fin en objets (payés comme le butin : 100 % en encaissant, la moitié au game over). */
+        @SerializedName("endRelicPerWarlord") public int endRelicPerWarlord = 1;
+        @SerializedName("endShardPerCursed") public int endShardPerCursed = 1;
+        @SerializedName("endKeyPerTreasure") public int endKeyPerTreasure = 1;
+        /** Taille du classement (équipes). */
+        @SerializedName("topSize") public int topSize = 10;
+        /** Expérience d'étendard : par forteresse conquise, × son numéro, Seigneur de guerre, étape sans combat. */
+        @SerializedName("xpFortress") public int xpFortress = 10;
+        @SerializedName("xpPerFortress") public int xpPerFortress = 2;
+        @SerializedName("xpWarlord") public int xpWarlord = 25;
+        @SerializedName("xpStop") public int xpStop = 5;
+        /** Relève du Croisé : vies au départ, +1 toutes les X forteresses, maximum. */
+        @SerializedName("reliefStart") public int reliefStart = 1;
+        @SerializedName("reliefEvery") public int reliefEvery = 2;
+        @SerializedName("reliefMax") public int reliefMax = 2;
+        /** Étendards : { id : { enabled, unlock, kitExtra } } (unlock : none, fortress5, fortress10, fortress15, fortress25, warlord, cursed). */
+        @SerializedName("banners") public com.google.gson.JsonObject banners;
+        /** Mage : sort de départ par école { fire : "firebolt", … }. */
+        @SerializedName("mageSpells") public com.google.gson.JsonObject mageSpells;
+        /** Événements : { id : { enabled, weight, minFortress, cost, cost2 } }. */
+        @SerializedName("events") public com.google.gson.JsonObject events;
+        /** Thèmes : { id : { enabled, weight, wall, floor, … } } (remplace conquest_themes.json pour cette horde). */
+        @SerializedName("themes") public com.google.gson.JsonObject themes;
+        /** Tables de butin propres à la horde (même format que conquest_loot.json) ; absent = le fichier. */
+        @SerializedName("loot") public com.google.gson.JsonObject loot;
+        /** Tonneaux : { tiers : [ { items : [ {item, min, max, weight} ] } ], secondChance, shardChance, writingChance, gearChance } ; absent = d'origine. */
+        @SerializedName("barrels") public com.google.gson.JsonObject barrels;
+        /** Chances des coffres par sorte (normal, bonus, secret, guardian) : { reliquary, shards, shardsMax, fragment, heart, ankh, vial } en %. */
+        @SerializedName("chestChances") public com.google.gson.JsonObject chestChances;
+        /** Boutiques : { quartermaster|armorer|mystic : { items : [ {item, count, price, minTier, maxTier} ], autoGear, gearPrice, scrolls } }. */
+        @SerializedName("shops") public com.google.gson.JsonObject shops;
+        /** Variants de salles : { type : { builtin : poids du décor généré, variants : { nom : { weight, themes, rotate } } } }. */
+        @SerializedName("rooms") public com.google.gson.JsonObject rooms;
+        /**
+         * Plan des étages : { treasureChance, secretChance, utilityChance (%), utilityCount, utility : { enchant, chapel_grace, chapel_taint,
+         * warforge } (poids), monsters : { type de salle : multiplicateur de la part de monstres } } ; absent = d'origine.
+         */
+        @SerializedName("layout") public com.google.gson.JsonObject layout;
+        /**
+         * Bénédictions en Conquête : { banned : [catégories interdites], floorBlessing, floorBonus, captiveChance, curseChance (−1 = réglage
+         * général), altarRarity, altarCurses, pactRarity, fountainRarity } ; absent = d'origine.
+         */
+        @SerializedName("blessings") public com.google.gson.JsonObject blessings;
+    }
+
     public static class RiftSettings {
         /** Multiplicateur de durée de l'animation d'ouverture (1 = 6,5 s ; 0,5 = deux fois plus rapide). */
         @SerializedName("openingSpeed") public double openingSpeed = 1.0;
@@ -405,6 +607,13 @@ public class HordeConfigMultiData {
         @SerializedName("catalystHp") public int catalystHp = 400;
         /** Forteresse : identifiant du plan (« citadelle »…) ou « random » (tirage au sort à l'ouverture de la Faille). */
         @SerializedName("fortress") public String fortress = "citadelle";
+        /**
+         * 2.2 — Thème par horde : remplacements « bloc → bloc » appliqués en posant l'île, la forteresse, le pont et les îlots (propriétés
+         * gardées quand le bloc d'arrivée les a ; clé avec état = cet état exact). Absent ou vide : la Faille de base ne change pas.
+         */
+        @SerializedName("blockSwaps") public java.util.Map<String, String> blockSwaps;
+        /** 2.2 — Plan d'île de config/wavesurvivor/rift/island_&lt;nom&gt;.json (vide = île du mod selon le rayon). */
+        @SerializedName("islandPlan") public String islandPlan = "";
         /** Catalyseurs : régénération (% des PV par seconde) si aucun joueur à moins de N blocs ; gardiens par chaîne brisée (min, max) et bonus de force par phase (%). */
         @SerializedName("catalystRegenPercent") public double catalystRegenPercent = 2.0;
         @SerializedName("catalystRegenRadius") public int catalystRegenRadius = 8;
@@ -597,6 +806,14 @@ public class HordeConfigMultiData {
         @SerializedName("titanBeamDamage") public double titanBeamDamage = 9.0;
         /** Champions invoqués : entité (entité du catalogue ou identifiant, ex. minecraft:wither_skeleton) et nombre maximal en même temps. */
         @SerializedName("titanAvatarEntity") public String titanAvatarEntity = "titan_champion";
+        /**
+         * 2.2 — Animations d'un Titan d'un autre mod : compétence (type « titan_meteors »… ou nom de compétence) → animation (« MAGIC_ATTACK »
+         * = animation LionfishAPI / Cataclysm, « state:N » = setAttackState(N)). Vide : préréglage livré pour l'entité (Ignis), sinon rien.
+         */
+        @SerializedName("titanAnimations") public java.util.Map<String, String> titanAnimations;
+        /** 2.2 — Équipement et butin du champion (s'ajoutent à ceux du catalogue ; seuls réglages pour une entité vanilla / d'un mod). */
+        @SerializedName("titanAvatarEquipment") public java.util.Map<String, com.wavesurvivor.horde.model.EquipmentEntry> titanAvatarEquipment;
+        @SerializedName("titanAvatarLoot") public java.util.List<com.wavesurvivor.horde.model.LootEntry> titanAvatarLoot;
         @SerializedName("titanAvatarMax") public int titanAvatarMax = 4;
         /** 2.0 — Ciel : lacet de la Faille dans le ciel, en degrés (0 = sud, côté du Titan ; 90 = est). */
         @SerializedName("skyRiftYaw") public double skyRiftYaw = 0.0;

@@ -51,6 +51,11 @@ minecraft {
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 repositories {
+    // Curios (Astrolabe de fusion) : Maven officiel, utilisé seulement si libs/curios-forge-5.14.1-deobf.jar est absent
+    maven {
+        url "https://maven.theillusivec4.top/"
+        content { includeGroup "top.theillusivec4.curios" }
+    }
     // Alex's Caves — CurseForge Maven
     maven {
         url "https://cursemaven.com"
@@ -60,6 +65,12 @@ repositories {
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    // 2.2 — Curios en compileOnly pour l'Astrolabe de fusion (le mod tourne sans : garde ModList.isLoaded("curios")).
+    // Jar local (build hors ligne) s'il existe, sinon l'API depuis le Maven de Curios (GitHub Actions).
+    def curiosLocal = file("libs/curios-forge-5.14.1-deobf.jar")
+    if (curiosLocal.exists()) compileOnly files(curiosLocal)
+    else compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:5.14.1+1.20.1:api")
 
     // Gson est déjà fourni par Minecraft, pas besoin de l'ajouter.
 
@@ -107,7 +118,9 @@ tasks.named('jar', Jar).configure {
                 "Implementation-Title"    : project.name,
                 "Implementation-Version"  : project.jar.archiveVersion,
                 "Implementation-Vendor"   : mod_authors,
-                "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+                "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
+                // 2.2 : mixins (lave dans les escaliers et les dalles). Pas de MixinGradle (build hors ligne) : cibles en noms SRG, sans refmap.
+                "MixinConfigs"            : "wavesurvivor.mixins.json,wavesurvivor.pst.mixins.json"
         ])
     }
     finalizedBy 'reobfJar'

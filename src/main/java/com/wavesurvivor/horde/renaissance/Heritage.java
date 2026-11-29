@@ -400,18 +400,16 @@ public class Heritage {
     @SubscribeEvent
     public void onName(PlayerEvent.NameFormat e) {
         if (e.getEntity().level().isClientSide) return;
-        int r = rank(e.getEntity());
-        String rift = RiftLegacy.titlePrefix(e.getEntity());   // 2.0 : titre de la Faille (Brise-Titan…)
-        if (r > 0 || !rift.isEmpty()) e.setDisplayname(Component.literal((r > 0 ? rankColor(r) + "[" + WSLang.t(titleKey(r)) + "] §r" : "") + rift).append(e.getDisplayname()));
+        String pre = PlayerTitles.prefix(e.getEntity());   // 2.2 : titre choisi (Renaissance, Faille, Conquête) ; automatique par défaut
+        if (!pre.isEmpty()) e.setDisplayname(Component.literal(pre).append(e.getDisplayname()));
     }
 
     /** Titre dans la liste des joueurs (Tab). */
     @SubscribeEvent
     public void onTabName(PlayerEvent.TabListNameFormat e) {
         if (e.getEntity().level().isClientSide) return;
-        int r = rank(e.getEntity());
-        String rift = RiftLegacy.titlePrefix(e.getEntity());
-        if (r > 0 || !rift.isEmpty()) e.setDisplayName(Component.literal((r > 0 ? rankColor(r) + "[" + WSLang.t(titleKey(r)) + "] §r" : "") + rift).append(e.getEntity().getName()));
+        String pre = PlayerTitles.prefix(e.getEntity());
+        if (!pre.isEmpty()) e.setDisplayName(Component.literal(pre).append(e.getEntity().getName()));
     }
 
     private static String rankColor(int r) {

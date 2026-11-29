@@ -15,6 +15,15 @@ public final class ModParticles {
 
     public static final RegistryObject<SimpleParticleType> GOLD_FLAME = PARTICLES.register("gold_flame", () -> new SimpleParticleType(false));
 
+    /** 2.2 — Particule du Monolithe runique : style (0 glyphe, 1 orbe, 2 éclat) + couleur, pleine lumière. */
+    public static final RegistryObject<ParticleType<com.wavesurvivor.altar.MonolithMoteOptions>> MONOLITH_MOTE = PARTICLES.register("monolith_mote",
+            () -> new ParticleType<com.wavesurvivor.altar.MonolithMoteOptions>(false, com.wavesurvivor.altar.MonolithMoteOptions.DESERIALIZER) {
+                @Override
+                public com.mojang.serialization.Codec<com.wavesurvivor.altar.MonolithMoteOptions> codec() {
+                    return com.wavesurvivor.altar.MonolithMoteOptions.CODEC;
+                }
+            });
+
     private ModParticles() {}
 
     public static void register(IEventBus bus) { PARTICLES.register(bus); }

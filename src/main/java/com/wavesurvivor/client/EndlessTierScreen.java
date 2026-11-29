@@ -94,7 +94,7 @@ public class EndlessTierScreen extends Screen {
 
     /** Rouvre l'écran quand une autre fenêtre (bénédiction) se ferme, tant que le choix est possible. */
     @Mod.EventBusSubscriber(modid = WaveSurvivorMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
-    public static final class Ticks {
+    public static final class EndlessTierTicks {
         @SubscribeEvent
         public static void onTick(TickEvent.ClientTickEvent e) {
             if (e.phase != TickEvent.Phase.END || pending == null) return;

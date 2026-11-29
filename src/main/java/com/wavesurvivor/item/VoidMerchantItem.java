@@ -39,9 +39,53 @@ public class VoidMerchantItem extends Item {
     private final Kind kind;
 
     public VoidMerchantItem(Kind kind) {
-        super(new Item.Properties().stacksTo(kind == Kind.RELANCE || kind == Kind.RAPPEL ? 16 : 64).rarity(kind == Kind.RELANCE ? Rarity.RARE : Rarity.UNCOMMON));
+        super(new Item.Properties().stacksTo(kind == Kind.RESISTANCE || kind == Kind.FORCE ? 1 : kind == Kind.RELANCE || kind == Kind.RAPPEL ? 16 : 64)
+                .rarity(kind == Kind.RELANCE ? Rarity.RARE : Rarity.UNCOMMON));
         this.kind = kind;
     }
+
+    // ─── 2.2 — Élixirs (résistance, force) : 3 charges, niveaux I à III (fusion de deux élixirs pleins à l'établi) ───
+
+    public static final int MAX_CHARGES = 3, MAX_LEVEL = 3;
+
+    public static boolean isElixir(ItemStack st) {
+        return st.getItem() instanceof VoidMerchantItem v && (v.kind == Kind.RESISTANCE || v.kind == Kind.FORCE);
+    }
+
+    /** Charges restantes (absent = pleines). */
+    public static int charges(ItemStack st) {
+        return st.hasTag() && st.getTag().contains("ws_charges") ? Math.max(0, Math.min(MAX_CHARGES, st.getTag().getInt("ws_charges"))) : MAX_CHARGES;
+    }
+
+    /** Niveau de l'élixir (I par défaut). */
+    public static int level(ItemStack st) {
+        return st.hasTag() && st.getTag().contains("ws_level") ? Math.max(1, Math.min(MAX_LEVEL, st.getTag().getInt("ws_level"))) : 1;
+    }
+
+    public static void setLevel(ItemStack st, int lv) {
+        if (lv <= 1) { if (st.hasTag()) st.getTag().remove("ws_level"); }
+        else st.getOrCreateTag().putInt("ws_level", Math.min(MAX_LEVEL, lv));
+    }
+
+    private boolean elixir() { return kind == Kind.RESISTANCE || kind == Kind.FORCE; }
+
+    private static String roman(int n) { return n == 3 ? "III" : n == 2 ? "II" : "I"; }
+
+    @Override
+    public Component getName(ItemStack st) {
+        Component base = super.getName(st);
+        return elixir() && level(st) > 1 ? Component.literal(base.getString() + " " + roman(level(st))) : base;
+    }
+
+    /** Barre sous l'icône (comme une durabilité) : charges restantes. */
+    @Override
+    public boolean isBarVisible(ItemStack st) { return elixir() && charges(st) < MAX_CHARGES; }
+
+    @Override
+    public int getBarWidth(ItemStack st) { return Math.round(13f * charges(st) / MAX_CHARGES); }
+
+    @Override
+    public int getBarColor(ItemStack st) { return kind == Kind.FORCE ? 0xE8503A : 0x6FA8E8; }
 
     public Kind kind() { return kind; }
 
@@ -86,20 +130,41 @@ public class VoidMerchantItem extends Item {
                     e.heal(16f);   // 8 cœurs d'un coup
                     ((ServerLevel) level).sendParticles(ParticleTypes.WITCH, e.getX(), e.getY() + 1, e.getZ(), 20, 0.4, 0.6, 0.4, 0.05);
                 }
-                case RESISTANCE -> e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 2400, 0));
-                case FORCE -> e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 2400, 0));
+                // Niveau N : effet N pendant 2 × N minutes
+                case RESISTANCE -> e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 2400 * level(st), level(st) - 1));
+                case FORCE -> e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 2400 * level(st), level(st) - 1));
                 default -> {}
             }
             level.playSound(null, e.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8f, 1.4f);
         }
-        if (!(e instanceof Player p) || !p.isCreative()) st.shrink(1);
+        if (e instanceof Player p && p.isCreative()) return st;
+        if (elixir()) {   // une charge en moins ; vide : l'élixir disparaît
+            int left = charges(st) - 1;
+            if (left <= 0) st.shrink(1);
+            else st.getOrCreateTag().putInt("ws_charges", left);
+            return st;
+        }
+        st.shrink(1);
         return st;
     }
 
     /** Pierre de rappel : téléporte à côté du Monolithe (même dimension). */
     private static boolean recall(ServerPlayer p) {
-        BlockPos m = com.wavesurvivor.altar.AltarDefense.sessionPos();
         ServerLevel l = p.serverLevel();
+        // 2.2 — Conquête : vers le Monolithe s'il est apparu, sinon l'entrée de l'étage en cours
+        if (com.wavesurvivor.horde.conquest.ConquestManager.inDim(p)) {
+            BlockPos d = com.wavesurvivor.horde.conquest.ConquestRun.recallPoint();
+            if (d == null || com.wavesurvivor.horde.conquest.ConquestManager.phase() != com.wavesurvivor.horde.conquest.ConquestManager.Phase.RUN) {
+                p.displayClientMessage(Component.literal(WSLang.t("item.pierre_rappel.fail")), true);
+                return false;
+            }
+            l.sendParticles(ParticleTypes.PORTAL, p.getX(), p.getY() + 1, p.getZ(), 40, 0.4, 0.8, 0.4, 0.5);
+            p.teleportTo(l, d.getX() + 0.5, d.getY(), d.getZ() + 0.5, p.getYRot(), p.getXRot());
+            p.fallDistance = 0;
+            l.playSound(null, d, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1f, 0.8f);
+            return true;
+        }
+        BlockPos m = com.wavesurvivor.altar.AltarDefense.sessionPos();
         if (m == null || !com.wavesurvivor.altar.AltarDefense.isActiveAt(l.dimension().location().toString(), m)) {
             p.displayClientMessage(Component.literal(WSLang.t("item.pierre_rappel.fail")), true);
             return false;
@@ -147,6 +212,14 @@ public class VoidMerchantItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack st, @Nullable Level lvl, List<Component> tip, TooltipFlag flag) {
+        if (elixir()) {
+            int lv = level(st);
+            String fx = (kind == Kind.FORCE ? MobEffects.DAMAGE_BOOST : MobEffects.DAMAGE_RESISTANCE).getDisplayName().getString();
+            tip.add(Component.literal(WSLang.t("item.elixir.tip", fx, roman(lv), 2 * lv)).withStyle(ChatFormatting.GRAY));
+            tip.add(Component.literal(WSLang.t("item.elixir.charges", charges(st), MAX_CHARGES)).withStyle(ChatFormatting.AQUA));
+            if (lv < MAX_LEVEL) tip.add(Component.literal(WSLang.t("item.elixir.combine", roman(lv + 1))).withStyle(ChatFormatting.DARK_GRAY));
+            return;
+        }
         tip.add(Component.literal(WSLang.t("item." + id() + ".tip")).withStyle(ChatFormatting.GRAY));
     }
 

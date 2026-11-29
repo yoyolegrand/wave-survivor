@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "active=false": { "model": "wavesurvivor:block/chained_islet_dais" },
+    "active=true":  { "model": "wavesurvivor:block/chained_islet_dais" }
+  }
+}

@@ -23,8 +23,7 @@ import java.util.Map;
 @OnlyIn(Dist.CLIENT)
 public final class RiftArmorClient {
 
-    private static final Map<String, HumanoidModel<LivingEntity>> MODELS = new HashMap<>(); // aplatis (Epic Fight)
-    private static final Map<String, HumanoidModel<LivingEntity>> PLAIN = new HashMap<>();  // d'origine (rendu vanilla)
+    private static final Map<String, HumanoidModel<LivingEntity>> MODELS = new HashMap<>(); // modèles doubles (voir ArmorFlattener.dual)
     private static EntityModelSet lastSet;
 
     private RiftArmorClient() {}
@@ -42,15 +41,13 @@ public final class RiftArmorClient {
         EntityModelSet set = Minecraft.getInstance().getEntityModels();
         if (set != lastSet) { // rechargement des ressources : les anciennes parties ne sont plus valables
             MODELS.clear();
-            PLAIN.clear();
             lastSet = set;
         }
         int tier = RiftArmor.tier(stack);
         RiftArmorModel.Branch b = branch(stack);
         String key = slot.name() + "/" + tier + "/" + b.name();
-        HumanoidModel<LivingEntity> m = ArmorFlattener.calledByEpicFight()
-                ? MODELS.computeIfAbsent(key, k -> ArmorFlattener.flatten(new RiftArmorModel(set.bakeLayer(RiftArmorModel.LAYER)).forStage(slot, tier, b)))
-                : PLAIN.computeIfAbsent(key, k -> new RiftArmorModel(set.bakeLayer(RiftArmorModel.LAYER)).forStage(slot, tier, b));
+        // Structure aplatie pour Epic Fight, dessin par le modèle d'origine (voir ArmorFlattener.dual)
+        HumanoidModel<LivingEntity> m = MODELS.computeIfAbsent(key, k -> ArmorFlattener.dual(() -> new RiftArmorModel(set.bakeLayer(RiftArmorModel.LAYER)).forStage(slot, tier, b)));
         ((HumanoidModel) original).copyPropertiesTo(m);
         return m;
     }

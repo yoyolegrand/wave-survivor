@@ -27,7 +27,25 @@ public final class CarnetConfig {
     public record Reward(String item, int count) {}
 
     /** Un objectif : « stat » = compteur de PlayerStats, « threshold » = progression à accomplir APRÈS la remise du carnet. */
-    public record Objective(String id, String stat, long threshold, int pr, List<Reward> items) {}
+    public record Objective(String id, String stat, long threshold, int pr, List<Reward> items, String icon) {}
+
+    /** 2.2 — Icône par défaut d'un objectif (champ « icon » absent). */
+    private static String defaultIcon(String id) {
+        return switch (id) {
+            case "link_altar" -> "minecraft:ender_eye";
+            case "waves_5" -> "minecraft:iron_sword";
+            case "blessing" -> "wavesurvivor:grace_shard";
+            case "spend_pr" -> "minecraft:experience_bottle";
+            case "relic" -> "wavesurvivor:anneau_ancrage";
+            case "win_horde" -> "minecraft:totem_of_undying";
+            case "offering" -> "wavesurvivor:votive_candle";
+            case "kingdom" -> "minecraft:golden_helmet";
+            case "conquest_fortress" -> "wavesurvivor:conquest_seal";
+            case "conquest_cashout" -> "wavesurvivor:loot_compass";
+            case "conquest_warlord" -> "minecraft:wither_skeleton_skull";
+            default -> "minecraft:paper";
+        };
+    }
 
     private static volatile JsonObject root = null;
 
@@ -80,7 +98,8 @@ public final class CarnetConfig {
                     if (!it.isEmpty()) items.add(new Reward(it, Math.max(1, HordeJson.num(ie.getAsJsonObject(), "count", 1))));
                 }
             }
-            out.add(new Objective(id, stat, Math.max(1, (long) HordeJson.num(o, "threshold", 1)), Math.max(0, HordeJson.num(o, "pr", 0)), items));
+            out.add(new Objective(id, stat, Math.max(1, (long) HordeJson.num(o, "threshold", 1)), Math.max(0, HordeJson.num(o, "pr", 0)), items,
+                    HordeJson.str(o, "icon", defaultIcon(id))));
         }
         return out;
     }

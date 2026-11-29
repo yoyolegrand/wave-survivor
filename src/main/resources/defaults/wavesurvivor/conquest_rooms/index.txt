@@ -1,0 +1,29 @@
+# 2.2 — Variants de salles livrés avec le mod (lus dans le jar ; un fichier du même nom dans config/ passe avant)
+# type/nom
+enchant/enchant
+enchant/enchant.nether
+enchant/enchant.frost
+enchant/enchant.desert
+enchant/enchant.rift
+enchant/enchant.ruins
+entrance/newdefault
+entrance/newdefault.stone
+entrance/newdefault.nether
+entrance/newdefault.frost
+entrance/newdefault.desert
+entrance/newdefault.rift
+entrance/newdefault.ruins
+stairs/newdefault
+stairs/newdefault.stone
+stairs/newdefault.nether
+stairs/newdefault.frost
+stairs/newdefault.desert
+stairs/newdefault.rift
+stairs/newdefault.ruins
+warforge/newdefault
+warforge/newdefault.stone
+warforge/newdefault.nether
+warforge/newdefault.frost
+warforge/newdefault.desert
+warforge/newdefault.rift
+warforge/newdefault.ruins

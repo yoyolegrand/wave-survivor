@@ -1,0 +1,39 @@
+{
+  "type": "wavesurvivor:knowledge",
+  "category": "misc",
+  "banner": "alchemist",
+  "level": 10,
+  "ingredients": [
+    {
+      "item": "wavesurvivor:grace_heart"
+    },
+    {
+      "item": "wavesurvivor:fiole_neant"
+    },
+    {
+      "item": "wavesurvivor:conquest_seal"
+    },
+    {
+      "item": "wavesurvivor:conquest_seal"
+    },
+    {
+      "item": "wavesurvivor:conquest_seal"
+    },
+    {
+      "item": "wavesurvivor:conquest_seal"
+    },
+    {
+      "item": "wavesurvivor:conquest_seal"
+    },
+    {
+      "item": "wavesurvivor:conquest_seal"
+    },
+    {
+      "item": "wavesurvivor:conquest_seal"
+    }
+  ],
+  "result": {
+    "item": "wavesurvivor:conquest_vial",
+    "count": 1
+  }
+}

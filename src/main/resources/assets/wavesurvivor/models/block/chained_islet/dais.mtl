@@ -1,0 +1,12 @@
+newmtl dais
+map_Kd wavesurvivor:block/chained_islet/dais
+
+newmtl daistop
+map_Kd wavesurvivor:block/chained_islet/dais_top
+
+newmtl gold
+map_Kd minecraft:block/gold_block
+
+newmtl post
+map_Kd wavesurvivor:block/chained_islet/post
+

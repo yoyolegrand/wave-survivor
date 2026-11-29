@@ -1,0 +1,21 @@
+{
+  "type": "wavesurvivor:knowledge",
+  "category": "misc",
+  "banner": "alchemist",
+  "level": 3,
+  "ingredients": [
+    {
+      "item": "minecraft:glass_bottle"
+    },
+    {
+      "item": "minecraft:spider_eye"
+    },
+    {
+      "item": "minecraft:gunpowder"
+    }
+  ],
+  "result": {
+    "item": "wavesurvivor:acid_grenade",
+    "count": 1
+  }
+}

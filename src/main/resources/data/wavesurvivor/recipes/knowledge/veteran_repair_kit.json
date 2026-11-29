@@ -1,0 +1,24 @@
+{
+  "type": "wavesurvivor:knowledge",
+  "category": "misc",
+  "banner": "veteran",
+  "level": 6,
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot"
+    },
+    {
+      "item": "minecraft:iron_ingot"
+    },
+    {
+      "item": "minecraft:leather"
+    },
+    {
+      "item": "minecraft:string"
+    }
+  ],
+  "result": {
+    "item": "wavesurvivor:repair_kit",
+    "count": 1
+  }
+}

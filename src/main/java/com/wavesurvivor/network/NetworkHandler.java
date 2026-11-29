@@ -269,6 +269,56 @@ public class NetworkHandler {
                 KingdomTutoPackets.Hud::encode, KingdomTutoPackets.Hud::decode, KingdomTutoPackets.Hud::handle);
         CHANNEL.registerMessage(id++, KingdomTutoPackets.Action.class,
                 KingdomTutoPackets.Action::encode, KingdomTutoPackets.Action::decode, KingdomTutoPackets.Action::handle);
+        // Conquête : carte en 3D, événements, vote (2.2)
+        CHANNEL.registerMessage(id++, ConquestPackets.MapOpen.class,
+                ConquestPackets.MapOpen::encode, ConquestPackets.MapOpen::decode, ConquestPackets.MapOpen::handle);
+        CHANNEL.registerMessage(id++, ConquestPackets.EventOpen.class,
+                ConquestPackets.EventOpen::encode, ConquestPackets.EventOpen::decode, ConquestPackets.EventOpen::handle);
+        CHANNEL.registerMessage(id++, ConquestPackets.Vote.class,
+                ConquestPackets.Vote::encode, ConquestPackets.Vote::decode, ConquestPackets.Vote::handle);
+        CHANNEL.registerMessage(id++, ConquestPackets.Close.class,
+                ConquestPackets.Close::encode, ConquestPackets.Close::decode, ConquestPackets.Close::handle);
+        // Conquête : étendards (2.2)
+        CHANNEL.registerMessage(id++, ConquestBannerPackets.Open.class,
+                ConquestBannerPackets.Open::encode, ConquestBannerPackets.Open::decode, ConquestBannerPackets.Open::handle);
+        CHANNEL.registerMessage(id++, ConquestBannerPackets.Choose.class,
+                ConquestBannerPackets.Choose::encode, ConquestBannerPackets.Choose::decode, ConquestBannerPackets.Choose::handle);
+        CHANNEL.registerMessage(id++, ConquestBannerPackets.Key.class,
+                ConquestBannerPackets.Key::encode, ConquestBannerPackets.Key::decode, ConquestBannerPackets.Key::handle);
+
+        // Conquête : encart permanent à gauche (2.2)
+        CHANNEL.registerMessage(id++, ConquestHudPacket.class,
+                ConquestHudPacket::encode, ConquestHudPacket::decode, ConquestHudPacket::handle);
+        CHANNEL.registerMessage(id++, ConquestMinimapPacket.class,
+                ConquestMinimapPacket::encode, ConquestMinimapPacket::decode, ConquestMinimapPacket::handle);
+        CHANNEL.registerMessage(id++, ConquestRoomsPacket.class,
+                ConquestRoomsPacket::encode, ConquestRoomsPacket::decode, ConquestRoomsPacket::handle);
+        CHANNEL.registerMessage(id++, ConquestSkyPacket.class,
+                ConquestSkyPacket::encode, ConquestSkyPacket::decode, ConquestSkyPacket::handle);
+        CHANNEL.registerMessage(id++, ConquestLoadingPacket.class,
+                ConquestLoadingPacket::encode, ConquestLoadingPacket::decode, ConquestLoadingPacket::handle);
+        CHANNEL.registerMessage(id++, ScreenFxPacket.class,
+                ScreenFxPacket::encode, ScreenFxPacket::decode, ScreenFxPacket::handle);
+        CHANNEL.registerMessage(id++, BannerXpPacket.class,
+                BannerXpPacket::encode, BannerXpPacket::decode, BannerXpPacket::handle);
+        CHANNEL.registerMessage(id++, ConquestMusicPacket.class,
+                ConquestMusicPacket::encode, ConquestMusicPacket::decode, ConquestMusicPacket::handle);
+        // 2.2 — Chronique de fin de run (S→C) et demande d'une chronique gardée (C→S)
+        CHANNEL.registerMessage(id++, ChroniclePacket.class,
+                ChroniclePacket::encode, ChroniclePacket::decode, ChroniclePacket::handle);
+        CHANNEL.registerMessage(id++, ChroniclePacket.Request.class,
+                ChroniclePacket.Request::encode, ChroniclePacket.Request::decode, ChroniclePacket.Request::handle);
+        // 2.2 — Étendard personnalisé (C→S)
+        CHANNEL.registerMessage(id++, ConquestBannerPackets.SaveDesign.class,
+                ConquestBannerPackets.SaveDesign::encode, ConquestBannerPackets.SaveDesign::decode, ConquestBannerPackets.SaveDesign::handle);
+        // 2.2 — Doctrine des étendards et titre (C→S)
+        CHANNEL.registerMessage(id++, ConquestBannerPackets.Doctrine.class,
+                ConquestBannerPackets.Doctrine::encode, ConquestBannerPackets.Doctrine::decode, ConquestBannerPackets.Doctrine::handle);
+        // 2.2 — Salle forte : crochetage (S→C) et résultat (C→S)
+        CHANNEL.registerMessage(id++, VaultPackets.Open.class, VaultPackets.Open::encode, VaultPackets.Open::decode, VaultPackets.Open::handle);
+        CHANNEL.registerMessage(id++, VaultPackets.Result.class, VaultPackets.Result::encode, VaultPackets.Result::decode, VaultPackets.Result::handle);
+        // 2.2 — Une seule barre par boss : infos de nos barres (S→C)
+        CHANNEL.registerMessage(id++, BossBarMetaPacket.class, BossBarMetaPacket::encode, BossBarMetaPacket::decode, BossBarMetaPacket::handle);
 
         WaveSurvivorMod.LOGGER.info("[Network] Channel 'main' enregistré (protocol v{}, {} packets)",
                 PROTOCOL_VERSION, id);

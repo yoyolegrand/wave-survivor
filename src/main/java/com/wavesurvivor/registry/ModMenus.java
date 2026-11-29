@@ -33,6 +33,16 @@ public class ModMenus {
     public static final RegistryObject<MenuType<com.wavesurvivor.shrine.SeraphShrineMenu>> SERAPH_SHRINE =
             MENUS.register("seraph_shrine", () -> IForgeMenuType.create(com.wavesurvivor.shrine.SeraphShrineMenu::fromNetwork));
 
+    /** 2.2 — Astrolabe de fusion. */
+    public static final RegistryObject<MenuType<com.wavesurvivor.fusion.FusionAstrolabeMenu>> FUSION_ASTROLABE =
+            MENUS.register("fusion_astrolabe", () -> IForgeMenuType.create(com.wavesurvivor.fusion.FusionAstrolabeMenu::fromNetwork));
+    /** 2.2 — Offrandes au Colporteur des ombres (Conquête). */
+    public static final RegistryObject<MenuType<com.wavesurvivor.horde.conquest.ConquestNookMenu>> CONQUEST_NOOK =
+            MENUS.register("conquest_nook", () -> IForgeMenuType.create(com.wavesurvivor.horde.conquest.ConquestNookMenu::fromNetwork));
+    /** 2.2 — Forge de guerre (Conquête). */
+    public static final RegistryObject<MenuType<com.wavesurvivor.warforge.WarForgeMenu>> WAR_FORGE =
+            MENUS.register("war_forge", () -> IForgeMenuType.create(com.wavesurvivor.warforge.WarForgeMenu::fromNetwork));
+
     public static void register(IEventBus bus) {
         MENUS.register(bus);
     }

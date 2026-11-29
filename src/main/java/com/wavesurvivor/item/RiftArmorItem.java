@@ -56,7 +56,7 @@ public class RiftArmorItem extends ArmorItem {
         // UUID d'armure vanilla de l'emplacement (repris du modificateur d'origine) : l'infobulle fusionne proprement
         UUID id = null;
         for (AttributeModifier m : base.get(Attributes.ARMOR)) id = m.getId();
-        if (id == null) return base;
+        if (id == null) id = ArmorAttributeGuard.armorId(this.type);   // 2.2 : attributs par défaut vides dans certains packs (jambières)
         int tier = RiftArmor.tier(stack), lv = RiftArmor.level(stack);
         Branch br = RiftArmor.branch(stack);
         var b = ImmutableMultimap.<Attribute, AttributeModifier>builder();

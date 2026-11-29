@@ -29,6 +29,12 @@ public class BlessingSummaryScreen extends Screen {
     private final Screen parent;
     private final List<String> totals = new ArrayList<>();
     private final List<String> list = new ArrayList<>();
+
+    /** 2.2 — Lignes du résumé (0 = bonus cumulés, 1 = bénédictions), pour l'onglet de la carte de Conquête. */
+    public static List<List<String>> lines(Map<String, Integer> owned) {
+        BlessingSummaryScreen s = new BlessingSummaryScreen(owned, null);
+        return List.of(s.totals, s.list);
+    }
     private int scroll = 0;
 
     public BlessingSummaryScreen(Map<String, Integer> owned, Screen parent) {

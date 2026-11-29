@@ -376,12 +376,13 @@ public final class VocationFx {
         offers.add(new net.minecraft.world.item.trading.MerchantOffer(new net.minecraft.world.item.ItemStack(cur, 48), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TOTEM_OF_UNDYING), 2, 0, 0f));
         offers.add(new net.minecraft.world.item.trading.MerchantOffer(new net.minecraft.world.item.ItemStack(cur, 56), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ENCHANTED_GOLDEN_APPLE), 1, 0, 0f));
         offers.add(new net.minecraft.world.item.trading.MerchantOffer(new net.minecraft.world.item.ItemStack(cur, 40), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_SCRAP, 2), 2, 0, 0f));
-        if (lvl.addFreshEntity(v)) market = v.getUUID();
+        var placed = com.wavesurvivor.horde.merchant.WsVillagers.summon(lvl, v);   // 2.2 : type « invoqué »
+        if (placed != null) market = placed.getUUID();
     }
 
     private static void despawnMarket(ServerLevel lvl) {
         if (market == null || lvl == null) { market = null; return; }
-        var m = lvl.getEntity(market);
+        var m = com.wavesurvivor.horde.merchant.WsVillagers.find(lvl, market);   // 2.2 : ou son remplaçant
         if (m != null) m.discard();
         market = null;
     }

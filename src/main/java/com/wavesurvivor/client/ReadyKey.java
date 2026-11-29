@@ -21,13 +21,13 @@ public final class ReadyKey {
     private ReadyKey() {}
 
     @Mod.EventBusSubscriber(modid = WaveSurvivorMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-    public static final class Registration {
+    public static final class ReadyKeyRegistration {
         @SubscribeEvent
         public static void onKeys(RegisterKeyMappingsEvent e) { e.register(KEY); }
     }
 
     @Mod.EventBusSubscriber(modid = WaveSurvivorMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
-    public static final class Ticks {
+    public static final class ReadyKeyTicks {
         @SubscribeEvent
         public static void onTick(TickEvent.ClientTickEvent e) {
             if (e.phase != TickEvent.Phase.END) return;

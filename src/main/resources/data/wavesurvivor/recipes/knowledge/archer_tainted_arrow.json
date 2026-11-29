@@ -1,0 +1,39 @@
+{
+  "type": "wavesurvivor:knowledge",
+  "category": "misc",
+  "banner": "archer",
+  "level": 8,
+  "ingredients": [
+    {
+      "item": "minecraft:arrow"
+    },
+    {
+      "item": "minecraft:arrow"
+    },
+    {
+      "item": "minecraft:arrow"
+    },
+    {
+      "item": "minecraft:arrow"
+    },
+    {
+      "item": "minecraft:arrow"
+    },
+    {
+      "item": "minecraft:arrow"
+    },
+    {
+      "item": "minecraft:arrow"
+    },
+    {
+      "item": "minecraft:arrow"
+    },
+    {
+      "item": "wavesurvivor:taint_shard"
+    }
+  ],
+  "result": {
+    "item": "wavesurvivor:tainted_arrow",
+    "count": 8
+  }
+}

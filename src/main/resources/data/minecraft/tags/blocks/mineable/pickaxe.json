@@ -18,6 +18,10 @@
     "wavesurvivor:holy_fountain",
     "wavesurvivor:bait_totem",
     "wavesurvivor:profane_obelisk",
-    "wavesurvivor:blood_altar"
+    "wavesurvivor:blood_altar",
+    "wavesurvivor:fusion_astrolabe",
+    "wavesurvivor:conquest_launcher",
+    "wavesurvivor:altar_runic",
+    "wavesurvivor:monolith_part"
   ]
 }

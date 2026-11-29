@@ -206,7 +206,7 @@ public class AltarDefense {
         refreshBar(s);
         if (s.hp > s.maxHp * 0.5f) s.warned50 = false;
         if (s.hp > s.maxHp * 0.25f) s.warned25 = false;
-        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, s.pos.getX() + 0.5, s.pos.getY() + 1.1, s.pos.getZ() + 0.5,
+        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, s.pos.getX() + 0.5, s.pos.getY() + 1.6, s.pos.getZ() + 0.5,
                 2, 0.35, 0.2, 0.35, 0.01);
     }
 
@@ -250,7 +250,7 @@ public class AltarDefense {
             }
             if (brainMob) mob.getBrain().eraseMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET);
             mob.getNavigation().stop();
-            mob.getLookControl().setLookAt(tx, ty + 0.5, tz);
+            mob.getLookControl().setLookAt(tx, ty + 1.5, tz);
             if (now - e.getValue() >= ATTACK_INTERVAL) {
                 e.setValue(now);
                 mob.swing(InteractionHand.MAIN_HAND);
@@ -258,7 +258,7 @@ public class AltarDefense {
                 float dmg = (atk != null ? (float) Math.max(1.0, atk.getValue()) : 2f)
                         * (float) Math.max(0, s.cfg.profanerDamageMultiplier);
                 level.playSound(null, s.pos, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.HOSTILE, 0.8f, 0.6f);
-                level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, tx, ty + 1.1, tz, 3, 0.3, 0.2, 0.3, 0.05);
+                level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, tx, ty + 1.6, tz, 3, 0.3, 0.5, 0.3, 0.05);
                 damage(level, s, dmg);
                 if (SESSION == null) return;
             }
@@ -313,7 +313,7 @@ public class AltarDefense {
         if (entry != null) {
             entry.hordeName = null;
             entry.zoneRadius = 0;
-            AltarManager.applyStyle(level, s.pos, entry, net.minecraft.world.item.DyeColor.RED, AltarParticles.AMES.id);
+            AltarManager.applyStyle(level, s.pos, entry, net.minecraft.world.item.DyeColor.PURPLE, AltarParticles.GLYPHES.id);
             AltarStore.register(entry);
         }
         WaveSurvivorMod.LOGGER.info("[AltarDefense] Monolithe détruit @ {} → horde échouée", s.pos);
@@ -424,7 +424,7 @@ public class AltarDefense {
         if (s == null || rawDamage <= 0 || !s.dim.equals(level.dimension().location().toString())) return;
         double tx = s.pos.getX() + 0.5, ty = s.pos.getY(), tz = s.pos.getZ() + 0.5;
         level.playSound(null, s.pos, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.HOSTILE, 0.8f, 0.6f);
-        level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, tx, ty + 1.1, tz, 3, 0.3, 0.2, 0.3, 0.05);
+        level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, tx, ty + 1.6, tz, 3, 0.3, 0.5, 0.3, 0.05);
         damage(level, s, rawDamage);
     }
 
@@ -474,7 +474,7 @@ public class AltarDefense {
         if (s.hp > s.maxHp * 0.5f) s.warned50 = false;
         if (s.hp > s.maxHp * 0.25f) s.warned25 = false;
         level.playSound(null, pos, SoundEvents.BONE_MEAL_USE, SoundSource.BLOCKS, 1f, 0.8f);
-        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 8, 0.4, 0.3, 0.4, 0.02);
+        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5, pos.getY() + 1.6, pos.getZ() + 0.5, 8, 0.4, 0.9, 0.4, 0.02);
         player.displayClientMessage(Component.literal("§a⛨ +" + s.cfg.repairAmount + " §7(" + Math.round(s.hp) + "/" + Math.round(s.maxHp) + ")"), true);
         return true;
     }
@@ -500,6 +500,13 @@ public class AltarDefense {
         if (com.wavesurvivor.horde.kingdom.KingdomManager.isActive()) {
             st.townTier = com.wavesurvivor.horde.kingdom.KingdomTownHall.tier();
             st.claimRadius = com.wavesurvivor.horde.kingdom.KingdomTownHall.claimRadius();
+        }
+        // 2.2 : pause « Prêt » en cours → bouton Prêt dans la boutique (le clic droit sur l'autel ouvre la boutique pendant la défense)
+        var rs = com.wavesurvivor.horde.ready.ReadyManager.status(p, p.getServer().getTickCount());
+        if (rs != null) {
+            st.readyState = rs.ready() ? 1 : 0;
+            st.readyN = rs.n();
+            st.readyTotal = rs.total();
         }
         NetworkHandler.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), st);
     }
@@ -571,7 +578,7 @@ public class AltarDefense {
 
         level.playSound(null, s.pos, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.7f, 1.3f);
         level.playSound(null, s.pos, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.8f, 1.2f);
-        level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, s.pos.getX() + 0.5, s.pos.getY() + 1.2, s.pos.getZ() + 0.5,
+        level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, s.pos.getX() + 0.5, s.pos.getY() + 3.4, s.pos.getZ() + 0.5,
                 30, 0.4, 0.6, 0.4, 0.2);
         broadcast(level.getServer(), "§a⛨ §f" + player.getGameProfile().getName() + com.wavesurvivor.i18n.WSLang.t("srv.a_ameliore_le_monolithe")
                 + com.wavesurvivor.i18n.WSLang.t(UP_NAMES[type]) + com.wavesurvivor.i18n.WSLang.t("srv.niv") + s.levels[type] + " §8(-" + cost + " " + currency.getHoverName().getString() + ")");

@@ -45,7 +45,17 @@ public final class Achievements {
             new Def("marathon", "playtime_ticks", 720000L, "minecraft:lantern", "goal"),
             new Def("invasion_1", "invasions_won", 1L, "minecraft:bell", "task"),
             new Def("invasion_10", "invasions_won", 10L, "minecraft:shield", "goal"),
-            new Def("invasion_flawless", "invasions_flawless", 1L, "minecraft:emerald", "goal"));
+            new Def("invasion_flawless", "invasions_flawless", 1L, "minecraft:emerald", "goal"),
+            // 2.2 — Conquête (ils débloquent aussi les étendards : forteresse 5 / 15, Seigneur de guerre, Maudite)
+            new Def("conquest_first", "conquest_fortresses", 1L, "minecraft:crying_obsidian", "task"),
+            new Def("conquest_5", "conquest_best_fortress", 5L, "minecraft:iron_axe", "task"),
+            new Def("conquest_10", "conquest_best_fortress", 10L, "minecraft:golden_sword", "goal"),
+            new Def("conquest_15", "conquest_best_fortress", 15L, "minecraft:iron_helmet", "goal"),
+            new Def("conquest_25", "conquest_best_fortress", 25L, "minecraft:end_crystal", "challenge"),
+            new Def("conquest_warlord", "conquest_warlords", 1L, "minecraft:golden_helmet", "goal"),
+            new Def("conquest_cursed", "conquest_cursed", 1L, "minecraft:amethyst_shard", "task"),
+            new Def("conquest_cashout", "conquest_cashouts", 1L, "minecraft:gold_ingot", "task"),
+            new Def("conquest_mastery", "conquest_mastered", 1L, "minecraft:white_banner", "challenge"));
 
     /** Succès déjà donnés pendant cette session (évite de réinterroger les advancements à chaque compteur). */
     private static final Set<String> GIVEN = ConcurrentHashMap.newKeySet();

@@ -50,6 +50,9 @@ public class StatsScreen extends Screen {
         top = (height - panelH) / 2;
         addRenderableWidget(Button.builder(Component.literal(WSLang.t("ui.fermer")), b -> onClose())
                 .bounds(left + panelW - 66, top + 5, 60, 16).build());
+        addRenderableWidget(Button.builder(Component.literal(WSLang.t("chronicle.button")), b ->   // 2.2 : chroniques de la Conquête
+                        com.wavesurvivor.network.NetworkHandler.CHANNEL.sendToServer(new com.wavesurvivor.network.ChroniclePacket.Request(0)))
+                .bounds(left + panelW - 172, top + 5, 100, 16).build());
     }
 
     private int listX() { return left + 190; }

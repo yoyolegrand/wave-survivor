@@ -156,9 +156,28 @@ public class HordeCommand {
                         .then(net.minecraft.commands.Commands.literal("scan").executes(ctx -> vestigesReport(ctx.getSource(), true))))
                 // Mode sans fin : meilleurs scores (ouvert à tous)
                 .then(Commands.literal("endless").executes(ctx -> com.wavesurvivor.horde.endless.Endless.showTop(ctx.getSource())))
+                // 2.2 — Classement de la Conquête (pour tous les joueurs)
+                .then(Commands.literal("conquesttop").executes(ctx -> com.wavesurvivor.horde.conquest.ConquestRecords.show(ctx.getSource())))
                 // Statistiques et succès du joueur (ouvert à tous)
                 .then(Commands.literal("stats").executes(ctx -> {
                     com.wavesurvivor.network.StatsPackets.openFor(ctx.getSource().getPlayerOrException());
+                    return 1;
+                }))
+                // 2.2 — Chronique de la Conquête : la dernière (ou la n-ième des 5 gardées)
+                // 2.2 — Écran des étendards de la Conquête, de n'importe où (choix pour la prochaine partie, personnalisation)
+                .then(Commands.literal("banner").executes(ctx -> {
+                    com.wavesurvivor.horde.conquest.ConquestStandards.openScreen(ctx.getSource().getPlayerOrException());
+                    return 1;
+                }))
+                .then(Commands.literal("chronicle")
+                        .executes(ctx -> chronicle(ctx.getSource().getPlayerOrException(), 1))
+                        .then(Commands.argument("n", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 5))
+                                .executes(ctx -> chronicle(ctx.getSource().getPlayerOrException(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "n")))))
+                // 2.2 — « Prêt » pendant une pause entre deux vagues (comme la touche Prêt), ouvert à tous
+                .then(Commands.literal("ready").executes(ctx -> {
+                    ServerPlayer rp = ctx.getSource().getPlayerOrException();
+                    if (!com.wavesurvivor.horde.ready.ReadyManager.toggle(rp, rp.getServer().getTickCount()))
+                        rp.displayClientMessage(com.wavesurvivor.i18n.WSLang.c("ready.none"), true);
                     return 1;
                 }))
                 // Codex : guide des mécaniques, ouvert à tous
@@ -216,6 +235,219 @@ public class HordeCommand {
                                                     com.wavesurvivor.i18n.WSLang.t(h), p.getGameProfile().getName())), true);
                                             return 1;
                                         }))))
+                // 2.2 — Conquête (étape 1) : ouvrir / fermer pour tester
+                .then(Commands.literal("conquest").requires(src -> src.hasPermission(2))
+                        .then(Commands.literal("start")
+                                .executes(ctx -> conquestStart(ctx.getSource(), java.util.List.of(ctx.getSource().getPlayerOrException())))
+                                .then(Commands.argument("players", net.minecraft.commands.arguments.EntityArgument.players())
+                                        .executes(ctx -> conquestStart(ctx.getSource(), new java.util.ArrayList<>(net.minecraft.commands.arguments.EntityArgument.getPlayers(ctx, "players"))))))
+                        .then(Commands.literal("next")
+                                .executes(ctx -> conquestNext(ctx.getSource(), null))
+                                .then(Commands.argument("theme", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                        .suggests((c, sb) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                                com.wavesurvivor.horde.conquest.gen.FortressTheme.all().stream().map(t -> t.id).distinct(), sb))
+                                        .executes(ctx -> conquestNext(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "theme")))
+                                        .then(Commands.argument("type", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                                .suggests((c, sb) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.Arrays.stream(com.wavesurvivor.horde.conquest.ConquestMap.Type.values()).filter(t -> t.fortress()).map(t -> t.key()), sb))
+                                                .executes(ctx -> conquestNextType(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "theme"),
+                                                        com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "type"))))))
+                        // 2.2 — Test des façades : génère la forteresse suivante de ce thème (Faille : style A1 / A2 imposable)
+                        // 2.2 — Test du Némésis : naissance immédiate (prochain étage « tout abattre »), ou rang imposé
+                        // 2.2 — Test du Colporteur des ombres : il apparaît dans le recoin de la forteresse en cours (mur ouvert)
+                        // 2.2 — Salle forte de la forteresse en cours (étage et porte)
+                        .then(Commands.literal("vault").executes(ctx -> {
+                            int[] r = com.wavesurvivor.horde.conquest.ConquestVault.where();
+                            if (r == null) {
+                                ctx.getSource().sendFailure(com.wavesurvivor.i18n.WSLang.c("conquest.vault.cmd_none"));
+                                return 0;
+                            }
+                            ctx.getSource().sendSuccess(() -> com.wavesurvivor.i18n.WSLang.c("conquest.vault.cmd_ok", r[0], r[1], r[2], r[3]), false);
+                            return 1;
+                        }))
+                        .then(Commands.literal("nook").executes(ctx -> {
+                            int[] r = com.wavesurvivor.horde.conquest.ConquestNook.force(ctx.getSource().getServer());
+                            if (r == null) {
+                                ctx.getSource().sendFailure(com.wavesurvivor.i18n.WSLang.c("conquest.nook.cmd_fail"));
+                                return 0;
+                            }
+                            ctx.getSource().sendSuccess(() -> com.wavesurvivor.i18n.WSLang.c("conquest.nook.cmd_ok", r[0], r[1], r[2], r[3]), false);
+                            return 1;
+                        }))
+                        .then(Commands.literal("nemesis")
+                                .executes(ctx -> {
+                                    boolean ok = com.wavesurvivor.horde.conquest.ConquestNemesis.forceHere();
+                                    ctx.getSource().sendSuccess(() -> com.wavesurvivor.i18n.WSLang.c(ok ? "conquest.nemesis.cmd_ok" : "conquest.nemesis.cmd_fail"), false);
+                                    return ok ? 1 : 0;
+                                })
+                                .then(Commands.argument("rank", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 3))
+                                        .executes(ctx -> {
+                                            boolean ok = com.wavesurvivor.horde.conquest.ConquestNemesis.forceHere();
+                                            com.wavesurvivor.horde.conquest.ConquestNemesis.forceRank(com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "rank"));
+                                            ctx.getSource().sendSuccess(() -> com.wavesurvivor.i18n.WSLang.c(ok ? "conquest.nemesis.cmd_ok" : "conquest.nemesis.cmd_fail"), false);
+                                            return ok ? 1 : 0;
+                                        })))
+                        .then(Commands.literal("fortress")
+                                .then(Commands.argument("theme", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                        .suggests((c, sb) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.List.of("stone", "nether", "frost", "desert", "rift", "ruins"), sb))
+                                        .executes(ctx -> conquestNext(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "theme")))
+                                        .then(Commands.argument("style", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                                .suggests((c, sb) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.List.of("A1", "A2"), sb))
+                                                .executes(ctx -> {
+                                                    String st = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "style").toUpperCase(java.util.Locale.ROOT);
+                                                    com.wavesurvivor.horde.conquest.gen.FortressGen.forceFacade = st.equals("A1") || st.equals("A2") ? st : null;
+                                                    int r = conquestNext(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "theme"));
+                                                    com.wavesurvivor.horde.conquest.gen.FortressGen.forceFacade = null;
+                                                    return r;
+                                                }))))
+                        // 2.2 — Variants de salles : poser, enregistrer, recharger, lister, supprimer
+                        .then(com.wavesurvivor.horde.conquest.ConquestRooms.command())
+                        // 2.2 — Arène de boss : posée à côté du joueur (dimension actuelle), nettoyée, taille et points d'apparition affichés
+                        .then(Commands.literal("arena").then(Commands.literal("test")
+                                .then(Commands.argument("id", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                        .suggests((c, sb) -> net.minecraft.commands.SharedSuggestionProvider.suggest(com.wavesurvivor.horde.conquest.ConquestArenas.ids(), sb))
+                                        .executes(ctx -> com.wavesurvivor.horde.conquest.ConquestArenas.test(ctx.getSource().getPlayerOrException(),
+                                                com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "id"))))))
+                        // 2.2 — Raccourcis de test
+                        .then(Commands.literal("floor")
+                                .then(Commands.argument("n", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 7))
+                                        .executes(ctx -> {
+                                            int n = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "n");
+                                            boolean ok = com.wavesurvivor.horde.conquest.ConquestRun.testGoto(ctx.getSource().getServer(), n - 1);
+                                            ctx.getSource().sendSuccess(() -> com.wavesurvivor.i18n.WSLang.c(ok ? "conquest.cmd.floor" : "conquest.cmd.floor_no", n), true);
+                                            return ok ? 1 : 0;
+                                        })))
+                        .then(Commands.literal("summit").executes(ctx -> {
+                            var srv = ctx.getSource().getServer();
+                            boolean ok = com.wavesurvivor.horde.conquest.ConquestRun.testGoto(srv, com.wavesurvivor.horde.conquest.ConquestRun.floorCount());
+                            ctx.getSource().sendSuccess(() -> com.wavesurvivor.i18n.WSLang.c(ok ? "conquest.cmd.summit" : "conquest.cmd.floor_no", 0), true);
+                            return ok ? 1 : 0;
+                        }))
+                        .then(Commands.literal("tp")
+                                .then(Commands.argument("room", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                        .suggests((c, sb) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.Arrays.stream(com.wavesurvivor.horde.conquest.gen.FortressGen.Kind.values()).map(k -> k.name().toLowerCase(java.util.Locale.ROOT)), sb))
+                                        .executes(ctx -> {
+                                            String r = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "room").toUpperCase(java.util.Locale.ROOT);
+                                            com.wavesurvivor.horde.conquest.gen.FortressGen.Kind kind;
+                                            try { kind = com.wavesurvivor.horde.conquest.gen.FortressGen.Kind.valueOf(r); } catch (IllegalArgumentException e) { return 0; }
+                                            boolean ok = com.wavesurvivor.horde.conquest.ConquestRun.testTp(ctx.getSource().getPlayerOrException(), kind);
+                                            if (!ok) ctx.getSource().sendFailure(com.wavesurvivor.i18n.WSLang.c("conquest.cmd.tp_no", r.toLowerCase(java.util.Locale.ROOT)));
+                                            return ok ? 1 : 0;
+                                        })))
+                        .then(Commands.literal("garden")
+                                .then(Commands.argument("event", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                        .suggests((c, sb) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.List.of("spirit", "ambush", "fountain"), sb))
+                                        .executes(ctx -> {
+                                            String ev = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "event");
+                                            boolean ok = com.wavesurvivor.horde.conquest.ConquestRun.testGarden(ctx.getSource().getServer(), ev);
+                                            ctx.getSource().sendSuccess(() -> com.wavesurvivor.i18n.WSLang.c(ok ? "conquest.cmd.garden" : "conquest.cmd.garden_no", ev), true);
+                                            return ok ? 1 : 0;
+                                        })))
+                        .then(Commands.literal("kill").executes(ctx -> {
+                            int n = com.wavesurvivor.horde.conquest.ConquestRun.testKill(ctx.getSource().getServer());
+                            ctx.getSource().sendSuccess(() -> com.wavesurvivor.i18n.WSLang.c("conquest.cmd.kill", n), true);
+                            return n;
+                        }))
+                        .then(Commands.literal("gates").executes(ctx -> {
+                            int n = com.wavesurvivor.horde.conquest.ConquestRun.testGates(ctx.getSource().getServer());
+                            ctx.getSource().sendSuccess(() -> com.wavesurvivor.i18n.WSLang.c("conquest.cmd.gates", n), true);
+                            return n;
+                        }))
+                        .then(Commands.literal("event")
+                                .then(Commands.argument("id", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                        .suggests((c, sb) -> net.minecraft.commands.SharedSuggestionProvider.suggest(com.wavesurvivor.horde.conquest.ConquestMap.eventIds(), sb))
+                                        .executes(ctx -> {
+                                            String id = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "id");
+                                            boolean ok = com.wavesurvivor.horde.conquest.ConquestMap.eventIds().contains(id)
+                                                    && com.wavesurvivor.horde.conquest.ConquestMap.testEvent(ctx.getSource().getServer(), id);
+                                            ctx.getSource().sendSuccess(() -> com.wavesurvivor.i18n.WSLang.c(ok ? "conquest.cmd.event" : "conquest.cmd.event_no", id), true);
+                                            return ok ? 1 : 0;
+                                        })))
+                        .then(Commands.literal("seals")
+                                .then(Commands.argument("n", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 6400))
+                                        .executes(ctx -> {
+                                            var p = ctx.getSource().getPlayerOrException();
+                                            int n = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "n");
+                                            for (int left = n; left > 0; left -= 64)
+                                                net.minecraftforge.items.ItemHandlerHelper.giveItemToPlayer(p, new net.minecraft.world.item.ItemStack(com.wavesurvivor.registry.ModItems.CONQUEST_SEAL.get(), Math.min(64, left)));
+                                            return n;
+                                        })))
+                        .then(Commands.literal("lives")
+                                .then(Commands.argument("n", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 99))
+                                        .executes(ctx -> {
+                                            var p = ctx.getSource().getPlayerOrException();
+                                            com.wavesurvivor.horde.conquest.ConquestLives.setLives(p.getUUID(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "n"));
+                                            return 1;
+                                        })))
+                        .then(Commands.literal("bless").executes(ctx -> {
+                            var p = ctx.getSource().getPlayerOrException();
+                            var f = com.wavesurvivor.horde.conquest.ConquestManager.current();
+                            com.wavesurvivor.horde.benediction.RogueUpgradeManager.openMenu(p, com.wavesurvivor.horde.conquest.ConquestRules.virtualWave(f != null ? f.n : 1, 0));
+                            return 1;
+                        }))
+                        .then(Commands.literal("stop").executes(ctx -> {
+                            com.wavesurvivor.horde.conquest.ConquestManager.stop(ctx.getSource().getServer());
+                            ctx.getSource().sendSuccess(() -> com.wavesurvivor.i18n.WSLang.c("conquest.cmd_stopped"), true);
+                            return 1;
+                        }))
+                        .then(Commands.literal("status").executes(ctx -> {
+                            for (Component c : com.wavesurvivor.horde.conquest.ConquestManager.status(ctx.getSource().getServer()))
+                                ctx.getSource().sendSuccess(() -> c, false);
+                            return 1;
+                        }))
+                        // Étape 3 : passer l'objectif de l'étage (ou le boss), encaisser, se donner une vie
+                        .then(Commands.literal("skip").executes(ctx -> {
+                            boolean ok = com.wavesurvivor.horde.conquest.ConquestRun.skip(ctx.getSource().getServer());
+                            ctx.getSource().sendSuccess(() -> com.wavesurvivor.i18n.WSLang.c(ok ? "conquest.cmd_skipped" : "conquest.cmd_skip_none"), true);
+                            return ok ? 1 : 0;
+                        }))
+                        .then(Commands.literal("cashout").executes(ctx -> {
+                            com.wavesurvivor.horde.conquest.ConquestManager.cashOut(ctx.getSource().getServer(), ctx.getSource().getPlayerOrException());
+                            return 1;
+                        }))
+                        .then(Commands.literal("life").executes(ctx -> {
+                            var p = ctx.getSource().getPlayerOrException();
+                            return com.wavesurvivor.horde.conquest.ConquestLives.vial(p, p) ? 1 : 0;
+                        }))
+                        // 2.2 — Doctrine (tests) : points bonus pour l'étendard choisi, défis réussis ou remis à zéro
+                        .then(Commands.literal("doctrine")
+                                .then(Commands.literal("points")
+                                        .then(Commands.argument("n", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 99)).executes(ctx -> {
+                                            var p = ctx.getSource().getPlayerOrException();
+                                            var b = com.wavesurvivor.horde.conquest.ConquestProfile.chosen(p);
+                                            int n = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "n");
+                                            com.wavesurvivor.horde.conquest.ConquestDoctrine.setBonus(p, b, n);
+                                            p.sendSystemMessage(com.wavesurvivor.i18n.WSLang.c("conquest.doctrine.cmd_points", n, com.wavesurvivor.i18n.WSLang.t("conquest.banner." + b.id)));
+                                            return 1;
+                                        })))
+                                .then(Commands.literal("challenge")
+                                        .then(Commands.argument("i", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 3))
+                                                .executes(ctx -> {
+                                                    var p = ctx.getSource().getPlayerOrException();
+                                                    com.wavesurvivor.horde.conquest.ConquestDoctrine.forceChallenge(p, com.wavesurvivor.horde.conquest.ConquestProfile.chosen(p),
+                                                            com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "i") - 1, false);
+                                                    return 1;
+                                                })
+                                                .then(Commands.literal("reset").executes(ctx -> {
+                                                    var p = ctx.getSource().getPlayerOrException();
+                                                    com.wavesurvivor.horde.conquest.ConquestDoctrine.forceChallenge(p, com.wavesurvivor.horde.conquest.ConquestProfile.chosen(p),
+                                                            com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "i") - 1, true);
+                                                    p.sendSystemMessage(com.wavesurvivor.i18n.WSLang.c("conquest.doctrine.cmd_reset"));
+                                                    return 1;
+                                                })))))
+                        // Étape 5 : expérience d'étendard et déblocages (tests)
+                        .then(Commands.literal("xp")
+                                .then(Commands.argument("amount", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 100000))
+                                        .executes(ctx -> {
+                                            var p = ctx.getSource().getPlayerOrException();
+                                            var b = com.wavesurvivor.horde.conquest.ConquestProfile.chosen(p);
+                                            com.wavesurvivor.horde.conquest.ConquestProfile.addXp(p, b, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "amount"));
+                                            return 1;
+                                        })))
+                        .then(Commands.literal("unlock").executes(ctx -> {
+                            var p = ctx.getSource().getPlayerOrException();
+                            for (String id : new String[]{"fortress5", "fortress10", "fortress15", "fortress25", "warlord", "cursed"}) com.wavesurvivor.horde.conquest.ConquestProfile.achieve(p, id);
+                            return 1;
+                        })))
                 // 2.1 — Tuto du Kingdom : effacer « déjà fait » (et les astuces vues) pour rejouer avec l'accompagnement
                 .then(Commands.literal("tuto").requires(src -> src.hasPermission(2))
                         .then(Commands.literal("reset")
@@ -272,6 +504,22 @@ public class HordeCommand {
                                 })))
                 // Faille : choix de la variante d'un engin de siège (boutons cliquables du chat)
                 // Faille : reprise ou abandon de la Faille sauvegardée (boutons du message de connexion)
+                // 2.2 — Reprise de la Conquête (boutons du message de connexion) : un joueur de la partie sauvegardée ou un opérateur
+                .then(Commands.literal("conquestresume").executes(ctx -> {
+                    var p = ctx.getSource().getPlayerOrException();
+                    var ses = com.wavesurvivor.horde.conquest.ConquestSession.get(ctx.getSource().getServer());
+                    if (!p.hasPermissions(2) && !ses.isMember(p.getUUID())) { p.sendSystemMessage(com.wavesurvivor.i18n.WSLang.c("conquest.session.not_yours")); return 0; }
+                    return com.wavesurvivor.horde.conquest.ConquestManager.resume(ctx.getSource().getServer(), p) ? 1 : 0;
+                }))
+                .then(Commands.literal("conquestabandon").executes(ctx -> {
+                    var p = ctx.getSource().getPlayerOrException();
+                    var ses = com.wavesurvivor.horde.conquest.ConquestSession.get(ctx.getSource().getServer());
+                    if (!ses.present()) { p.sendSystemMessage(com.wavesurvivor.i18n.WSLang.c("conquest.session.none")); return 0; }
+                    if (!p.hasPermissions(2) && !ses.isMember(p.getUUID())) { p.sendSystemMessage(com.wavesurvivor.i18n.WSLang.c("conquest.session.not_yours")); return 0; }
+                    com.wavesurvivor.horde.conquest.ConquestSession.abandon(ctx.getSource().getServer());
+                    ctx.getSource().sendSuccess(() -> com.wavesurvivor.i18n.WSLang.c("conquest.session.abandoned"), true);
+                    return 1;
+                }))
                 .then(Commands.literal("riftresume").executes(ctx -> {
                     ctx.getSource().getPlayerOrException();
                     return com.wavesurvivor.horde.rift.RiftManager.resumeSaved(ctx.getSource().getServer(), ctx.getSource().getPlayerOrException()) ? 1 : 0;
@@ -420,6 +668,13 @@ public class HordeCommand {
                                 .executes(HordeCommand::setSpawn)))
                 .then(Commands.literal("benediction")
                         .then(Commands.literal("menu").executes(HordeCommand::benedictionMenu))
+                        // 2.2 — rouvrir le choix fermé par Échap (lien cliquable du chat)
+                        .then(Commands.literal("reopen").executes(ctx -> {
+                            ServerPlayer rp = ctx.getSource().getPlayerOrException();
+                            if (RogueUpgradeManager.reopen(rp)) return 1;
+                            rp.displayClientMessage(com.wavesurvivor.i18n.WSLang.c("bless.reopen_none"), true);
+                            return 0;
+                        }))
                         .then(Commands.literal("liste").executes(HordeCommand::benedictionListe))
                         .then(Commands.literal("export").requires(src -> src.hasPermission(2))
                                 .then(Commands.argument("name", StringArgumentType.word()).executes(ctx -> blessingPack(ctx, (byte) 0))))
@@ -522,6 +777,27 @@ public class HordeCommand {
      * /ws info : ouvre le WaveInspectionScreen côté client.
      * Accessible à tous les joueurs (permission 0). Doit être exécutée en jeu par un joueur.
      */
+    private static int conquestNext(CommandSourceStack src, String theme) {
+        boolean ok = com.wavesurvivor.horde.conquest.ConquestManager.nextFortress(src.getServer(), theme);
+        src.sendSuccess(() -> com.wavesurvivor.i18n.WSLang.c(ok ? "conquest.cmd_next" : "conquest.cmd_next_busy"), true);
+        return ok ? 1 : 0;
+    }
+
+    private static int conquestNextType(CommandSourceStack src, String theme, String type) {
+        com.wavesurvivor.horde.conquest.ConquestMap.Type t;
+        try { t = com.wavesurvivor.horde.conquest.ConquestMap.Type.valueOf(type.toUpperCase(java.util.Locale.ROOT)); } catch (IllegalArgumentException e) { return 0; }
+        if (!t.fortress()) return 0;
+        boolean ok = com.wavesurvivor.horde.conquest.ConquestManager.nextFortress(src.getServer(), theme, t, true);
+        src.sendSuccess(() -> com.wavesurvivor.i18n.WSLang.c(ok ? "conquest.cmd_next" : "conquest.cmd_next_busy"), true);
+        return ok ? 1 : 0;
+    }
+
+    private static int conquestStart(CommandSourceStack src, java.util.List<net.minecraft.server.level.ServerPlayer> players) {
+        int n = com.wavesurvivor.horde.conquest.ConquestManager.startFor(src.getServer(), players);
+        src.sendSuccess(() -> com.wavesurvivor.i18n.WSLang.c("conquest.cmd_started", n), true);
+        return n;
+    }
+
     private static int tutoReset(CommandSourceStack src, net.minecraft.server.level.ServerPlayer p, String horde) {
         int n = com.wavesurvivor.horde.kingdom.KingdomTuto.reset(p, horde);
         src.sendSuccess(() -> Component.literal(com.wavesurvivor.i18n.WSLang.t("kingdom.tuto.reset_cmd", p.getGameProfile().getName(),
@@ -1334,7 +1610,7 @@ public class HordeCommand {
             player.sendSystemMessage(Component.literal(com.wavesurvivor.i18n.WSLang.t("srv.vise_un_autel_runique_pose_puis_relance")));
             return 0;
         }
-        var pos = bhr.getBlockPos();
+        var pos = com.wavesurvivor.altar.MonolithParts.baseOf(player.level().getBlockState(bhr.getBlockPos()), bhr.getBlockPos());
         var state = player.level().getBlockState(pos);
         if (state.getBlock() != com.wavesurvivor.registry.ModBlocks.ALTAR_RUNIC.get()) {
             player.sendSystemMessage(Component.literal(com.wavesurvivor.i18n.WSLang.t("srv.ce_block_n_est_pas_un_autel_runique")));
@@ -1386,5 +1662,12 @@ public class HordeCommand {
         if (!(src.getEntity() instanceof net.minecraft.server.level.ServerPlayer p)) return 0;
         for (String line : com.wavesurvivor.vestige.VestigeRegistry.report(p, scan)) src.sendSuccess(() -> net.minecraft.network.chat.Component.literal(line), false);
         return 1;
+    }
+
+    /** 2.2 — /ws chronicle [n] : chronique n° n (1 = la dernière). */
+    private static int chronicle(net.minecraft.server.level.ServerPlayer p, int n) {
+        if (com.wavesurvivor.horde.conquest.ConquestChronicle.open(p, n - 1)) return 1;
+        p.sendSystemMessage(com.wavesurvivor.i18n.WSLang.c("chronicle.none"));
+        return 0;
     }
 }

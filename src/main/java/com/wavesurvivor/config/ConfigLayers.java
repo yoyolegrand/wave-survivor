@@ -37,7 +37,8 @@ public final class ConfigLayers {
             "additions/sables_ardents.json",     // 1.7.0 : « Les Sables Ardents »
             "additions/invasions.json",          // 1.7.0 : invasions de village prêtes à jouer
             "additions/kingdom_sables.json",     // 1.9.0 : horde Kingdom « Les Sables » (arène L'Oasis des Pharaons)
-            "additions/rift.json"                // 2.0 : horde « La Faille » (mode Rift)
+            "additions/rift.json",               // 2.0 : horde « La Faille » (mode Rift)
+            "additions/conquest.json"            // 2.2 : horde « La Conquête » (mode Conquest)
     );
 
     private static BuiltinBuilder.Result builtin;

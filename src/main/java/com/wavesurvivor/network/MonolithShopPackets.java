@@ -33,6 +33,8 @@ public final class MonolithShopPackets {
         public final int armorPerLevel;
         /** Mode Kingdom : niveau de la Mairie (0 = pas de royaume) et rayon actuel du claim. */
         public int townTier = 0, claimRadius = 0;
+        /** 2.2 — Pause « Prêt » en cours : −1 aucune, 0 pas prêt, 1 prêt ; nombre de prêts / joueurs. */
+        public int readyState = -1, readyN, readyTotal;
 
         public State(boolean open, BlockPos pos, int hp, int maxHp, int[] levels, int[] costs, int maxLevel,
                      String currency, int hpPerLevel, double regenPerLevel, int armorPerLevel) {
@@ -54,6 +56,9 @@ public final class MonolithShopPackets {
             buf.writeVarInt(armorPerLevel);
             buf.writeVarInt(townTier);
             buf.writeVarInt(claimRadius);
+            buf.writeVarInt(readyState + 1);
+            buf.writeVarInt(readyN);
+            buf.writeVarInt(readyTotal);
         }
 
         public static State decode(FriendlyByteBuf buf) {
@@ -70,6 +75,9 @@ public final class MonolithShopPackets {
             State st = new State(open, pos, hp, maxHp, lv, co, maxLevel, cur, hpl, rpl, apl);
             st.townTier = buf.readVarInt();
             st.claimRadius = buf.readVarInt();
+            st.readyState = buf.readVarInt() - 1;
+            st.readyN = buf.readVarInt();
+            st.readyTotal = buf.readVarInt();
             return st;
         }
 

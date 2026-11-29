@@ -278,7 +278,7 @@ public final class RiftChestIslet {
             BlockPos p = e.getKey().below(off);
             if (set) {
                 if (BIG_CHEST.contains(e.getKey()) && opened) continue;
-                l.setBlock(p, e.getValue(), 2 | 16);
+                l.setBlock(p, RiftSwaps.sw(e.getValue()), 2 | 16);
             } else if (!l.getBlockState(p).isAir()) {
                 l.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
             }
@@ -312,7 +312,7 @@ public final class RiftChestIslet {
         // pont de cristal (3 blocs par tick)
         for (int k = 0; k < 3 && !BRIDGE_QUEUE.isEmpty(); k++) {
             BlockPos p = BRIDGE_QUEUE.remove(0);
-            if (l.getBlockState(p).isAir()) { l.setBlock(p, BRIDGE_ST.get(p), 3); BRIDGE_PLACED.add(p); }
+            if (l.getBlockState(p).isAir()) { l.setBlock(p, RiftSwaps.sw(BRIDGE_ST.get(p)), 3); BRIDGE_PLACED.add(p); }
             l.sendParticles(ParticleTypes.END_ROD, p.getX() + 0.5, p.getY() + 1, p.getZ() + 0.5, 1, 0.2, 0.1, 0.2, 0.01);
             if (BRIDGE_QUEUE.isEmpty()) EventFeedPacket.toAll(l.getServer(), Component.literal(WSLang.t("rift.chest.bridge")), "minecraft:purple_stained_glass", EventFeedPacket.RESOURCE, false);
         }
@@ -628,8 +628,8 @@ public final class RiftChestIslet {
     // ─── Événements : zone cliquable du coffre agrandi ───
 
     @Mod.EventBusSubscriber(modid = WaveSurvivorMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
-    public static final class Events {
-        private Events() {}
+    public static final class RiftChestIsletEvents {
+        private RiftChestIsletEvents() {}
 
         private static boolean ours(Entity e) { return e instanceof Interaction && e.getTags().contains(TAG); }
 

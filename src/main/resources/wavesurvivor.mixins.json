@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.wavesurvivor.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "StairBlockMixin",
+    "SlabBlockMixin"
+  ],
+  "client": [
+    "MinecraftGuiScaleMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

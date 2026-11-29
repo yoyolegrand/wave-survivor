@@ -147,7 +147,8 @@ public class RiftRelics {
 
     /** Boss du mod, ou Titan de la Faille. */
     public static boolean isBossOrTitan(Entity e) {
-        return e != null && (com.wavesurvivor.horde.boss.BossManager.isBoss(e.getUUID()) || e.getPersistentData().getBoolean("ws_rift_titan"));
+        return e != null && (com.wavesurvivor.horde.boss.BossManager.isBoss(e.getUUID()) || e.getPersistentData().getBoolean("ws_rift_titan")
+                || com.wavesurvivor.horde.conquest.ConquestRun.isBoss(e.getUUID()));   // gardien / Seigneur de guerre de la Conquête
     }
 
     /** Aucun recul des ondes de choc (compétences de boss et du Titan) : Ceinture de Plomb, Couronne du Titan (via immovable), ensemble Faille 3 pièces. */

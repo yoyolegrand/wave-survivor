@@ -39,3 +39,15 @@ roulette_key_gold_backup.png
 
 # Captures d ecran pour les galeries CurseForge/Modrinth (non publiees dans le depot)
 media/
+
+# Documents privés (jamais publiés) : notes de travail, fiches de design, sources d'images
+docs/REFERENCE_COMPLETE.md
+docs/PASSATION_NOUVELLE_CONVERSATION.md
+docs/GUIDE_TEXTURES*.md
+docs/TUTO_KINGDOM.md
+docs/kingdom_tuto/
+docs/armure_seraphin_dechu/
+docs/armure_faille/
+docs/conquete/
+docs/monolithe_runique/
+docs/faille/*/

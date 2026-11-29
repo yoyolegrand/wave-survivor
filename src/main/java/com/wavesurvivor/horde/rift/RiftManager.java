@@ -268,8 +268,8 @@ public final class RiftManager {
 
     /** Pose le bloc d'autel au centre de l'île : il devient le Monolithe à défendre (clic droit = boutique, réparation). */
     private static void placeMonolith(ServerLevel rd) {
-        rd.setBlock(MONOLITH, com.wavesurvivor.registry.ModBlocks.ALTAR_RUNIC.get().defaultBlockState(), 3);
-        rd.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, MONOLITH.getX() + 0.5, MONOLITH.getY() + 1.2, MONOLITH.getZ() + 0.5, 30, 0.4, 0.6, 0.4, 0.05);
+        com.wavesurvivor.altar.MonolithParts.place(rd, MONOLITH, null, 3); // 2.2 : Monolithe runique (3 blocs)
+        rd.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, MONOLITH.getX() + 0.5, MONOLITH.getY() + 1.6, MONOLITH.getZ() + 0.5, 30, 0.4, 0.6, 0.4, 0.05);
     }
 
     /** La Faille a besoin d'une défense du Monolithe : si la horde n'en a pas, on en active une par défaut (réglable ensuite dans l'éditeur d'autel). */
@@ -494,6 +494,7 @@ public final class RiftManager {
     // ─── Île ───
 
     private static void buildIsland(ServerLevel l) {
+        settings();   // 2.2 : remplacements de blocs à jour avant de poser
         clearIsland(l);
         if (RiftIsland.place(l, radius)) return;   // plan définitif de l'île ; sinon île provisoire ci-dessous
         int y = CENTER.getY();
@@ -507,7 +508,7 @@ public final class RiftManager {
                 int depth = 3 + (int) Math.round((1 - d / radius) * 6); // plus épaisse au centre : une île flottante en pointe vers le bas
                 for (int k = 0; k < depth; k++) {
                     BlockState st = k == 0 ? (d > radius - 1.5 ? edge : ((dx + dz) & 1) == 0 ? tileA : tileB) : rock;
-                    l.setBlock(m.set(CENTER.getX() + dx, y - k, CENTER.getZ() + dz), st, 2);
+                    l.setBlock(m.set(CENTER.getX() + dx, y - k, CENTER.getZ() + dz), RiftSwaps.sw(st), 2);
                 }
             }
         }
@@ -722,8 +723,10 @@ public final class RiftManager {
         if (active && p.level().dimension() == RIFT_DIM) RiftEngines.onUse(p, e);
     }
 
-    private static HordeConfigMultiData.RiftSettings settings() {
-        return horde != null && horde.configData != null ? horde.configData.rift() : new HordeConfigMultiData.RiftSettings();
+    static HordeConfigMultiData.RiftSettings settings() {
+        HordeConfigMultiData.RiftSettings s = horde != null && horde.configData != null ? horde.configData.rift() : new HordeConfigMultiData.RiftSettings();
+        RiftSwaps.load(s);   // 2.2 : remplacements de blocs de la horde active (rien si absents)
+        return s;
     }
 
     private static void tellAll(ServerLevel rd, String msg) {
@@ -1389,10 +1392,17 @@ public final class RiftManager {
     public static boolean placeChests(ServerLevel lvl) {
         if (!active || lvl == null || lvl.dimension() != RIFT_DIM) return false;
         int n = settings().riftChests;
-        if (n <= 0) return true;
+        // 2.2 : coffres choisis dans l'entrée d'autel de la horde Faille active (coffres exclus, nombre, emplacements), sinon comme avant
+        com.wavesurvivor.altar.AltarRecipes.Zone src = horde != null ? com.wavesurvivor.altar.AltarRecipes.peekZone(horde.hordeName) : null;
         com.wavesurvivor.altar.AltarRecipes.Zone z = new com.wavesurvivor.altar.AltarRecipes.Zone();
+        if (src != null) {
+            if (src.maxChests > 0) n = src.maxChests;   // 0 = nombre par défaut de la Faille (riftChests)
+            if (src.excludedChests != null) z.excludedChests = new java.util.ArrayList<>(src.excludedChests);
+            if (src.slots != null) z.slots = new java.util.ArrayList<>(src.slots);
+            z.autoLayout = src.autoLayout || src.slots == null || src.slots.isEmpty();
+        } else z.autoLayout = true;
+        if (n <= 0) return true;
         z.maxChests = n;
-        z.autoLayout = true;
         int r = phase == Phase.HORDE ? Math.max(6, radius - 3) : Math.max(8, Math.min(siegeFinal - 6, 18));
         var layout = com.wavesurvivor.altar.AltarLayout.compute(lvl, MONOLITH, r, z, java.util.List.of());
         com.wavesurvivor.horde.roulette.RouletteChestSpawner.spawnAtSpots(lvl, layout.chests());

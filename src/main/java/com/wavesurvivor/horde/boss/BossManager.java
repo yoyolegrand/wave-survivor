@@ -75,8 +75,11 @@ public class BossManager {
                 living.setCustomNameVisible(true);
             }
             if (ent instanceof Mob mob) {
-                applyEquipment(mob, boss);
+                // finalizeSpawn AVANT l'équipement (comme HordeSpawner) : sinon le monstre vanilla remet son arme d'origine
+                // (Wither Squelette : épée en pierre) par-dessus celle choisie dans l'éditeur
                 mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null, null);
+                applyEquipment(mob, boss);
+                if (mob instanceof net.minecraft.world.entity.monster.AbstractSkeleton sk) sk.reassessWeaponGoal();   // arc ou corps à corps selon l'arme posée
                 com.wavesurvivor.horde.spawn.NetherSpawnFix.apply(mob); // adulte, pas de zombification
             }
 
@@ -111,6 +114,9 @@ public class BossManager {
         BossDirector.register(spawned, boss);
         String affixes = BossDirector.affixSuffix(spawned.getUUID());
         if (!affixes.isEmpty()) bar.setName(bar.getName().copy().append(Component.literal(affixes)));
+        // 2.2 : le client masque cette barre si le boss (d'un autre mod) a déjà la sienne, et affiche nos traits dessous
+        com.wavesurvivor.network.BossBarMetaPacket.announce(server, bar.getId(), spawned, affixes,
+                com.wavesurvivor.network.BossBarMetaPacket.mode(boss.bossBar));
 
         BossMinionTracker.register(spawned.getUUID(), boss, server.getTickCount());
 
@@ -136,6 +142,7 @@ public class BossManager {
             var e = it.next();
             Entity ent = findInAllLevels(server, e.getKey());
             if (!(ent instanceof LivingEntity living) || !living.isAlive()) {
+                com.wavesurvivor.network.BossBarMetaPacket.forget(e.getValue().getId());
                 e.getValue().removeAllPlayers();
                 BossMinionTracker.unregister(e.getKey());
                 SkillManager.unregister(e.getKey());

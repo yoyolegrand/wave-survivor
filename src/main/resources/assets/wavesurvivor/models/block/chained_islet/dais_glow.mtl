@@ -1,0 +1,9 @@
+newmtl dais_g
+map_Kd wavesurvivor:block/chained_islet/dais_glow
+
+newmtl daistop_g
+map_Kd wavesurvivor:block/chained_islet/dais_top_glow
+
+newmtl post_g
+map_Kd wavesurvivor:block/chained_islet/post_glow
+

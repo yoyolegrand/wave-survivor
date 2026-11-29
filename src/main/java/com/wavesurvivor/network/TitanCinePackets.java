@@ -19,19 +19,26 @@ public final class TitanCinePackets {
         public final boolean start, skippable;
         public final int ticks;
         public final double x, y, z;
+        /** 2.2 — Teinte du brouillard (RGB) ; 0 = violet de la Faille. */
+        public final int fog;
 
         public Cine(boolean start, int ticks, double x, double y, double z, boolean skippable) {
-            this.start = start; this.ticks = ticks; this.x = x; this.y = y; this.z = z; this.skippable = skippable;
+            this(start, ticks, x, y, z, skippable, 0);
+        }
+
+        public Cine(boolean start, int ticks, double x, double y, double z, boolean skippable, int fog) {
+            this.start = start; this.ticks = ticks; this.x = x; this.y = y; this.z = z; this.skippable = skippable; this.fog = fog;
         }
 
         public void encode(FriendlyByteBuf b) {
             b.writeBoolean(start); b.writeVarInt(ticks);
             b.writeDouble(x); b.writeDouble(y); b.writeDouble(z);
             b.writeBoolean(skippable);
+            b.writeInt(fog);
         }
 
         public static Cine decode(FriendlyByteBuf b) {
-            return new Cine(b.readBoolean(), b.readVarInt(), b.readDouble(), b.readDouble(), b.readDouble(), b.readBoolean());
+            return new Cine(b.readBoolean(), b.readVarInt(), b.readDouble(), b.readDouble(), b.readDouble(), b.readBoolean(), b.readInt());
         }
 
         public static void handle(Cine pkt, Supplier<NetworkEvent.Context> ctx) {
@@ -52,7 +59,10 @@ public final class TitanCinePackets {
         public static void handle(Skip pkt, Supplier<NetworkEvent.Context> ctx) {
             ctx.get().enqueueWork(() -> {
                 ServerPlayer p = ctx.get().getSender();
-                if (p != null) com.wavesurvivor.horde.rift.RiftManager.titanCineSkip(p);
+                if (p != null) {
+                    com.wavesurvivor.horde.rift.RiftManager.titanCineSkip(p);
+                    com.wavesurvivor.horde.conquest.ConquestRun.cineSkip(p);   // 2.2 — boss de la Conquête
+                }
             });
             ctx.get().setPacketHandled(true);
         }

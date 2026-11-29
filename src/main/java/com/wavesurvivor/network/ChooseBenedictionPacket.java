@@ -48,7 +48,7 @@ public class ChooseBenedictionPacket {
                         player.getName().getString(), pkt.id);
                 return;
             }
-            if (!HordeManager.get().isRunning()) {
+            if (!RogueUpgradeManager.inRun(player)) {   // 2.2 : la Conquête compte aussi comme une partie
                 player.sendSystemMessage(Component.literal(com.wavesurvivor.i18n.WSLang.t("srv.aucune_horde_en_cours")).withStyle(ChatFormatting.RED));
                 return;
             }

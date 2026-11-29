@@ -24,6 +24,22 @@ import java.util.List;
 @OnlyIn(Dist.CLIENT)
 public class BenedictionSelectionScreen extends Screen {
 
+    /** 2.2 — Carte choisie (sinon, fermé par Échap / Fermer : lien dans le chat pour rouvrir le choix). */
+    private boolean chosen;
+
+    /** Échap ou « Fermer » (pas un changement d'écran : relance, liste de ses bénédictions). */
+    @Override
+    public void onClose() {
+        super.onClose();
+        if (chosen || EXTRA_MODE || minecraft == null || minecraft.player == null) return;
+        net.minecraft.network.chat.MutableComponent link = Component.literal(com.wavesurvivor.i18n.WSLang.t("bless.reopen_link"))
+                .withStyle(s -> s.withColor(ChatFormatting.GOLD).withUnderlined(true)
+                        .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, "/ws benediction reopen"))
+                        .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT,
+                                Component.literal(com.wavesurvivor.i18n.WSLang.t("bless.reopen_hover")))));
+        minecraft.player.displayClientMessage(Component.literal(com.wavesurvivor.i18n.WSLang.t("bless.reopen_msg") + " ").append(link), false);
+    }
+
     /** Largeur d'une carte : 170 au plus, réduite pour que 4 choix (Héritage Seigneur 3) tiennent à l'écran. */
     private int CARD_WIDTH = 170;
     private int CARD_HEIGHT = 240; // s'adapte au contenu de la carte la plus remplie (voir init)
@@ -45,6 +61,11 @@ public class BenedictionSelectionScreen extends Screen {
     /** Total actuel par stat (attribut + opération), pour l'aperçu « avant → après ». */
     private final java.util.Map<String, Double> totals = new java.util.HashMap<>();
     private static final String[] FAMILIES = {"attack", "defense", "mobility", "utility", "team", "pact", "stats"};
+    /** 2.2 — Cartes qui se retournent une à une à l'ouverture (gardées : déjà visibles), boutons de chaque carte. */
+    private final long openedAt = net.minecraft.Util.getMillis();
+    private boolean[] instant, flipSound;
+    private final List<List<Button>> cardButtons = new ArrayList<>();
+    private static final int FLIP_DELAY = 120, FLIP_STEP = 170, FLIP_MS = 420;
 
     public BenedictionSelectionScreen(List<String> ids, int currentWave, int rerolls, int bans, java.util.Map<String, Integer> owned) {
         super(Component.literal(com.wavesurvivor.i18n.WSLang.t("ui.choisissez_un_don")));
@@ -61,6 +82,9 @@ public class BenedictionSelectionScreen extends Screen {
         java.util.Set<String> present = new java.util.HashSet<>();
         for (RogueUpgrade u : choices) present.add(u.id());
         LOCKED.retainAll(present);
+        instant = new boolean[choices.size()];
+        flipSound = new boolean[choices.size()];
+        for (int i = 0; i < choices.size(); i++) instant[i] = LOCKED.contains(choices.get(i).id());
         for (java.util.Map.Entry<String, Integer> e : owned.entrySet()) {
             RogueUpgrade u = RogueUpgradeRegistry.get(e.getKey());
             if (u == null) continue;
@@ -91,9 +115,12 @@ public class BenedictionSelectionScreen extends Screen {
         int totalWidth = n * CARD_WIDTH + (n - 1) * CARD_SPACING;
         int startX = (width - totalWidth) / 2;
         int cardY = (height - CARD_HEIGHT) / 2;
+        cardButtons.clear();
 
         for (int i = 0; i < n; i++) {
             RogueUpgrade upg = choices.get(i);
+            List<Button> mine = new ArrayList<>();
+            cardButtons.add(mine);
             int x = startX + i * (CARD_WIDTH + CARD_SPACING);
             boolean extraPick = EXTRA_MODE && BenedictionClient.extra > 0 && n >= 2;
             Button b = Button.builder(
@@ -108,11 +135,13 @@ public class BenedictionSelectionScreen extends Screen {
                         }
                         NetworkHandler.CHANNEL.sendToServer(new ChooseBenedictionPacket(upg.id()));
                         LOCKED.clear();
+                        chosen = true;
                         this.onClose();
                     })
                     .bounds(x + 15, cardY + CARD_HEIGHT - 30, CARD_WIDTH - 30, 20)
                     .build();
             addRenderableWidget(b);
+            mine.add(b);
 
             // Bannir la catégorie de cette carte pour toute la partie (1.8)
             Button ban = Button.builder(
@@ -124,6 +153,7 @@ public class BenedictionSelectionScreen extends Screen {
                     .build();
             ban.active = bans > 0;
             addRenderableWidget(ban);
+            mine.add(ban);
 
             // Garder cette carte quand on relance les autres (1.8)
             boolean locked = LOCKED.contains(upg.id());
@@ -137,6 +167,7 @@ public class BenedictionSelectionScreen extends Screen {
                     .build();
             lock.active = rerolls > 0 && n > 1 && (locked || LOCKED.size() < n - 1);
             addRenderableWidget(lock);
+            mine.add(lock);
         }
 
         // 2.0 — Destin de la Faille : bouton « 2 cartes » (en haut à droite) ; les boutons Choisir deviennent « Prendre en plus »
@@ -202,12 +233,99 @@ public class BenedictionSelectionScreen extends Screen {
             for (int i = 0; i < n; i++) {
                 RogueUpgrade upg = choices.get(i);
                 int x = startX + i * (CARD_WIDTH + CARD_SPACING);
-                drawCard(graphics, upg, x, cardY);
+                drawFlipped(graphics, upg, i, x, cardY);
             }
+        }
+        // Les boutons d'une carte n'apparaissent qu'une fois la carte retournée
+        for (int i = 0; i < cardButtons.size(); i++) {
+            boolean shown = flip(i) >= 1f;
+            for (Button b : cardButtons.get(i)) b.visible = shown;
         }
 
         // Widgets (boutons) par-dessus
         super.render(graphics, mouseX, mouseY, partialTick);
+    }
+
+    /** Avancée du retournement de la carte {@code i} (0 = dos visible, 1 = retournée). */
+    private float flip(int i) {
+        if (instant == null || i >= instant.length || instant[i]) return 1f;
+        long e = net.minecraft.Util.getMillis() - openedAt - (FLIP_DELAY + (long) i * FLIP_STEP);
+        return Math.max(0f, Math.min(1f, e / (float) FLIP_MS));
+    }
+
+    /** Carte qui pivote sur son axe vertical (dos puis face), se soulève un peu pendant le geste, puis brille selon sa rareté. */
+    private void drawFlipped(GuiGraphics g, RogueUpgrade upg, int i, int x, int y) {
+        float p = flip(i);
+        if (p >= 0.5f && flipSound != null && i < flipSound.length && !flipSound[i]) {
+            flipSound[i] = true;
+            if (!instant[i]) {
+                var sm = net.minecraft.client.Minecraft.getInstance().getSoundManager();
+                sm.play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN, 1.1f + i * 0.05f, 0.9f));
+                if (upg.rarity() >= 3) sm.play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 1.4f, 0.6f));
+                else if (upg.rarity() >= 2) sm.play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, 1.2f, 1f));
+            }
+        }
+        float sx = (float) Math.abs(Math.cos(p * Math.PI));
+        float cx = x + CARD_WIDTH / 2f;
+        g.pose().pushPose();
+        g.pose().translate(cx, 0, 0);
+        g.pose().scale(Math.max(0.02f, sx), 1f, 1f);
+        g.pose().translate(-cx, 0, 0);
+        if (p < 0.5f) drawBack(g, x, y); else drawCard(g, upg, x, y);
+        g.pose().popPose();
+        if (p >= 1f) drawGlow(g, upg, i, x, y);
+    }
+
+    /** Dos de carte : fond sombre, liseré bronze, motif de points et grande étoile. */
+    private void drawBack(GuiGraphics g, int x, int y) {
+        int bronze = 0xFF8A7440;
+        g.fill(x, y, x + CARD_WIDTH, y + CARD_HEIGHT, 0xF0121220);
+        for (int yy = y + 10; yy < y + CARD_HEIGHT - 8; yy += 14)
+            for (int xx = x + 10 + ((yy - y) / 14 % 2) * 7; xx < x + CARD_WIDTH - 8; xx += 14) g.fill(xx, yy, xx + 2, yy + 2, 0x338A7440);
+        g.fill(x, y, x + CARD_WIDTH, y + 2, bronze);
+        g.fill(x, y + CARD_HEIGHT - 2, x + CARD_WIDTH, y + CARD_HEIGHT, bronze);
+        g.fill(x, y, x + 2, y + CARD_HEIGHT, bronze);
+        g.fill(x + CARD_WIDTH - 2, y, x + CARD_WIDTH, y + CARD_HEIGHT, bronze);
+        g.fill(x + 5, y + 5, x + CARD_WIDTH - 5, y + 6, 0x668A7440);
+        g.fill(x + 5, y + CARD_HEIGHT - 6, x + CARD_WIDTH - 5, y + CARD_HEIGHT - 5, 0x668A7440);
+        g.pose().pushPose();
+        g.pose().translate(x + CARD_WIDTH / 2f, y + CARD_HEIGHT / 2f - 12, 0);
+        g.pose().scale(3f, 3f, 1f);
+        g.drawCenteredString(font, "✦", 0, 0, 0xFFC9A55A);
+        g.pose().popPose();
+    }
+
+    /** Éclat de la rareté : contour qui s'élargit en s'effaçant (rare et plus), pulsation (épique), reflet qui balaie la carte (légendaire). */
+    private void drawGlow(GuiGraphics g, RogueUpgrade upg, int i, int x, int y) {
+        int r = upg.rarity();
+        if (r <= 0) return;
+        int rgb = upg.color().getColor() != null ? upg.color().getColor() : 0xFFFFFF;
+        long now = net.minecraft.Util.getMillis();
+        long since = instant[i] ? 99999 : now - openedAt - (FLIP_DELAY + (long) i * FLIP_STEP + FLIP_MS);
+        if (since < 700) {   // éclat qui part du bord et rentre vers le centre en s'effaçant (sans jamais déborder de la carte)
+            float k = since / 700f;
+            int in = 2 + (int) (k * 12), a = (int) ((1 - k) * 0xB0);
+            outline(g, x + in, y + in, x + CARD_WIDTH - in, y + CARD_HEIGHT - in, 2, (a << 24) | rgb);
+        }
+        if (r >= 2) {   // pulsation juste à l'intérieur du liseré
+            int a = (int) (0x30 + 0x30 * Math.sin(now / 280.0));
+            outline(g, x + 3, y + 3, x + CARD_WIDTH - 3, y + CARD_HEIGHT - 3, 1, (a << 24) | rgb);
+        }
+        if (r >= 3) {   // reflet doré qui traverse la carte toutes les 2,5 s
+            float f = (now % 2500) / 2500f;
+            int x0 = x + 2, x1 = x + CARD_WIDTH - 2, y0 = y + 2, y1 = y + CARD_HEIGHT - 2;
+            int bx = x0 - 14 + (int) (f * (x1 - x0 + 28));
+            int a0 = Math.max(x0, bx), a1 = Math.min(x1, bx + 14), b0 = Math.max(x0, bx + 4), b1 = Math.min(x1, bx + 10);
+            if (a1 > a0) g.fill(a0, y0, a1, y1, 0x14FFFFFF);
+            if (b1 > b0) g.fill(b0, y0, b1, y1, 0x1CFFFFFF);
+        }
+    }
+
+    private static void outline(GuiGraphics g, int x0, int y0, int x1, int y1, int t, int argb) {
+        g.fill(x0, y0, x1, y0 + t, argb);
+        g.fill(x0, y1 - t, x1, y1, argb);
+        g.fill(x0, y0 + t, x0 + t, y1 - t, argb);
+        g.fill(x1 - t, y0 + t, x1, y1 - t, argb);
     }
 
     private void drawCard(GuiGraphics g, RogueUpgrade upg, int x, int y) {
