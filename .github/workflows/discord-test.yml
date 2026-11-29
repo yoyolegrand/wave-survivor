@@ -22,7 +22,7 @@ jobs:
     env:
       HAS_DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_CHANGELOGS != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Announce on Discord
         if: inputs.dry_run || env.HAS_DISCORD_WEBHOOK == 'true'
