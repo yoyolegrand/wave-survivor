@@ -55,7 +55,13 @@ final class KingdomMarch {
         Vec3 lastPos;
         int stillTicks;
         int unstuckTries;
+        /** 2.2 — Meilleure distance au Monolithe atteinte, et temps passé sans s'en rapprocher (unité qui bouge sans avancer). */
+        double bestDist = Double.MAX_VALUE;
+        int noProgress;
     }
+
+    /** 2.2 — Sans se rapprocher du Monolithe pendant ce temps (ticks) : téléportée en avant sur son chemin. */
+    private static final int NO_PROGRESS_TP = 20 * 20;
 
     private static final List<List<BlockPos>> LANES = new ArrayList<>();
     private static final Map<UUID, UnitState> UNITS = new HashMap<>();
@@ -100,6 +106,7 @@ final class KingdomMarch {
     private static final Set<Integer> CUSTOM = new HashSet<>();
 
     static void clear() {
+        KingdomStuckGuard.clear();
         LANES.clear();
         CUSTOM.clear();
         IDLE.clear();
@@ -112,6 +119,20 @@ final class KingdomMarch {
         RELEASED.clear();
         OPEN_SQUAD.clear();
         level = null;
+    }
+
+    /** 2.2 — Point que l'unité doit viser en ce moment : le point du couloir (chef) ou son chef (membre) ; null si elle ne marche pas. */
+    static Vec3 marchTarget(UUID id) {
+        UnitState st = UNITS.get(id);
+        if (st == null || level == null || LANES.isEmpty()) return null;
+        Squad s = st.squad;
+        if (s.leader != null && !s.leader.equals(id)) {
+            Entity lead = level.getEntity(s.leader);
+            if (lead != null) return lead.position();
+        }
+        List<BlockPos> lane = LANES.get(Math.min(s.lane, LANES.size() - 1));
+        BlockPos wp = lane.get(Math.min(s.wp, lane.size() - 1));
+        return new Vec3(wp.getX() + 0.5, wp.getY(), wp.getZ() + 0.5);
     }
 
     /** Vrai si l'unité est encore en marche (KingdomManager ne doit pas lui imposer de cible). */
@@ -213,9 +234,11 @@ final class KingdomMarch {
         if (level == null || LANES.isEmpty()) return;
         TargetingConditions near = TargetingConditions.forCombat().range(engage);
 
-        // 1) Prise en charge des nouvelles unités
-        for (Map.Entry<UUID, HordeEntity> en : MobRegistry.entries()) {
-            UUID id = en.getKey();
+        // 1) Prise en charge des nouvelles unités (2.2 : boss d'assaut compris, ils ne sont pas dans MobRegistry)
+        List<UUID> fresh = new ArrayList<>();
+        for (Map.Entry<UUID, HordeEntity> en : MobRegistry.entries()) fresh.add(en.getKey());
+        for (UUID b : com.wavesurvivor.horde.boss.BossManager.activeBossIds()) if (!fresh.contains(b) && !RaidManager.isArenaBoss(b)) fresh.add(b);
+        for (UUID id : fresh) {
             if (UNITS.containsKey(id) || RELEASED.contains(id)) continue;
             Entity e = level.getEntity(id);
             if (!(e instanceof Mob m) || !m.isAlive()) continue;
@@ -239,6 +262,7 @@ final class KingdomMarch {
             UNITS.put(id, st);
             m.setCanPickUpLoot(false);
             m.setTarget(null);
+            KingdomStuckGuard.addMarchGoal(m);   // 2.2 : l'IA (boss d'un autre mod, slime…) ne la détourne plus du chemin
         }
 
         // 2) Marche
@@ -313,6 +337,28 @@ final class KingdomMarch {
                     st.unstuckTries = 0;
                 }
             }
+
+            // 2.2 — Bouge sans avancer (IA de boss d'un autre mod, sauts des slimes…) : 20 s sans se rapprocher du Monolithe
+            // → téléportée au point suivant de son chemin, avec particules d'apparition
+            double dc = Math.sqrt(m.distanceToSqr(c));
+            if (dc < st.bestDist - 1.5) { st.bestDist = dc; st.noProgress = 0; }
+            else st.noProgress += 10;
+            if (st.noProgress >= NO_PROGRESS_TP) {
+                st.noProgress = 0;
+                int next = Math.min(s.wp + 1, lane.size() - 1);
+                BlockPos to = lane.get(next);
+                if (to.distSqr(center) < m.blockPosition().distSqr(center)) {
+                    int ty = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, to.getX(), to.getZ());
+                    level.sendParticles(ParticleTypes.PORTAL, m.getX(), m.getY() + 1, m.getZ(), 30, 0.4, 0.8, 0.4, 0.3);
+                    m.teleportTo(to.getX() + 0.5, ty, to.getZ() + 0.5);
+                    m.getNavigation().stop();
+                    level.sendParticles(ParticleTypes.REVERSE_PORTAL, to.getX() + 0.5, ty + 1, to.getZ() + 0.5, 40, 0.4, 0.9, 0.4, 0.05);
+                    level.playSound(null, to.getX(), ty, to.getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 0.7f, 1.1f);
+                    if (id.equals(s.leader)) { s.wp = next; s.wpSince = level.getGameTime(); }
+                    st.bestDist = Math.sqrt(m.distanceToSqr(c));
+                    st.lastPos = m.position();
+                }
+            }
         }
 
         // Ménage des unités relâchées qui ne sont plus dans la horde
@@ -376,6 +422,7 @@ final class KingdomMarch {
         st.squad = s;
         st.lastPos = m.position();
         UNITS.put(id, st);
+        KingdomStuckGuard.addMarchGoal(m);
     }
 
     private static void drop(UUID id, UnitState st) {

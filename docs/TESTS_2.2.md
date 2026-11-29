@@ -990,3 +990,16 @@ Préparer : une Conquête en cours (au moins une forteresse conquise, quelques o
 - [ ] Désactiver l'option pendant qu'un joueur est dedans : ses bonus reviennent (dans les 0,5 s).
 - [ ] KubeJS yss_sets.js (damage_taken) : comportement inchangé.
 - [ ] Script Base44 (sans PST) : le mod démarre, aucune erreur de mixin.
+
+### Salles d'escalier et d'enchantement (correctifs)
+- [ ] Salle d'escalier sur mesure : un seul escalier, aligné sur le décor (plusieurs forteresses, plusieurs étages, tous thèmes) ; grille et trémie en place, palier de l'étage du dessus accessible.
+- [ ] Bastion de pierre : salle d'enchantement = même modèle que les autres thèmes (plus l'ancien).
+- [ ] Éditeur › Salles › Escalier : la salle d'aperçu s'affiche comme avant.
+
+### Unités / boss bloqués (Kingdom, Siège de la Faille)
+- [ ] Siège avec irons_spellbooks:fire_boss à la dernière vague : il prend le chemin du Monolithe (ou est téléporté en avant, particules), l'Assaut se termine.
+- [ ] Cubes de magma : ils sautent vers le Monolithe le long du chemin.
+- [ ] 1 à 3 ennemis coincés loin des joueurs : attirés près du Monolithe au bout de 45 s (message), Assaut clos 60 s plus tard si rien ne bouge.
+- [ ] Siège de 4 vagues : jamais d'« Assaut 5 », Contre-offensive puis Titan ; idem après sauvegarde / reprise pendant le Siège et après /ws skip.
+- [ ] Éditeur : boss d'un autre mod en Kingdom ou en Siège → avertissement orange sous le type.
+- [ ] Kingdom normal : les unités marchent comme avant (pas de téléportations intempestives).

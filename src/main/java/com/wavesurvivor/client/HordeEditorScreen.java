@@ -4692,6 +4692,12 @@ public class HordeEditorScreen extends Screen {
         button(x + 226, y - 1, 16, "▶", () -> { b.addProperty(typeKey, cycle(pool, HordeJson.str(b, typeKey, ""), 1)); changed(); init(); });
         if (custom && customEntities.contains(HordeJson.str(b, "customEntityName", ""))) forkButtons(b, "customEntityName", x + 244, y - 1);
         y += 18;
+        // 2.2 — Boss d'un autre mod en Kingdom / Siège : son IA peut ignorer le chemin (il sera guidé, puis téléporté s'il n'avance pas)
+        String bt = HordeJson.str(b, "entityType", "");
+        if (!custom && (kingdom() || (rift() && riftPhase == 1)) && bt.contains(":") && !bt.startsWith("minecraft:") && !bt.startsWith("wavesurvivor:")) {
+            label(x, y + 1, "§6⚠ §7" + fitText(t("ui.boss_modded_path"), restW() + 200));
+            y += 12;
+        }
         flow(x, y);
         fl(com.wavesurvivor.i18n.WSLang.t("ui.pv"));
         fDbl(36, HordeJson.dbl(b, "maxHealth", 150), v -> b.addProperty("maxHealth", v));

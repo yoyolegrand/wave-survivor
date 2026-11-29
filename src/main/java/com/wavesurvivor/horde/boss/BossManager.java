@@ -225,6 +225,11 @@ public class BossManager {
         return ACTIVE_BARS.containsKey(uuid);
     }
 
+    /** 2.2 — Boss vivants qui ont une barre (boss d'assaut du Kingdom / Siège compris : ils ne sont pas dans MobRegistry). */
+    public static java.util.Set<UUID> activeBossIds() {
+        return java.util.Set.copyOf(ACTIVE_BARS.keySet());
+    }
+
     public static int activeBossCount() {
         return ACTIVE_BARS.size();
     }

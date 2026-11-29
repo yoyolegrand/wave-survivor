@@ -6731,5 +6731,8 @@
   "conquest.pst.sealed": "§5✦ Ton arbre de compétences passives ({0}) est scellé dans la Conquête.",
   "conquest.pst.restored": "§5✦ Ton arbre de compétences passives est rétabli.",
   "conquest.pst.learned_sealed": "§7Cette compétence est scellée dans la Conquête : elle prendra effet à ta sortie.",
-  "conquest.pst.all": "tous les arbres"
+  "conquest.pst.all": "tous les arbres",
+  "kingdom.stuck_pulled": "§5⚠ {0} ennemi(s) bloqué(s) loin du chemin : attirés de force près du Monolithe !",
+  "kingdom.stuck_closed": "§7Les derniers ennemis bloqués se dissipent : l'Assaut est terminé.",
+  "ui.boss_modded_path": "Boss d'un autre mod : son IA peut ignorer le chemin. Il sera guidé, puis téléporté en avant s'il n'avance pas. Une entité custom suit mieux le chemin."
 }

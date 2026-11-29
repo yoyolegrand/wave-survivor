@@ -1,6 +1,7 @@
 # 2.2 — Variants de salles livrés avec le mod (lus dans le jar ; un fichier du même nom dans config/ passe avant)
 # type/nom
 enchant/enchant
+enchant/enchant.stone
 enchant/enchant.nether
 enchant/enchant.frost
 enchant/enchant.desert

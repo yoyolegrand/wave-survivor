@@ -7513,5 +7513,8 @@
   "conquest.pst.sealed": "§5✦ Your Passive Skill Tree ({0}) is sealed inside the Conquest.",
   "conquest.pst.restored": "§5✦ Your Passive Skill Tree is restored.",
   "conquest.pst.learned_sealed": "§7This skill is sealed inside the Conquest: it will take effect when you leave.",
-  "conquest.pst.all": "all trees"
+  "conquest.pst.all": "all trees",
+  "kingdom.stuck_pulled": "§5⚠ {0} enemy(ies) stuck away from the path: dragged toward the Monolith!",
+  "kingdom.stuck_closed": "§7The last stuck enemies fade away: the Assault is over.",
+  "ui.boss_modded_path": "Boss from another mod: its AI may ignore the path. It will be guided, then teleported forward if it stops making progress. A custom entity follows the path better."
 }

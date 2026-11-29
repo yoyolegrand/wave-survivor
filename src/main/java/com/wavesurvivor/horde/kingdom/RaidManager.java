@@ -60,6 +60,9 @@ public final class RaidManager {
     private static int radius = 18;
     private static BossWave wave;
     private static UUID bossId;
+
+    /** 2.2 — Le boss de l'arène (Porte du Roi) : la marche du royaume ne le prend jamais en charge. */
+    static boolean isArenaBoss(UUID id) { return id != null && id.equals(bossId); }
     private static long bossAt = -1;
     private static int bossMissing, emptyTicks;
     private static final Set<Long> FORCED = new HashSet<>();

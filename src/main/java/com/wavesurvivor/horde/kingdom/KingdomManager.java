@@ -867,6 +867,8 @@ public final class KingdomManager {
             }
             // Fin de vague forcée : ≤ 10 % de l'Assaut en vie → compte à rebours, puis les survivantes disparaissent
             if (com.wavesurvivor.horde.WaveCleanup.tick(level.getServer(), now, spent, horde.configData.forceEndSeconds)) alive = 0;
+            // 2.2 — Filet de sécurité : quelques unités / boss bloqués loin de tout → attirés au Monolithe, puis Assaut clos
+            if (spent && alive > 0 && now % 20 == 0 && KingdomStuckGuard.tick(level, center, cfg.engageRadius)) alive = 0;
             // Boss Rush : l'Assaut dure tant que son boss vit ; le dernier boss vaincu = victoire
             boolean rushBossAlive = com.wavesurvivor.horde.bossrush.BossRush.active() && com.wavesurvivor.horde.boss.BossManager.activeBossCount() > 0;
             if (spent && alive == 0 && !rushBossAlive) {
@@ -902,7 +904,17 @@ public final class KingdomManager {
             }
             // Porte du Roi ouverte sur l'arène : le Calme ne finit pas (plus aucun Assaut tant que le raid dure)
             if (RaidManager.isOpen()) phaseEndTick = Math.max(phaseEndTick, now + 200);
-            if (now >= phaseEndTick) startAssault(now);
+            if (now >= phaseEndTick) {
+                // 2.2 — Faille : le Siège a déjà fait toutes ses vagues (reprise de partie, passage forcé…) → Contre-offensive,
+                // jamais d'Assaut en plus
+                if (com.wavesurvivor.horde.rift.RiftManager.siegeAssaultsDone(cycle)) {
+                    HordeManager.get().clearKingdomMobs();
+                    enterHold();
+                    com.wavesurvivor.horde.rift.RiftManager.siegeCleared();
+                    return;
+                }
+                startAssault(now);
+            }
             if (!active) return;
         }
 
@@ -1846,6 +1858,13 @@ public final class KingdomManager {
             if (RaidManager.isOpen()) { // la Porte du Roi est ouverte : le boss final attend, on ne relance pas d'Assaut
                 chat(WSLang.c("raid.no_skip"));
                 return false;
+            }
+            // 2.2 — Faille : toutes les vagues du Siège sont faites → Contre-offensive, pas d'Assaut en plus
+            if (com.wavesurvivor.horde.rift.RiftManager.siegeAssaultsDone(cycle)) {
+                HordeManager.get().clearKingdomMobs();
+                enterHold();
+                com.wavesurvivor.horde.rift.RiftManager.siegeCleared();
+                return true;
             }
             com.wavesurvivor.network.EventFeedPacket.toAll(level.getServer(), WSLang.c("kingdom.skip_to_assault"),
                     "minecraft:iron_sword", com.wavesurvivor.network.EventFeedPacket.KINGDOM, false);

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.1 — Fixes
+
+### 🛠 Fixes
+- 🪜 **Conquest staircase rooms**: the hand-built staircase room no longer ends up with two staircases mixed together. It now turns with the generated staircase and keeps the layout it was designed with.
+- 📚 **Stone Bastion enchanting room**: it now uses the same hand-built model as the other themes.
+- 🧭 **Kingdom and Rift Siege assaults no longer get stuck**: assault bosses now march to the Monolith too, units whose AI ignores the path (bosses from other mods, slimes, magma cubes) are steered along it and teleported forward when they stop making progress, and a last few enemies stuck far from everyone are dragged to the Monolith (then the Assault ends, reward kept). The Siege can no longer go past its number of assaults: the Counter-offensive and the Titan follow as planned. The editor warns when a boss from another mod is used in the Kingdom or the Siege.
+
+---
+
 ## 2.2.0 — Conquest
 
 > ⚔ **A whole new mode: the Conquest.** A rogue-lite run through endlessly generated fortresses, island after island. Enter with nothing, pick your **banner**, climb each fortress floor by floor, beat its guardian, then choose your next island on the map… or cash out before it's too late.

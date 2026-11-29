@@ -71,6 +71,8 @@ public final class FortressGen {
         public final List<int[]> doors = new ArrayList<>();
         /** Salle d'escalier : rotation (quarts de tour) et retrait depuis le mur, choisis pour ne boucher aucune porte. */
         public int stairRot, stairInset;
+        /** 2.2 — Salle d'escalier : variant tiré AVANT de construire l'escalier (son orientation et son retrait en dépendent). */
+        Placement stairVariant;
 
         /**
          * Case de l'escalier en repère local : u le long du mur (-6..6), w depuis le mur (-6 = rangée contre le mur), puis rotation.
@@ -1556,6 +1558,13 @@ public final class FortressGen {
         }
         rm.stairRot = ok.isEmpty() ? bestR : ok.get(rng.nextInt(ok.size()));
         rm.stairInset = ok.isEmpty() ? 2 : 0;
+        // 2.2 — Salle d'escalier sur mesure : elle a été dessinée dans l'éditeur avec l'escalier en orientation 0, décollé de 2 du mur.
+        // On tire le variant ici, on reprend ce retrait, et le variant sera tourné comme l'escalier (voir decorate) : ses marches
+        // tombent pile sur celles du générateur, au lieu de faire un deuxième escalier mélangé au premier.
+        if (!single && picker != null) {
+            rm.stairVariant = picker.pick(Kind.STAIRS, rm.sx, rm.sz, theme.id, rng);
+            if (rm.stairVariant != null) rm.stairInset = 2;
+        }
         for (int s = 0; s < 8; s++) boxL(rm, -4 + s, y0 + 1, -6, -4 + s, y0 + 1 + s, -4, r("floor2"));
         // Trémie : plafond + plancher de l'étage suivant ouverts dès la 2e marche (on saute de marche en marche : il faut ~2,5 blocs
         // au-dessus de chaque marche, sinon la tête bute contre le plafond vers la 3e marche)
@@ -1854,7 +1863,9 @@ public final class FortressGen {
         utilityRoom(rm);
         lights(rm);
         furnish(rm);
-        Placement pl = single ? preset : picker != null ? picker.pick(kd, rm.sx, rm.sz, theme.id, rng) : null;
+        Placement pl = single ? preset
+                : kd == Kind.STAIRS ? (rm.stairVariant == null ? null : new Placement(rm.stairVariant.variant(), rm.stairRot))   // 2.2 : aligné sur l'escalier
+                : picker != null ? picker.pick(kd, rm.sx, rm.sz, theme.id, rng) : null;
         if (pl != null) applyVariant(rm, pl);
     }
 
