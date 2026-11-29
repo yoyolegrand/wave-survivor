@@ -110,6 +110,13 @@ public final class ConquestRun {
     // Sommet
     private static long bossAt = -1;
     private static boolean bossSpawned, bossDead;
+    /**
+     * 2.2 — Arène de boss : le boss est tiré à l'avance (pour savoir s'il se bat dans une arène), l'arène est posée à l'avant-dernier
+     * étage ; au sommet, un portail y mène ; le boss apparaît 10 s après l'arrivée du premier joueur (ou dès que l'équipe est là).
+     */
+    private static BossWave pickedBoss;
+    private static boolean bossPicked, arenaMode;
+    private static long arenaFirstAt = -1;
     /** 2.2 — Joueurs entrés dans l'arène du sommet pendant le combat (ramenés s'ils en sont projetés). */
     private static final Set<UUID> ARENA = new HashSet<>();
     /** Seigneur de guerre : phases déjà déclenchées (1 = renforts à 75 %, 2 = rage à 50 %, 3 = renforts + fureur à 25 %). */
@@ -259,6 +266,11 @@ public final class ConquestRun {
 
     /** Remise à zéro de l'état de la forteresse (pas des vies). */
     private static void clearFortressState(MinecraftServer server) {
+        pickedBoss = null;   // 2.2 : arène de boss
+        bossPicked = false;
+        arenaMode = false;
+        arenaFirstAt = -1;
+        ConquestArenas.releaseGame();
         ConquestGarden.clear();
         ConquestChests.clear();
         ConquestStandards.clearCrusaderBanners();
@@ -358,6 +370,9 @@ public final class ConquestRun {
      * en défense), « warlord » (forteresse du Seigneur) ou « fortress_<thème> » dans le bâtiment ; null ailleurs (camp, île, ponts).
      */
     public static String musicContext(ServerPlayer p) {
+        if (fort != null && arenaMode && bossSpawned && !bossDead && ConquestArenas.game() != null
+                && ConquestArenas.game().contains(p.getX(), p.getY(), p.getZ(), 8))   // 2.2 : combat dans l'arène
+            return fort.type == ConquestMap.Type.BOSS ? "warlord_boss" : "boss";
         if (fort == null || !fort.box().contains(p.getX(), p.getY(), p.getZ())) return null;
         boolean war = fort.type == ConquestMap.Type.BOSS;
         if (bossSpawned && !bossDead && floorAt(p.blockPosition()) >= floors()) return war ? "warlord_boss" : "boss";
@@ -516,7 +531,19 @@ public final class ConquestRun {
         timerEnd = -1;
         timerLost = false;
         int players = Math.max(1, team(l.getServer()).size());
+        if (k >= floors() - 2) prepareArena(l);   // 2.2 : arène du boss posée en tâche de fond dès l'avant-dernier étage
         if (k >= floors()) {   // sommet
+            ConquestArenas.Job aj = ConquestArenas.game();
+            if (aj != null && !aj.failed) {   // 2.2 : le combat se fait dans l'arène, par le portail du sommet
+                arenaMode = true;
+                boolean war = fort.type == ConquestMap.Type.BOSS;
+                for (ServerPlayer p : l.players()) {
+                    p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(WSLang.c(war ? "conquest.arena.title_warlord" : "conquest.arena.title_guardian")));
+                    p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket(WSLang.c("conquest.arena.sub")));
+                }
+                l.playSound(null, fort.summit(), SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 1f, 0.8f);
+                return;
+            }
             bossAt = l.getServer().getTickCount() + 60;
             for (ServerPlayer p : l.players()) {
                 p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(WSLang.c("conquest.summit_title")));
@@ -708,12 +735,12 @@ public final class ConquestRun {
         v.setCustomNameVisible(true);
         v.getPersistentData().putBoolean("ws_conquest_captive", true);
         v.getPersistentData().putBoolean("ws_horde_unit", true);   // retiré avec les restes de partie
-        l.addFreshEntity(v);
-        captive = v.getUUID();
+        Entity placed = com.wavesurvivor.horde.merchant.WsVillagers.summon(l, v);   // 2.2 : type « invoqué »
+        captive = placed != null ? placed.getUUID() : v.getUUID();
     }
 
     private static boolean dead(ServerLevel l, UUID id) {
-        Entity e = l.getEntity(id);
+        Entity e = com.wavesurvivor.horde.merchant.WsVillagers.find(l, id);   // 2.2 : suit aussi un villageois remplacé par un autre mod
         return e == null || !e.isAlive();
     }
 
@@ -995,6 +1022,7 @@ public final class ConquestRun {
     }
 
     private static void summit(ServerLevel l, List<ServerPlayer> team, long now) {
+        if (arenaMode) { arenaTick(l, team, now); return; }   // 2.2 : combat dans l'arène du boss
         if (bossCineAt >= 0) bossCineTick(l, now);
         if (bossDead) return;
         if (!bossSpawned) {
@@ -1014,6 +1042,108 @@ public final class ConquestRun {
         }
         if (promotedBar != null) for (ServerPlayer p : l.players()) promotedBar.addPlayer(p);
         if (!alive) bossKilled(l);
+    }
+
+    // ─── 2.2 — Arène de boss (structure d'un mod, posée à part et reliée par un portail) ───
+
+    /** Tire le boss de la forteresse à l'avance ; s'il a une arène utilisable (mod présent), la pose commence en tâche de fond. */
+    private static void prepareArena(ServerLevel l) {
+        if (bossPicked || fort == null) return;
+        bossPicked = true;
+        List<BossWave> bosses = ConquestRules.bosses(fort.n, fort.type == ConquestMap.Type.BOSS);
+        pickedBoss = bosses.isEmpty() ? null : ConquestRules.pickBoss(bosses, RNG);
+        if (pickedBoss == null || pickedBoss.arena == null || pickedBoss.arena.isBlank()) return;
+        com.google.gson.JsonObject a = ConquestArenas.find(pickedBoss.arena);
+        if (!ConquestArenas.usable(a)) return;   // arène inconnue ou mod absent : combat au sommet, sans erreur
+        ConquestArenas.prepareGame(l, a);
+    }
+
+    private static void portalFx(ServerLevel l, BlockPos c, boolean back) {
+        double x = c.getX() + 0.5, y = c.getY(), z = c.getZ() + 0.5;
+        for (int k = 0; k < 12; k++) {
+            double a = RNG.nextDouble() * Math.PI * 2;
+            l.sendParticles(back ? ParticleTypes.END_ROD : ParticleTypes.REVERSE_PORTAL, x + Math.cos(a) * 1.2, y + RNG.nextDouble() * 2.5, z + Math.sin(a) * 1.2, 1, 0, 0.02, 0, 0.01);
+        }
+        l.sendParticles(back ? ParticleTypes.GLOW : ParticleTypes.PORTAL, x, y + 1, z, 10, 0.3, 0.8, 0.3, 0.4);
+    }
+
+    private static boolean onPortal(ServerPlayer p, BlockPos c) {
+        return Math.hypot(p.getX() - c.getX() - 0.5, p.getZ() - c.getZ() - 0.5) <= 1.4 && Math.abs(p.getY() - c.getY()) <= 2.5;
+    }
+
+    private static void sendTo(ServerLevel l, ServerPlayer p, BlockPos at, BlockPos face) {
+        float yaw = face == null ? p.getYRot() : (float) Math.toDegrees(Math.atan2(-(face.getX() - at.getX()), face.getZ() - at.getZ()));
+        p.teleportTo(l, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, yaw, 0f);
+        p.fallDistance = 0;
+        l.playSound(null, at, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, 0.7f);
+    }
+
+    /** Portail du sommet, compte à rebours, combat dans l'arène (boss ramené s'il en sort), portail de retour après la victoire. */
+    private static void arenaTick(ServerLevel l, List<ServerPlayer> team, long now) {
+        ConquestArenas.Job j = ConquestArenas.game();
+        if (j == null || j.failed) {   // pose ratée : retour au combat du sommet
+            arenaMode = false;
+            if (!bossSpawned && !bossDead) bossAt = now + 60;
+            return;
+        }
+        BlockPos portal = summitCenter();
+        boolean war = fort.type == ConquestMap.Type.BOSS;
+        if (!bossDead) {   // aller : portail au centre du sommet
+            portalFx(l, portal, false);
+            for (ServerPlayer p : team) {
+                if (!onPortal(p, portal)) continue;
+                if (!j.ready()) { p.displayClientMessage(WSLang.c("conquest.arena.preparing"), true); continue; }
+                sendTo(l, p, j.playerSpawn, j.bossSpawn);
+                if (arenaFirstAt < 0) arenaFirstAt = now;
+            }
+        }
+        if (!j.ready()) return;
+        if (!bossSpawned && !bossDead) {
+            if (arenaFirstAt < 0) return;
+            boolean all = !team.isEmpty();
+            for (ServerPlayer p : team) if (!j.contains(p.getX(), p.getY(), p.getZ(), 8)) { all = false; break; }
+            long left = arenaFirstAt + 200 - now;
+            if (all || left <= 0) {
+                spawnBoss(l);
+                Component name = null;
+                for (UUID id : BOSS) if (l.getEntity(id) instanceof LivingEntity e) { name = e.getDisplayName(); break; }
+                for (ServerPlayer p : team) {
+                    if (!j.contains(p.getX(), p.getY(), p.getZ(), 8)) continue;
+                    p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(name != null ? name : Component.literal(" ")));
+                    p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket(WSLang.c(war ? "conquest.cine.warlord" : "conquest.cine.guardian")));
+                }
+            } else for (ServerPlayer p : team)
+                if (j.contains(p.getX(), p.getY(), p.getZ(), 8)) p.displayClientMessage(WSLang.c("conquest.arena.countdown", (left + 19) / 20), true);
+            return;
+        }
+        if (bossSpawned && !bossDead) {
+            boolean alive = false;
+            for (UUID id : BOSS) {
+                Entity e = l.getEntity(id);
+                if (e == null || !e.isAlive()) continue;
+                if (!alive && war && e instanceof LivingEntity w) warlordPhases(l, w, team);
+                alive = true;
+                bossLast = e.position();
+                if (promotedBar != null && e instanceof LivingEntity le) promotedBar.setProgress(Math.max(0, le.getHealth() / le.getMaxHealth()));
+                if (!j.contains(e.getX(), e.getY(), e.getZ(), 16) && j.bossSpawn != null) {   // sorti de l'arène : ramené
+                    e.setDeltaMovement(Vec3.ZERO);
+                    e.teleportTo(j.bossSpawn.getX() + 0.5, j.bossSpawn.getY(), j.bossSpawn.getZ() + 0.5);
+                }
+            }
+            if (promotedBar != null) for (ServerPlayer p : l.players()) promotedBar.addPlayer(p);
+            for (ServerPlayer p : team)   // tombé sous l'arène : ramené au point d'arrivée
+                if (j.contains(p.getX(), p.getY() + 40, p.getZ(), 24) && p.getY() < j.box.minY() - 8) sendTo(l, p, j.playerSpawn, j.bossSpawn);
+            if (!alive) bossKilled(l);
+            return;
+        }
+        // Après la victoire : portail de retour (au point d'apparition du boss) vers le sommet
+        BlockPos back = j.bossSpawn != null ? j.bossSpawn : j.playerSpawn;
+        portalFx(l, back, true);
+        for (ServerPlayer p : team) {
+            if (!onPortal(p, back)) continue;
+            sendTo(l, p, portal.offset(2, 0, 2), portal);
+            p.displayClientMessage(WSLang.c("conquest.arena.returned"), true);
+        }
     }
 
     // ─── Cinématique d'apparition du boss (comme celle du Titan de la Faille) ───
@@ -1244,10 +1374,13 @@ public final class ConquestRun {
     private static void warlordReinforcements(ServerLevel l, int count) {
         List<HordeEntity> pool = ConquestRules.pool(ConquestRules.virtualWave(fort.n, floors()));
         if (pool.isEmpty()) return;
-        double r = fort.gen.summitR - 4;
+        ConquestArenas.Job aj = arenaMode ? ConquestArenas.game() : null;   // 2.2 : en arène, autour du point du boss
+        double r = aj != null ? 6 : fort.gen.summitR - 4;
         for (int i = 0; i < count; i++) {
             double a = RNG.nextDouble() * Math.PI * 2;
-            BlockPos at = fort.world((int) Math.round(fort.gen.summitX + r * Math.cos(a)), fort.gen.summitY + 1, (int) Math.round(fort.gen.summitZ + r * Math.sin(a)));
+            BlockPos at = aj != null && aj.bossSpawn != null
+                    ? aj.bossSpawn.offset((int) Math.round(r * Math.cos(a)), 0, (int) Math.round(r * Math.sin(a)))
+                    : fort.world((int) Math.round(fort.gen.summitX + r * Math.cos(a)), fort.gen.summitY + 1, (int) Math.round(fort.gen.summitZ + r * Math.sin(a)));
             LivingEntity le = spawnUnit(l, pool.get(RNG.nextInt(pool.size())), at, dbl(warlordCfg(), "reinforceHp", 2.5), dbl(warlordCfg(), "reinforceDamage", 1.4), true);
             if (le != null) ConquestFx.rise(l, le, 24);   // il sort du sol
         }
@@ -1255,10 +1388,11 @@ public final class ConquestRun {
 
     private static void spawnBoss(ServerLevel l) {
         bossSpawned = true;
-        BlockPos at = fort.world(fort.gen.summitX, fort.gen.summitY + 1, fort.gen.summitZ);
+        ConquestArenas.Job aj = arenaMode ? ConquestArenas.game() : null;
+        BlockPos at = aj != null && aj.bossSpawn != null ? aj.bossSpawn : fort.world(fort.gen.summitX, fort.gen.summitY + 1, fort.gen.summitZ);
         List<BossWave> bosses = ConquestRules.bosses(fort.n, fort.type == ConquestMap.Type.BOSS);
-        if (!bosses.isEmpty()) {
-            BossWave bw = ConquestRules.pickBoss(bosses, RNG);   // tirage au poids (éditeur : Monstres › Gardiens)
+        if (!bosses.isEmpty() || pickedBoss != null) {
+            BossWave bw = pickedBoss != null ? pickedBoss : ConquestRules.pickBoss(bosses, RNG);   // tirage au poids (éditeur : Monstres › Gardiens), fait à l'avance en 2.2
             Set<UUID> before = new HashSet<>();
             AABB zone = new AABB(at).inflate(16);
             for (Entity e : l.getEntitiesOfClass(LivingEntity.class, zone)) before.add(e.getUUID());
@@ -1403,8 +1537,8 @@ public final class ConquestRun {
             net.minecraft.world.item.trading.MerchantOffers offers = new net.minecraft.world.item.trading.MerchantOffers();
             fillShop(offers, roles[i], tier, disc);
             v.setOffers(offers);
-            l.addFreshEntity(v);
-            if (merchant == null) merchant = v.getUUID();
+            Entity placed = com.wavesurvivor.horde.merchant.WsVillagers.summon(l, v);   // 2.2 : type « invoqué »
+            if (merchant == null && placed != null) merchant = placed.getUUID();
         }
     }
 
@@ -1438,8 +1572,8 @@ public final class ConquestRun {
         net.minecraft.world.item.trading.MerchantOffers offers = new net.minecraft.world.item.trading.MerchantOffers();
         fillShop(offers, roles[i], Math.min(3, ConquestLoot.tier(f.n) + 1), ConquestBonus.discount());
         v.setOffers(offers);
-        l.addFreshEntity(v);
-        if (merchant == null) merchant = v.getUUID();
+        Entity placed = com.wavesurvivor.horde.merchant.WsVillagers.summon(l, v);   // 2.2 : type « invoqué »
+        if (merchant == null && placed != null) merchant = placed.getUUID();
     }
 
     /** Case libre (2 de haut, sol plein) à (cx + dx, cz + dz) dans la salle, ou null. */

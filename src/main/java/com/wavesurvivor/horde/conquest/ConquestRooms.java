@@ -125,8 +125,16 @@ public final class ConquestRooms {
         return CACHE;
     }
 
-    /** 2.2 — Poids du décor généré par défaut : 0 pour la salle d'enchantement (sa salle livrée avec le mod la remplace). */
-    public static int defaultBuiltin(FortressGen.Kind kind) { return kind == FortressGen.Kind.ENCHANT ? 0 : 100; }
+    /**
+     * 2.2 — Poids du décor généré par défaut : 0 pour les salles dont le mod livre ses propres variants (enchantement ; entrée, escalier
+     * et forge de guerre « newdefault », déclinées dans les 6 thèmes) : ils remplacent le décor généré.
+     */
+    public static int defaultBuiltin(FortressGen.Kind kind) {
+        return switch (kind) {
+            case ENCHANT, ENTRANCE, STAIRS, WARFORGE -> 0;
+            default -> 100;
+        };
+    }
 
     public static synchronized void reload() { loaded = false; }
 

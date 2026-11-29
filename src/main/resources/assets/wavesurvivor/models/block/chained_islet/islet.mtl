@@ -1,0 +1,18 @@
+newmtl gtop2
+map_Kd wavesurvivor:block/chained_islet/grass
+
+newmtl isl
+map_Kd wavesurvivor:block/chained_islet/rock
+
+newmtl leaf
+map_Kd wavesurvivor:block/chained_islet/leaves
+
+newmtl log
+map_Kd minecraft:block/oak_log
+
+newmtl rubble
+map_Kd wavesurvivor:block/chained_islet/rubble
+
+newmtl ruin
+map_Kd minecraft:block/stone_bricks
+

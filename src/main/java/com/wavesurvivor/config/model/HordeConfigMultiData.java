@@ -376,6 +376,23 @@ public class HordeConfigMultiData {
     }
 
     /** 2.2 — La Conquête : vies, budget de menace, objectifs d'étage, encaissement (onglet Conquête de l'éditeur, étape 6). */
+    /**
+     * 2.2 — Passive Skill Tree pendant la Conquête ({@code conquest.passiveSkillTree}) :
+     * <ul>
+     *   <li>{@code suspendInConquest} : scelle les bonus PST dans la dimension de Conquête (désactivé par défaut) ;</li>
+     *   <li>{@code suspendedTrees} : arbres scellés (ex. « skilltree:main_tree ») ; vide = tous ;</li>
+     *   <li>{@code suspendItemBonuses} : scelle aussi les bonus d'objets à événement (les bonus d'attributs posés sur l'équipement restent) ;</li>
+     *   <li>{@code notifyPlayer} : messages à l'entrée et à la sortie.</li>
+     * </ul>
+     * Rien n'est désappris : les effets sont suspendus puis rétablis à la sortie (déconnexion, mort, crash compris).
+     */
+    public static class PstSettings {
+        @SerializedName("suspendInConquest") public boolean suspendInConquest = false;
+        @SerializedName("suspendedTrees") public java.util.List<String> suspendedTrees = new java.util.ArrayList<>(java.util.List.of("skilltree:main_tree"));
+        @SerializedName("suspendItemBonuses") public boolean suspendItemBonuses = false;
+        @SerializedName("notifyPlayer") public boolean notifyPlayer = true;
+    }
+
     public static class ConquestSettings {
         /** Vies en réserve par joueur (§6) et délai de réapparition (s). */
         @SerializedName("lives") public int lives = 2;
@@ -471,6 +488,12 @@ public class HordeConfigMultiData {
         @SerializedName("payGameOver") public int payGameOver = 50;
         /** 2.2 — Part de la valeur du butin convertie en PR (1/3 : on gagnait beaucoup trop de PR). */
         @SerializedName("lootPrRatio") public double lootPrRatio = 0.333;
+        /** 2.2 — Project MMO (s'il est installé) : prérequis de compétence ignorés pendant la Conquête, joueur par joueur. */
+        @SerializedName("pmmoIgnoreRequirements") public boolean pmmoIgnoreRequirements = true;
+        /** 2.2 — Passive Skill Tree (s'il est installé) : bonus des arbres choisis scellés pendant la Conquête (voir PstCompat). */
+        @SerializedName("passiveSkillTree") public PstSettings passiveSkillTree = new PstSettings();
+        /** 2.2 — Arènes de boss : structures (ou gabarits) posées à part et reliées par un portail (voir ConquestArenas). */
+        @SerializedName("arenas") public com.google.gson.JsonArray arenas;
         // ─── Carte (étape 4) ───
         /** Poids d'apparition des îles sur la carte : types de forteresses (§4) et étapes sans combat (§5 bis). */
         @SerializedName("weightCombat") public int weightCombat = 40;
@@ -584,6 +607,13 @@ public class HordeConfigMultiData {
         @SerializedName("catalystHp") public int catalystHp = 400;
         /** Forteresse : identifiant du plan (« citadelle »…) ou « random » (tirage au sort à l'ouverture de la Faille). */
         @SerializedName("fortress") public String fortress = "citadelle";
+        /**
+         * 2.2 — Thème par horde : remplacements « bloc → bloc » appliqués en posant l'île, la forteresse, le pont et les îlots (propriétés
+         * gardées quand le bloc d'arrivée les a ; clé avec état = cet état exact). Absent ou vide : la Faille de base ne change pas.
+         */
+        @SerializedName("blockSwaps") public java.util.Map<String, String> blockSwaps;
+        /** 2.2 — Plan d'île de config/wavesurvivor/rift/island_&lt;nom&gt;.json (vide = île du mod selon le rayon). */
+        @SerializedName("islandPlan") public String islandPlan = "";
         /** Catalyseurs : régénération (% des PV par seconde) si aucun joueur à moins de N blocs ; gardiens par chaîne brisée (min, max) et bonus de force par phase (%). */
         @SerializedName("catalystRegenPercent") public double catalystRegenPercent = 2.0;
         @SerializedName("catalystRegenRadius") public int catalystRegenRadius = 8;
@@ -776,6 +806,14 @@ public class HordeConfigMultiData {
         @SerializedName("titanBeamDamage") public double titanBeamDamage = 9.0;
         /** Champions invoqués : entité (entité du catalogue ou identifiant, ex. minecraft:wither_skeleton) et nombre maximal en même temps. */
         @SerializedName("titanAvatarEntity") public String titanAvatarEntity = "titan_champion";
+        /**
+         * 2.2 — Animations d'un Titan d'un autre mod : compétence (type « titan_meteors »… ou nom de compétence) → animation (« MAGIC_ATTACK »
+         * = animation LionfishAPI / Cataclysm, « state:N » = setAttackState(N)). Vide : préréglage livré pour l'entité (Ignis), sinon rien.
+         */
+        @SerializedName("titanAnimations") public java.util.Map<String, String> titanAnimations;
+        /** 2.2 — Équipement et butin du champion (s'ajoutent à ceux du catalogue ; seuls réglages pour une entité vanilla / d'un mod). */
+        @SerializedName("titanAvatarEquipment") public java.util.Map<String, com.wavesurvivor.horde.model.EquipmentEntry> titanAvatarEquipment;
+        @SerializedName("titanAvatarLoot") public java.util.List<com.wavesurvivor.horde.model.LootEntry> titanAvatarLoot;
         @SerializedName("titanAvatarMax") public int titanAvatarMax = 4;
         /** 2.0 — Ciel : lacet de la Faille dans le ciel, en degrés (0 = sud, côté du Titan ; 90 = est). */
         @SerializedName("skyRiftYaw") public double skyRiftYaw = 0.0;

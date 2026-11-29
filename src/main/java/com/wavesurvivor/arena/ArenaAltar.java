@@ -31,7 +31,9 @@ public final class ArenaAltar {
         if (m == null || m.isEmpty()) return;
         BlockPos pos = m.get(0);
         if (clip != null && !clip.isInside(pos)) return;
-        level.setBlock(pos, ModBlocks.ALTAR_RUNIC.get().defaultBlockState(), 2);
+        // 2.2 : Monolithe runique (3 blocs) ; les parties hors de la zone générée sont posées plus tard par le BlockEntity
+        if (clip == null || clip.isInside(pos.above(2))) com.wavesurvivor.altar.MonolithParts.place(level, pos, null, 2);
+        else level.setBlock(pos, ModBlocks.ALTAR_RUNIC.get().defaultBlockState(), 2);
         if (level.getBlockEntity(pos) instanceof AltarBlockEntity be) be.setArena(bp.id, rot.ordinal(), ox, y0, oz);
     }
 

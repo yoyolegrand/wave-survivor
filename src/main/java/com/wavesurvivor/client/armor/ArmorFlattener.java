@@ -51,21 +51,88 @@ public final class ArmorFlattener {
     public static boolean calledByEpicFight() {
         if (epicFight == null) epicFight = net.minecraftforge.fml.ModList.get().isLoaded("epicfight");
         if (!epicFight) return false;
-        return StackWalker.getInstance().walk(s -> s.limit(20).anyMatch(f -> f.getClassName().startsWith("yesman.epicfight")));
+        return StackWalker.getInstance().walk(s -> s.limit(48).anyMatch(f -> f.getClassName().startsWith("yesman.epicfight")));
     }
 
     /** Modèle aplati équivalent à « src » ; en cas d'échec (réflexion), renvoie « src » tel quel. */
     public static HumanoidModel<LivingEntity> flatten(HumanoidModel<LivingEntity> src) {
-        if (failed || !init()) return src;
+        ModelPart root = flatRoot(src);
+        return root == null ? src : new HumanoidModel<>(root);
+    }
+
+    /** Racine aplatie de « src » (cubes modifiés en place), ou null en cas d'échec. */
+    private static ModelPart flatRoot(HumanoidModel<LivingEntity> src) {
+        if (failed || !init()) return null;
         try {
             Map<String, ModelPart> top = new HashMap<>();
             ModelPart[] parts = {src.head, src.hat, src.body, src.rightArm, src.leftArm, src.rightLeg, src.leftLeg};
             for (int i = 0; i < PARTS.length; i++) top.put(PARTS[i], flatPart(parts[i]));
-            return new HumanoidModel<>(new ModelPart(List.of(), top));
+            return new ModelPart(List.of(), top);
         } catch (Exception e) {
             failed = true;
             WaveSurvivorMod.LOGGER.warn("[Armure] Aplatissement du modèle impossible ({}), modèle d'origine utilisé.", e.toString());
-            return src;
+            return null;
+        }
+    }
+
+    /**
+     * 2.2 — Modèle « double » : sa STRUCTURE (lue par Epic Fight pour fabriquer son maillage) est la version aplatie, mais son
+     * DESSIN (rendu vanilla, Embeddium compris) est fait par le modèle d'origine. Plus besoin de deviner qui appelle (pile d'appels) :
+     * avant, quand la détection ratait (autre chemin de rendu, addon d'Epic Fight, pile trop profonde), Epic Fight recevait le modèle non
+     * aplati et ses sous-pièces tournées (ailes, auréole, épaulières) partaient au loin, surtout en Z.
+     * {@code make} doit fournir à chaque appel une instance NEUVE déjà réglée (forSlot / forStage) : l'une est aplatie en place.
+     */
+    public static HumanoidModel<LivingEntity> dual(java.util.function.Supplier<HumanoidModel<LivingEntity>> make) {
+        HumanoidModel<LivingEntity> plain = make.get();
+        ModelPart root = flatRoot(make.get());
+        return root == null ? plain : new Dual(root, plain);
+    }
+
+    /**
+     * 2.2 — Profondeur de la fenêtre « RenderLivingEvent.Pre » en cours. Epic Fight dessine TOUT son rendu d'une entité (maillage animé,
+     * calques inconnus emballés dans « Root », rendu vanilla de conversion) à l'intérieur de cet événement, puis l'annule ; le rendu vanilla,
+     * lui, a lieu après. Donc : dessin de notre modèle vanilla pendant la fenêtre = doublon d'Epic Fight, ignoré. Plus fiable que la pile
+     * d'appels (gardée en secours). Rendu : un seul fil, tableau simple.
+     */
+    static final int[] IN_PRE_RENDER = {0};
+
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = WaveSurvivorMod.MODID, value = Dist.CLIENT)
+    public static final class PreRenderWindow {
+        private PreRenderWindow() {}
+
+        @net.minecraftforge.eventbus.api.SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
+        public static void open(net.minecraftforge.client.event.RenderLivingEvent.Pre<?, ?> e) {
+            IN_PRE_RENDER[0]++;
+        }
+
+        @net.minecraftforge.eventbus.api.SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST, receiveCanceled = true)
+        public static void close(net.minecraftforge.client.event.RenderLivingEvent.Pre<?, ?> e) {
+            if (IN_PRE_RENDER[0] > 0) IN_PRE_RENDER[0]--;
+        }
+
+        /** Filet de sécurité : remise à zéro à chaque image (si un rendu a planté au milieu de la fenêtre). */
+        @net.minecraftforge.eventbus.api.SubscribeEvent
+        public static void frame(net.minecraftforge.event.TickEvent.RenderTickEvent e) {
+            if (e.phase == net.minecraftforge.event.TickEvent.Phase.START) IN_PRE_RENDER[0] = 0;
+        }
+    }
+
+    /** Structure aplatie pour Epic Fight, dessin par le modèle d'origine (pose recopiée à chaque rendu). */
+    public static final class Dual extends HumanoidModel<LivingEntity> {
+        private final HumanoidModel<LivingEntity> plain;
+
+        Dual(ModelPart root, HumanoidModel<LivingEntity> plain) {
+            super(root);
+            this.plain = plain;
+        }
+
+        @Override
+        public void renderToBuffer(PoseStack ps, com.mojang.blaze3d.vertex.VertexConsumer vc, int light, int overlay, float r, float g, float b, float a) {
+            // Epic Fight dessine déjà l'armure (maillage animé) : ses autres passes (calque « Root » qui emballe les calques inconnus,
+            // rendu vanilla au moment de la conversion…) dessineraient un doublon qui flotte autour du corps
+            if (IN_PRE_RENDER[0] > 0 || calledByEpicFight()) return;
+            this.copyPropertiesTo(plain);
+            plain.renderToBuffer(ps, vc, light, overlay, r, g, b, a);
         }
     }
 

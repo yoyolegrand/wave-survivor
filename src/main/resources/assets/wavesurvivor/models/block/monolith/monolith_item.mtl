@@ -1,0 +1,9 @@
+newmtl body
+map_Kd wavesurvivor:block/monolith/monolith_body
+
+newmtl rubble
+map_Kd wavesurvivor:block/monolith/monolith_rubble
+
+newmtl crystal
+map_Kd wavesurvivor:block/monolith/monolith_crystal
+forge_TintIndex 0

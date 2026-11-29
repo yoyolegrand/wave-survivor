@@ -46,7 +46,7 @@ public class AltarTickHandler {
             var state = level.getBlockState(pos);
             var color = state.hasProperty(AltarBlock.COLOR) ? state.getValue(AltarBlock.COLOR)
                     : net.minecraft.world.item.DyeColor.RED;
-            AltarParticles.byId(entry.particle).spawn(level, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5,
+            AltarParticles.byId(entry.particle).spawn(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
                     now, bound, color);
         }
     }

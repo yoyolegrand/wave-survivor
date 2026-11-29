@@ -116,7 +116,7 @@ public class MerchantSpawner {
                 // Support duration : despawn programmé avec poof + villager.no via ChaosTracker
                 if (m.duration > 0) {
                     long despawnTick = server.getTickCount() + (long) m.duration * 20L;
-                    ChaosTracker.schedule(ent.getId(), despawnTick);
+                    ChaosTracker.schedule(ent.getUUID(), despawnTick);
                 }
 
                 if (cfg.merchantDebug) {
@@ -189,18 +189,19 @@ public class MerchantSpawner {
         data.putBoolean("isHordeMerchant", true);
         data.putString(NBT_HORDE_NAME, hordeName);
 
-        if (!level.addFreshEntity(living)) {
-            WaveSurvivorMod.LOGGER.warn("[Merchant] Impossible d'ajouter '{}' au monde", m.name);
-            return null;
-        }
-
-        // Setup villageois : profession + trades
+        // Setup villageois : profession + trades, AVANT l'entrée dans le monde (un éventuel remplaçant les reprend)
         if (living instanceof Villager villager) {
             applyProfession(villager, m.profession);
             applyTrades(villager, m.trades);
         }
 
-        return living;
+        // 2.2 : type « invoqué » (ignoré par les mods de remplacement), tags de suivi, remplaçant repris s'il y en a un
+        Entity placed = WsVillagers.summon(level, living);
+        if (!(placed instanceof LivingEntity out)) {
+            WaveSurvivorMod.LOGGER.warn("[Merchant] Impossible d'ajouter '{}' au monde", m.name);
+            return null;
+        }
+        return out;
     }
 
     private static void applyProfession(Villager villager, String professionId) {

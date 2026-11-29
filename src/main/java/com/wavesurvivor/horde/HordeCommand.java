@@ -173,6 +173,13 @@ public class HordeCommand {
                         .executes(ctx -> chronicle(ctx.getSource().getPlayerOrException(), 1))
                         .then(Commands.argument("n", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 5))
                                 .executes(ctx -> chronicle(ctx.getSource().getPlayerOrException(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "n")))))
+                // 2.2 — « Prêt » pendant une pause entre deux vagues (comme la touche Prêt), ouvert à tous
+                .then(Commands.literal("ready").executes(ctx -> {
+                    ServerPlayer rp = ctx.getSource().getPlayerOrException();
+                    if (!com.wavesurvivor.horde.ready.ReadyManager.toggle(rp, rp.getServer().getTickCount()))
+                        rp.displayClientMessage(com.wavesurvivor.i18n.WSLang.c("ready.none"), true);
+                    return 1;
+                }))
                 // Codex : guide des mécaniques, ouvert à tous
                 .then(Commands.literal("codex").executes(ctx -> {
                     com.wavesurvivor.network.CodexPacket.openFor(ctx.getSource().getPlayerOrException());
@@ -294,6 +301,12 @@ public class HordeCommand {
                                                 }))))
                         // 2.2 — Variants de salles : poser, enregistrer, recharger, lister, supprimer
                         .then(com.wavesurvivor.horde.conquest.ConquestRooms.command())
+                        // 2.2 — Arène de boss : posée à côté du joueur (dimension actuelle), nettoyée, taille et points d'apparition affichés
+                        .then(Commands.literal("arena").then(Commands.literal("test")
+                                .then(Commands.argument("id", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                        .suggests((c, sb) -> net.minecraft.commands.SharedSuggestionProvider.suggest(com.wavesurvivor.horde.conquest.ConquestArenas.ids(), sb))
+                                        .executes(ctx -> com.wavesurvivor.horde.conquest.ConquestArenas.test(ctx.getSource().getPlayerOrException(),
+                                                com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "id"))))))
                         // 2.2 — Raccourcis de test
                         .then(Commands.literal("floor")
                                 .then(Commands.argument("n", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 7))
@@ -1597,7 +1610,7 @@ public class HordeCommand {
             player.sendSystemMessage(Component.literal(com.wavesurvivor.i18n.WSLang.t("srv.vise_un_autel_runique_pose_puis_relance")));
             return 0;
         }
-        var pos = bhr.getBlockPos();
+        var pos = com.wavesurvivor.altar.MonolithParts.baseOf(player.level().getBlockState(bhr.getBlockPos()), bhr.getBlockPos());
         var state = player.level().getBlockState(pos);
         if (state.getBlock() != com.wavesurvivor.registry.ModBlocks.ALTAR_RUNIC.get()) {
             player.sendSystemMessage(Component.literal(com.wavesurvivor.i18n.WSLang.t("srv.ce_block_n_est_pas_un_autel_runique")));

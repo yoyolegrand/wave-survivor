@@ -88,7 +88,7 @@ public class AltarZone {
             BlockPos p = new BlockPos(column.getX(), altar.getY() + dy, column.getZ());
             BlockState st = level.getBlockState(p);
             if (st.isAir() || !st.getFluidState().isEmpty()) continue;
-            if (st.is(ModBlocks.ALTAR_RUNIC.get())) continue;          // l'autel : on regarde en dessous
+            if (MonolithParts.isMonolith(st)) continue;               // l'autel (3 blocs) : on regarde en dessous
             if (st.canBeReplaced()) continue;                           // herbes, fleurs, neige fine...
             if (!st.isCollisionShapeFullBlock(level, p)) return false;  // dalle, clôture... : on ne touche pas
             if (st.hasBlockEntity() || st.getDestroySpeed(level, p) < 0) return false;
@@ -100,7 +100,7 @@ public class AltarZone {
             BlockPos above = p.above();
             BlockState aboveSt = level.getBlockState(above);
             if (!aboveSt.isAir() && aboveSt.canBeReplaced() && aboveSt.getFluidState().isEmpty()
-                    && !aboveSt.is(ModBlocks.ALTAR_RUNIC.get())) {
+                    && !MonolithParts.isMonolith(aboveSt)) {
                 level.setBlock(above, Blocks.AIR.defaultBlockState(), 3);
             }
 

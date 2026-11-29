@@ -177,6 +177,11 @@ public class WaveSurvivorMod {
         MinecraftForge.EVENT_BUS.register(new com.wavesurvivor.horde.editor.HordeEditSessions.Events());
         // Hordes : les poissons d'argent n'infestent plus la pierre
         MinecraftForge.EVENT_BUS.register(new com.wavesurvivor.horde.SilverfishGuard());
+        MinecraftForge.EVENT_BUS.register(com.wavesurvivor.item.ArmorAttributeGuard.class);   // 2.2 : attributs de nos armures toujours présents
+        // 2.2 — Compat facultative Project MMO (prérequis ignorés pendant la Conquête)
+        if (net.minecraftforge.fml.ModList.get().isLoaded("pmmo")) MinecraftForge.EVENT_BUS.register(new com.wavesurvivor.compat.PmmoCompat.PmmoEvents());
+        // 2.2 : Passive Skill Tree (facultatif) — bonus scellés pendant la Conquête si activé
+        if (net.minecraftforge.fml.ModList.get().isLoaded(com.wavesurvivor.compat.PstCompat.MODID)) MinecraftForge.EVENT_BUS.register(new com.wavesurvivor.compat.PstCompat.PstEvents());
 
         LOADED_CONFIG = ConfigLoader.loadOrCreateDefault();
         CustomEntityRegistry.init(LOADED_CONFIG);

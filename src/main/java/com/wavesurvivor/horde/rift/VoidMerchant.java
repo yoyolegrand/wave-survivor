@@ -160,7 +160,7 @@ public final class VoidMerchant {
 
     private static void spawn(ServerLevel l, boolean fx) {
         if (spot == null) return;
-        if (entity != null && l.getEntity(entity) instanceof WanderingTrader t && t.isAlive()) return;
+        if (entity != null && com.wavesurvivor.horde.merchant.WsVillagers.find(l, entity) instanceof net.minecraft.world.entity.Mob t && t.isAlive()) return;   // 2.2 : ou son remplaçant
         WanderingTrader t = EntityType.WANDERING_TRADER.create(l);
         if (t == null) return;
         t.moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, yaw, 0f);
@@ -173,8 +173,9 @@ public final class VoidMerchant {
         t.setCustomName(Component.literal("§d" + WSLang.t("rift.merchant.name")));
         t.setCustomNameVisible(true);
         t.addTag(TAG);
-        if (!l.addFreshEntity(t)) return;
-        entity = t.getUUID();
+        net.minecraft.world.entity.Entity placed = com.wavesurvivor.horde.merchant.WsVillagers.summon(l, t);   // 2.2 : type « invoqué »
+        if (placed == null) return;
+        entity = placed.getUUID();
         if (fx) {
             l.sendParticles(ParticleTypes.REVERSE_PORTAL, t.getX(), t.getY() + 1, t.getZ(), 80, 0.5, 1, 0.5, 0.2);
             l.playSound(null, spot, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.NEUTRAL, 3f, 0.7f);
@@ -319,8 +320,8 @@ public final class VoidMerchant {
     // ─── Événements ───
 
     @Mod.EventBusSubscriber(modid = WaveSurvivorMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
-    public static final class Events {
-        private Events() {}
+    public static final class VoidMerchantEvents {
+        private VoidMerchantEvents() {}
 
         /** Clic droit sur le marchand : sa boutique (jamais l'écran d'échange vanilla). */
         @SubscribeEvent

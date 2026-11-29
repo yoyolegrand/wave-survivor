@@ -1,0 +1,11 @@
+{
+  "loader": "forge:obj",
+  "model": "wavesurvivor:models/block/monolith/monolith_rune.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "emissive_ambient": false,
+  "textures": {
+    "particle": "wavesurvivor:block/monolith/monolith_body"
+  }
+}

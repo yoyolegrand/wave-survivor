@@ -85,7 +85,7 @@ final class RiftFortress {
         if (cached != null) return cached;
         Form f = new Form();
         f.id = id;
-        try (InputStream in = RiftFortress.class.getResourceAsStream("/data/wavesurvivor/rift/fortress_" + id + ".json")) {
+        try (InputStream in = RiftSwaps.open("fortress_" + id + ".json", builtin(id))) {   // 2.2 : jar, ou config/wavesurvivor/rift/ (nouveaux id)
             if (in == null) throw new IllegalStateException("plan de forteresse introuvable : " + id);
             JsonObject o = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
             for (var e : o.getAsJsonObject("palette").entrySet()) {
@@ -128,12 +128,25 @@ final class RiftFortress {
         return f;
     }
 
-    /** Choisit la forme de cette Faille : {@code choice} = identifiant, « random » ou vide (la première). */
+    /** Plan livré avec le mod (les fichiers de la config du même nom sont ignorés). */
+    static boolean builtin(String id) {
+        for (String s : FORM_IDS) if (s.equalsIgnoreCase(id)) return true;
+        return false;
+    }
+
+    /**
+     * Choisit la forme de cette Faille : {@code choice} = identifiant (plan du mod, ou fichier config/wavesurvivor/rift/fortress_&lt;id&gt;.json),
+     * « random » (parmi les plans du mod) ou vide (la première). Plan introuvable ou illisible : la première, avec un avertissement.
+     */
     static void select(String choice) {
         String id = FORM_IDS[0];
         if ("random".equalsIgnoreCase(choice)) id = FORM_IDS[RNG.nextInt(FORM_IDS.length)];
-        else if (choice != null) for (String s : FORM_IDS) if (s.equalsIgnoreCase(choice)) id = s;
+        else if (choice != null && !choice.isBlank()) {
+            id = choice.trim().toLowerCase(java.util.Locale.ROOT);
+            for (String s : FORM_IDS) if (s.equalsIgnoreCase(choice)) id = s;
+        }
         Form f = load(id);
+        if (f == null && !id.equals(FORM_IDS[0])) WaveSurvivorMod.LOGGER.warn("[Faille] Forteresse « {} » introuvable : plan par défaut.", id);
         current = f != null ? f : load(FORM_IDS[0]);
         WaveSurvivorMod.LOGGER.info("[Faille] Forteresse : {}", current != null ? current.id : "aucune (plan illisible)");
     }
@@ -211,7 +224,7 @@ final class RiftFortress {
                 int depth = 3 + (int) Math.round((1 - d / to) * 6);
                 for (int k = 0; k < depth; k++) {
                     BlockState st = k == 0 ? (d > to - 1.5 ? edge : ((dx + dz) & 1) == 0 ? tileA : tileB) : rock;
-                    l.setBlock(m.set(c.getX() + dx, c.getY() - k, c.getZ() + dz), st, 2);
+                    l.setBlock(m.set(c.getX() + dx, c.getY() - k, c.getZ() + dz), RiftSwaps.sw(st), 2);
                 }
             }
         }
@@ -277,7 +290,7 @@ final class RiftFortress {
                 for (int x = 0; x < row.length(); x++) {
                     BlockState st = f.pal.get(row.charAt(x));
                     if (st == null || st.isAir()) continue;
-                    CELLS.get(classify(f, x, y, z, st)).add(new Cell(x, y, z, st, 0, w(jobSr, new int[]{x, y, z})));
+                    CELLS.get(classify(f, x, y, z, st)).add(new Cell(x, y, z, RiftSwaps.sw(st), 0, w(jobSr, new int[]{x, y, z})));
                 }
             }
         }
@@ -452,6 +465,7 @@ final class RiftFortress {
                 for (int x = 0; x < row.length(); x++) {
                     BlockState st = f.pal.get(row.charAt(x));
                     if (st == null || st.isAir()) continue;
+                    st = RiftSwaps.sw(st);   // 2.2 : thème de la horde
                     BlockPos p = w(jobSr, new int[]{x, jobY, jobZ});
                     l.setBlock(m.set(p), st, 2);
                     budget--;

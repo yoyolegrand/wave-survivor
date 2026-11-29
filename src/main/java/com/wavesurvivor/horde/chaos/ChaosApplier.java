@@ -345,10 +345,11 @@ public class ChaosApplier {
                     event.trades.size(), offers.size());
         }
 
-        if (level.addFreshEntity(villager)) {
+        net.minecraft.world.entity.Entity placed = com.wavesurvivor.horde.merchant.WsVillagers.summon(level, villager);   // 2.2 : type « invoqué »
+        if (placed != null) {
             int lifetimeSec = event.lifetime > 0 ? event.lifetime : 120;
             int lifetimeTicks = Math.max(200, lifetimeSec * 20);
-            ChaosTracker.schedule(villager.getId(), server.getTickCount() + lifetimeTicks);
+            ChaosTracker.schedule(placed.getUUID(), server.getTickCount() + lifetimeTicks);
 
             WaveSurvivorMod.LOGGER.info("[Chaos] Marchand spawné en ({},{},{}) — {} trades, lifetime {}s",
                     pos.getX(), pos.getY(), pos.getZ(),

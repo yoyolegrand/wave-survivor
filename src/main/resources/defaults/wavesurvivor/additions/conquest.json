@@ -650,7 +650,7 @@
                   "attributes": [
                     {
                       "attr": "minecraft:generic.max_health",
-                      "amount": 2,
+                      "amount": 6,
                       "op": "add"
                     }
                   ],
@@ -694,7 +694,7 @@
                 },
                 "4": {
                   "items": [],
-                  "feet": "minecraft:chainmail_boots"
+                  "feet": "dungeons_and_combat:copper_boots"
                 },
                 "5": {
                   "items": [
@@ -711,29 +711,29 @@
                       "count": 2
                     }
                   ],
-                  "chest": "minecraft:chainmail_chestplate"
+                  "chest": "dungeons_and_combat:copper_chestplate"
                 },
                 "7": {
                   "items": [],
-                  "head": "minecraft:iron_helmet"
+                  "head": "dungeons_and_combat:steel_helmet"
                 },
                 "8": {
                   "items": [],
-                  "legs": "minecraft:chainmail_leggings",
-                  "feet": "minecraft:iron_boots"
+                  "legs": "dungeons_and_combat:steel_leggings",
+                  "feet": "dungeons_and_combat:steel_boots"
                 },
                 "9": {
                   "items": [],
-                  "chest": "minecraft:iron_chestplate"
+                  "chest": "dungeons_and_combat:steel_chestplate",
+                  "off": "dungeons_and_combat:iron_shield"
                 },
                 "10": {
                   "items": [
                     {
-                      "item": "minecraft:iron_sword{Enchantments:[{id:\"minecraft:sharpness\",lvl:1s}]}",
+                      "item": "dungeons_and_combat:steel_sword{Enchantments:[{id:\"minecraft:sharpness\",lvl:1s}]}",
                       "count": 1
                     }
-                  ],
-                  "legs": "minecraft:iron_leggings"
+                  ]
                 }
               }
             },
@@ -767,38 +767,657 @@
                 },
                 "3": {
                   "items": [],
-                  "head": "minecraft:leather_helmet"
+                  "head": "dungeons_and_combat:copper_helmet"
+                },
+                "4": {
+                  "items": [],
+                  "legs": "minecraft:leather_leggings"
                 },
                 "5": {
                   "items": [
                     {
-                      "item": "minecraft:iron_sword",
+                      "item": "dungeons_and_combat:bronze_sword",
+                      "count": 1
+                    }
+                  ],
+                  "chest": "dungeons_and_combat:copper_chestplate"
+                },
+                "6": {
+                  "items": [],
+                  "feet": "dungeons_and_combat:copper_boots"
+                },
+                "7": {
+                  "items": [
+                    {
+                      "item": "minecraft:golden_apple",
+                      "count": 2
+                    }
+                  ]
+                },
+                "8": {
+                  "items": [],
+                  "legs": "minecraft:chainmail_leggings"
+                },
+                "9": {
+                  "items": [],
+                  "off": "dungeons_and_combat:copper_shield"
+                },
+                "10": {
+                  "items": [
+                    {
+                      "item": "dungeons_and_combat:silver_sword{Enchantments:[{id:\"minecraft:sharpness\",lvl:1s}]}",
+                      "count": 1
+                    }
+                  ]
+                }
+              }
+            },
+            "veteran": {
+              "levels": {
+                "1": {
+                  "items": [
+                    {
+                      "item": "minecraft:stone_sword",
+                      "count": 1
+                    },
+                    {
+                      "item": "minecraft:bread",
+                      "count": 4
+                    }
+                  ],
+                  "off": "dungeons_and_combat:old_shield",
+                  "head": "dungeons_and_combat:forgotten_knight_helmet",
+                  "chest": "minecraft:leather_chestplate"
+                },
+                "2": {
+                  "items": [
+                    {
+                      "item": "minecraft:cooked_beef",
+                      "count": 4
+                    }
+                  ],
+                  "feet": "dungeons_and_combat:forgotten_knight_boots"
+                },
+                "3": {
+                  "items": [],
+                  "legs": "minecraft:leather_leggings"
+                },
+                "4": {
+                  "items": [
+                    {
+                      "item": "minecraft:golden_apple",
+                      "count": 2
+                    }
+                  ]
+                },
+                "5": {
+                  "items": [
+                    {
+                      "item": "dungeons_and_combat:deserter_steel_sword",
+                      "count": 1
+                    }
+                  ]
+                },
+                "6": {
+                  "items": [
+                    {
+                      "item": "minecraft:cooked_beef",
+                      "count": 8
+                    }
+                  ]
+                },
+                "7": {
+                  "items": [],
+                  "legs": "dungeons_and_combat:forgotten_knight_leggings"
+                },
+                "8": {
+                  "items": [
+                    {
+                      "item": "wavesurvivor:bandage",
+                      "count": 2
+                    }
+                  ]
+                },
+                "9": {
+                  "items": [],
+                  "chest": "dungeons_and_combat:forgotten_knight_chestplate"
+                },
+                "10": {
+                  "items": [
+                    {
+                      "item": "dungeons_and_combat:deserter_steel_sword{Enchantments:[{id:\"minecraft:sharpness\",lvl:1s}]}",
+                      "count": 1
+                    }
+                  ],
+                  "off": "dungeons_and_combat:iron_shield"
+                }
+              }
+            },
+            "archer": {
+              "levels": {
+                "1": {
+                  "items": [
+                    {
+                      "item": "minecraft:bow",
+                      "count": 1
+                    },
+                    {
+                      "item": "minecraft:arrow",
+                      "count": 24
+                    },
+                    {
+                      "item": "dungeons_and_combat:copper_dagger",
+                      "count": 1
+                    },
+                    {
+                      "item": "minecraft:bread",
+                      "count": 4
+                    }
+                  ],
+                  "chest": "minecraft:leather_chestplate"
+                },
+                "2": {
+                  "items": [
+                    {
+                      "item": "minecraft:arrow",
+                      "count": 40
+                    },
+                    {
+                      "item": "wavesurvivor:blessed_arrow",
+                      "count": 8
+                    }
+                  ],
+                  "feet": "minecraft:leather_boots"
+                },
+                "3": {
+                  "items": [],
+                  "head": "dungeons_and_combat:rogue_helmet"
+                },
+                "4": {
+                  "items": [],
+                  "feet": "dungeons_and_combat:rogue_boots"
+                },
+                "5": {
+                  "items": [
+                    {
+                      "item": "minecraft:bow{Enchantments:[{id:\"minecraft:power\",lvl:1s}]}",
+                      "count": 1
+                    }
+                  ],
+                  "chest": "dungeons_and_combat:rogue_chestplate"
+                },
+                "6": {
+                  "items": [
+                    {
+                      "item": "minecraft:arrow",
+                      "count": 56
+                    }
+                  ],
+                  "legs": "dungeons_and_combat:rogue_leggings"
+                },
+                "7": {
+                  "items": [
+                    {
+                      "item": "dungeons_and_combat:iron_dagger",
+                      "count": 1
+                    }
+                  ]
+                },
+                "8": {
+                  "items": [
+                    {
+                      "item": "minecraft:bow{Enchantments:[{id:\"minecraft:power\",lvl:2s}]}",
+                      "count": 1
+                    },
+                    {
+                      "item": "wavesurvivor:blessed_arrow",
+                      "count": 16
+                    }
+                  ]
+                },
+                "9": {
+                  "items": [
+                    {
+                      "item": "minecraft:spectral_arrow",
+                      "count": 16
+                    }
+                  ]
+                },
+                "10": {
+                  "items": [
+                    {
+                      "item": "irons_spellbooks:autoloader_crossbow",
+                      "count": 1
+                    },
+                    {
+                      "item": "minecraft:arrow",
+                      "count": 64
+                    }
+                  ]
+                }
+              }
+            },
+            "raider": {
+              "levels": {
+                "1": {
+                  "items": [
+                    {
+                      "item": "dungeons_and_combat:copper_axe",
+                      "count": 1
+                    },
+                    {
+                      "item": "wavesurvivor:conquest_breach_charge",
+                      "count": 1
+                    },
+                    {
+                      "item": "minecraft:bread",
+                      "count": 4
+                    }
+                  ],
+                  "chest": "dungeons_and_combat:vagabond_chestplate"
+                },
+                "2": {
+                  "items": [
+                    {
+                      "item": "wavesurvivor:conquest_breach_charge",
+                      "count": 2
+                    },
+                    {
+                      "item": "wavesurvivor:lanterne_vigie",
+                      "count": 1
+                    }
+                  ],
+                  "feet": "dungeons_and_combat:vagabond_boots"
+                },
+                "3": {
+                  "items": [],
+                  "head": "dungeons_and_combat:vagabond_helmet"
+                },
+                "4": {
+                  "items": [],
+                  "legs": "dungeons_and_combat:vagabond_leggings"
+                },
+                "5": {
+                  "items": [
+                    {
+                      "item": "dungeons_and_combat:iron_axe",
+                      "count": 1
+                    }
+                  ],
+                  "chest": "dungeons_and_combat:rogue_chestplate"
+                },
+                "6": {
+                  "items": [
+                    {
+                      "item": "wavesurvivor:conquest_breach_charge",
+                      "count": 3
+                    }
+                  ],
+                  "feet": "dungeons_and_combat:rogue_boots"
+                },
+                "7": {
+                  "items": [],
+                  "head": "dungeons_and_combat:rogue_helmet"
+                },
+                "8": {
+                  "items": [
+                    {
+                      "item": "dungeons_and_combat:iron_axe{Enchantments:[{id:\"minecraft:sharpness\",lvl:1s}]}",
+                      "count": 1
+                    }
+                  ],
+                  "legs": "dungeons_and_combat:bounty_hunter_leggings"
+                },
+                "9": {
+                  "items": [],
+                  "chest": "dungeons_and_combat:bounty_hunter_chestplate"
+                },
+                "10": {
+                  "items": [
+                    {
+                      "item": "dungeons_and_combat:iron_axe{Enchantments:[{id:\"minecraft:sharpness\",lvl:2s}]}",
+                      "count": 1
+                    }
+                  ],
+                  "feet": "dungeons_and_combat:bounty_hunter_boots"
+                }
+              }
+            },
+            "alchemist": {
+              "levels": {
+                "1": {
+                  "items": [
+                    {
+                      "item": "dungeons_and_combat:copper_dagger",
+                      "count": 1
+                    },
+                    {
+                      "item": "wavesurvivor:acid_vial",
+                      "count": 2
+                    },
+                    {
+                      "item": "wavesurvivor:conquest_flask#0",
+                      "count": 1
+                    },
+                    {
+                      "item": "wavesurvivor:conquest_flask#1",
+                      "count": 1
+                    },
+                    {
+                      "item": "wavesurvivor:conquest_flask#2",
+                      "count": 1
+                    },
+                    {
+                      "item": "wavesurvivor:elixir_force",
+                      "count": 1
+                    },
+                    {
+                      "item": "minecraft:bread",
+                      "count": 4
+                    }
+                  ],
+                  "chest": "minecraft:leather_chestplate"
+                },
+                "2": {
+                  "items": [
+                    {
+                      "item": "minecraft:splash_potion{Potion:\"minecraft:healing\"}",
+                      "count": 2
+                    }
+                  ],
+                  "feet": "minecraft:leather_boots"
+                },
+                "3": {
+                  "items": [],
+                  "head": "irons_spellbooks:plagued_helmet"
+                },
+                "4": {
+                  "items": [
+                    {
+                      "item": "wavesurvivor:conquest_flask#3",
+                      "count": 1
+                    }
+                  ],
+                  "legs": "minecraft:leather_leggings"
+                },
+                "5": {
+                  "items": [
+                    {
+                      "item": "dungeons_and_combat:silver_dagger",
+                      "count": 1
+                    },
+                    {
+                      "item": "wavesurvivor:conquest_flask#4",
                       "count": 1
                     }
                   ],
                   "chest": "minecraft:chainmail_chestplate"
                 },
                 "6": {
-                  "items": [],
-                  "feet": "minecraft:chainmail_boots"
+                  "items": [
+                    {
+                      "item": "wavesurvivor:acid_vial",
+                      "count": 4
+                    }
+                  ]
+                },
+                "7": {
+                  "items": [
+                    {
+                      "item": "wavesurvivor:elixir_resistance",
+                      "count": 1
+                    }
+                  ]
                 },
                 "8": {
+                  "items": [
+                    {
+                      "item": "minecraft:splash_potion{Potion:\"minecraft:healing\"}",
+                      "count": 3
+                    },
+                    {
+                      "item": "wavesurvivor:acid_grenade",
+                      "count": 2
+                    }
+                  ]
+                },
+                "9": {
                   "items": [],
-                  "head": "minecraft:chainmail_helmet",
-                  "legs": "minecraft:chainmail_leggings"
+                  "chest": "dungeons_and_combat:counselor_chestplate"
                 },
                 "10": {
                   "items": [
                     {
-                      "item": "minecraft:golden_apple",
+                      "item": "dungeons_and_combat:ceremonial_dagger",
+                      "count": 1
+                    },
+                    {
+                      "item": "wavesurvivor:elixir_force",
                       "count": 2
                     }
-                  ],
-                  "chest": "minecraft:iron_chestplate"
+                  ]
                 }
               }
             }
-          }
+          },
+          "arenas": [
+            {
+              "id": "burning_arena",
+              "requiresMod": "cataclysm",
+              "source": {
+                "type": "structure",
+                "id": "cataclysm:burning_arena"
+              },
+              "foundation": "minecraft:blackstone",
+              "playerSpawn": "auto",
+              "bossSpawn": "center",
+              "strip": {
+                "containers": true,
+                "spawners": true,
+                "blocks": [
+                  "cataclysm:altar_of_fire",
+                  "cataclysm:altar_of_void",
+                  "cataclysm:altar_of_amethyst",
+                  "cataclysm:altar_of_abyss",
+                  "cataclysm:goddess_statue",
+                  "cataclysm:cursed_tombstone",
+                  "cataclysm:boss_respawner",
+                  "minecraft:jigsaw",
+                  "minecraft:structure_block"
+                ],
+                "entities": true
+              }
+            },
+            {
+              "id": "soul_black_smith",
+              "requiresMod": "cataclysm",
+              "source": {
+                "type": "structure",
+                "id": "cataclysm:soul_black_smith"
+              },
+              "foundation": "minecraft:basalt",
+              "playerSpawn": "auto",
+              "bossSpawn": "center",
+              "strip": {
+                "containers": true,
+                "spawners": true,
+                "blocks": [
+                  "cataclysm:altar_of_fire",
+                  "cataclysm:altar_of_void",
+                  "cataclysm:altar_of_amethyst",
+                  "cataclysm:altar_of_abyss",
+                  "cataclysm:goddess_statue",
+                  "cataclysm:cursed_tombstone",
+                  "cataclysm:boss_respawner",
+                  "minecraft:jigsaw",
+                  "minecraft:structure_block"
+                ],
+                "entities": true
+              }
+            },
+            {
+              "id": "ancient_factory",
+              "requiresMod": "cataclysm",
+              "source": {
+                "type": "structure",
+                "id": "cataclysm:ancient_factory"
+              },
+              "foundation": "minecraft:deepslate",
+              "playerSpawn": "auto",
+              "bossSpawn": "center",
+              "strip": {
+                "containers": true,
+                "spawners": true,
+                "blocks": [
+                  "cataclysm:altar_of_fire",
+                  "cataclysm:altar_of_void",
+                  "cataclysm:altar_of_amethyst",
+                  "cataclysm:altar_of_abyss",
+                  "cataclysm:goddess_statue",
+                  "cataclysm:cursed_tombstone",
+                  "cataclysm:boss_respawner",
+                  "minecraft:jigsaw",
+                  "minecraft:structure_block"
+                ],
+                "entities": true
+              }
+            },
+            {
+              "id": "ruined_citadel",
+              "requiresMod": "cataclysm",
+              "source": {
+                "type": "structure",
+                "id": "cataclysm:ruined_citadel"
+              },
+              "foundation": "minecraft:end_stone",
+              "playerSpawn": "auto",
+              "bossSpawn": "center",
+              "strip": {
+                "containers": true,
+                "spawners": true,
+                "blocks": [
+                  "cataclysm:altar_of_fire",
+                  "cataclysm:altar_of_void",
+                  "cataclysm:altar_of_amethyst",
+                  "cataclysm:altar_of_abyss",
+                  "cataclysm:goddess_statue",
+                  "cataclysm:cursed_tombstone",
+                  "cataclysm:boss_respawner",
+                  "minecraft:jigsaw",
+                  "minecraft:structure_block"
+                ],
+                "entities": true
+              }
+            },
+            {
+              "id": "frosted_prison",
+              "requiresMod": "cataclysm",
+              "source": {
+                "type": "structure",
+                "id": "cataclysm:frosted_prison"
+              },
+              "foundation": "minecraft:packed_ice",
+              "playerSpawn": "auto",
+              "bossSpawn": "center",
+              "strip": {
+                "containers": true,
+                "spawners": true,
+                "blocks": [
+                  "cataclysm:altar_of_fire",
+                  "cataclysm:altar_of_void",
+                  "cataclysm:altar_of_amethyst",
+                  "cataclysm:altar_of_abyss",
+                  "cataclysm:goddess_statue",
+                  "cataclysm:cursed_tombstone",
+                  "cataclysm:boss_respawner",
+                  "minecraft:jigsaw",
+                  "minecraft:structure_block"
+                ],
+                "entities": true
+              }
+            },
+            {
+              "id": "cursed_pyramid",
+              "requiresMod": "cataclysm",
+              "source": {
+                "type": "structure",
+                "id": "cataclysm:cursed_pyramid"
+              },
+              "foundation": "minecraft:sandstone",
+              "playerSpawn": "auto",
+              "bossSpawn": "center",
+              "strip": {
+                "containers": true,
+                "spawners": true,
+                "blocks": [
+                  "cataclysm:altar_of_fire",
+                  "cataclysm:altar_of_void",
+                  "cataclysm:altar_of_amethyst",
+                  "cataclysm:altar_of_abyss",
+                  "cataclysm:goddess_statue",
+                  "cataclysm:cursed_tombstone",
+                  "cataclysm:boss_respawner",
+                  "minecraft:jigsaw",
+                  "minecraft:structure_block"
+                ],
+                "entities": true
+              }
+            },
+            {
+              "id": "sunken_city_boss",
+              "requiresMod": "cataclysm",
+              "source": {
+                "type": "template",
+                "id": "cataclysm:sunken_city_lower"
+              },
+              "foundation": "minecraft:prismarine",
+              "playerSpawn": "auto",
+              "bossSpawn": "center",
+              "strip": {
+                "containers": true,
+                "spawners": true,
+                "blocks": [
+                  "cataclysm:altar_of_fire",
+                  "cataclysm:altar_of_void",
+                  "cataclysm:altar_of_amethyst",
+                  "cataclysm:altar_of_abyss",
+                  "cataclysm:goddess_statue",
+                  "cataclysm:cursed_tombstone",
+                  "cataclysm:boss_respawner",
+                  "minecraft:jigsaw",
+                  "minecraft:structure_block"
+                ],
+                "entities": true
+              }
+            },
+            {
+              "id": "acropolis_boss",
+              "requiresMod": "cataclysm",
+              "source": {
+                "type": "template",
+                "id": "cataclysm:acropolis_2"
+              },
+              "foundation": "minecraft:prismarine_bricks",
+              "playerSpawn": "auto",
+              "bossSpawn": "center",
+              "strip": {
+                "containers": true,
+                "spawners": true,
+                "blocks": [
+                  "cataclysm:altar_of_fire",
+                  "cataclysm:altar_of_void",
+                  "cataclysm:altar_of_amethyst",
+                  "cataclysm:altar_of_abyss",
+                  "cataclysm:goddess_statue",
+                  "cataclysm:cursed_tombstone",
+                  "cataclysm:boss_respawner",
+                  "minecraft:jigsaw",
+                  "minecraft:structure_block"
+                ],
+                "entities": true
+              }
+            }
+          ]
         }
       }
     }

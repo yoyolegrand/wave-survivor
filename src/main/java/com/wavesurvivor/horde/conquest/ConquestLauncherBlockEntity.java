@@ -36,7 +36,7 @@ public class ConquestLauncherBlockEntity extends BlockEntity {
     /** Rayon d'embarquement (blocs). */
     public static final double RADIUS = 6;
     /** Attaches des chaînes sur les bornes (px). */
-    public static final double[][] POSTS = {{1.5, 1.5}, {14.5, 1.5}, {1.5, 14.5}, {14.5, 14.5}};
+    public static final double[][] POSTS = {{1.6, 1.6}, {14.4, 1.6}, {1.6, 14.4}, {14.4, 14.4}};   // HD : centres des bornes (px)
 
     private boolean launching;
     private long animStart;

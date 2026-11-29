@@ -1963,7 +1963,7 @@ public class HordeEditorScreen extends Screen {
         flowWrap = true;   // les lignes trop longues passent à la ligne au lieu de déborder du panneau
         JsonObject r = HordeJson.obj(cd(), "rift");
         // 5 sous-onglets de même largeur, sur toute la largeur du panneau
-        String[] subs = {"ui.rift.sub_start", "ui.rift.sub_siege", "ui.rift.sub_titan", "ui.rift.sub_skills", "ui.rift.sub_battle", "ui.rift.sub_meteors", "ui.rift.sub_islets"};
+        String[] subs = {"ui.rift.sub_start", "ui.rift.sub_siege", "ui.rift.sub_titan", "ui.rift.sub_champion", "ui.rift.sub_anim", "ui.rift.sub_skills", "ui.rift.sub_battle", "ui.rift.sub_meteors", "ui.rift.sub_islets", "ui.rift.sub_theme"};
         int bw = (W - 20 - 4 * (subs.length - 1)) / subs.length;
         for (int i = 0; i < subs.length; i++) {
             final int k = i;
@@ -1974,10 +1974,13 @@ public class HordeEditorScreen extends Screen {
         switch (riftSub) {
             case 1 -> buildRiftSiege(r, x, y);
             case 2 -> buildRiftTitan(r, x, y);
-            case 3 -> buildRiftSkills(r, x, y);
-            case 4 -> buildRiftBattle(r, x, y);
-            case 5 -> buildRiftMeteors(r, x, y);
-            case 6 -> buildRiftIslets(r, x, y);
+            case 3 -> buildRiftChampion(r, x, y);   // 2.2 : champion invoqué (entité, équipement, butin)
+            case 4 -> buildRiftAnims(r, x, y);      // 2.2 : animations d'un Titan venu d'un autre mod
+            case 5 -> buildRiftSkills(r, x, y);
+            case 6 -> buildRiftBattle(r, x, y);
+            case 7 -> buildRiftMeteors(r, x, y);
+            case 8 -> buildRiftIslets(r, x, y);
+            case 9 -> buildRiftTheme(r, x, y);   // 2.2 : thème de la horde (blocs, plans)
             default -> buildRiftStart(r, x, y);
         }
     }
@@ -2012,7 +2015,7 @@ public class HordeEditorScreen extends Screen {
     /** Sections de la Conquête (barre principale de l'éditeur pour une horde « conquest »). */
     private static final String[] CONQ_SECTIONS = {"ui.conq.tab.run", "ui.conq.tab.threat", "ui.conq.tab.objectives", "ui.conq.tab.map",
             "ui.conq.tab.events", "ui.conq.tab.banners", "ui.conq.tab.monsters", "ui.conq.tab.themes", "ui.conq.tab.loot", "ui.conq.tab.rooms",
-            "ui.conq.tab.bless"};
+            "ui.conq.tab.bless", "ui.conq.tab.arenas"};
     /** Onglets de la horde encore utiles en Conquête (stats des monstres, boss, autel, aperçu). */
     private static final int[] CONQ_HORDE_TABS = {T_GENERAL, T_MOBS, T_BOSS, T_ALTAR, T_PREVIEW};
 
@@ -2064,7 +2067,7 @@ public class HordeEditorScreen extends Screen {
         flowWrap = true;
         JsonObject c = conq();
         String[] subs = {"ui.conq.sub_general", "ui.conq.sub_threat", "ui.conq.sub_objectives", "ui.conq.sub_map", "ui.conq.sub_events",
-                "ui.conq.sub_banners", "ui.conq.sub_monsters", "ui.conq.sub_themes", "ui.conq.sub_loot", "ui.conq.sub_rooms", "ui.conq.sub_bless"};
+                "ui.conq.sub_banners", "ui.conq.sub_monsters", "ui.conq.sub_themes", "ui.conq.sub_loot", "ui.conq.sub_rooms", "ui.conq.sub_bless", "ui.conq.sub_arenas"};
         switch (conqSub) {
             case 1 -> conqThreat(c, x, y);
             case 2 -> conqObjectives(c, x, y);
@@ -2076,8 +2079,85 @@ public class HordeEditorScreen extends Screen {
             case 8 -> conqLoot(c, x, y);
             case 9 -> conqRooms(c, x, y);
             case 10 -> conqBlessings(c, x, y);
+            case 11 -> conqArenas(c, x, y);   // 2.2 : arènes de boss
             default -> conqGeneral(c, x, y);
         }
+    }
+
+    // ─── 2.2 — Arènes de boss (structures ou gabarits d'un mod, posés à part, reliés par un portail) ───
+
+    private static String arenaNewSrc = "", arenaNewId = "";
+    private static boolean arenaNewTemplate;
+
+    private void conqArenas(JsonObject c, int x, int y) {
+        com.google.gson.JsonArray arr = c.has("arenas") && c.get("arenas").isJsonArray() ? c.getAsJsonArray("arenas") : new com.google.gson.JsonArray();
+        if (!c.has("arenas")) c.add("arenas", arr);
+        labelWrap(x, y, t("ui.conq.arenas_help"), W - 24);
+        y += 24;
+        colHeads(y, x, "ui.conq.arena_col_id", x + 130, "ui.conq.arena_col_source", x + 400, "ui.conq.arena_col_mod");
+        y += 11;
+        int rows = Math.max(3, (top + H - 90 - y) / 20), pages = Math.max(1, (arr.size() + rows - 1) / rows);
+        conqPage = Math.max(0, Math.min(conqPage, pages - 1));
+        for (int k = 0; k < rows; k++) {
+            int i = conqPage * rows + k;
+            if (i >= arr.size()) break;
+            JsonObject a = arr.get(i).getAsJsonObject();
+            int ry = y + k * 20;
+            String id = HordeJson.str(a, "id", "?");
+            JsonObject src = a.has("source") && a.get("source").isJsonObject() ? a.getAsJsonObject("source") : new JsonObject();
+            String type = HordeJson.str(src, "type", "structure"), sid = HordeJson.str(src, "id", "");
+            label(x, ry + 5, "§f" + fitText(id, 124));
+            label(x + 130, ry + 5, "§7" + t("ui.conq.arena_type_" + type) + " §f" + fitText(sid, 200));
+            String mod = HordeJson.str(a, "requiresMod", "");
+            boolean ok = mod.isEmpty() || net.minecraftforge.fml.ModList.get().isLoaded(mod);
+            label(x + 400, ry + 5, (ok ? "§a" : "§c") + (mod.isEmpty() ? "—" : mod));
+            button(x + 480, ry + 1, 60, "§b" + t("ui.conq.arena_test"), () -> {
+                if (minecraft.player != null) minecraft.player.connection.sendCommand("ws conquest arena test " + id);
+            }).setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(t("ui.conq.arena_test_tip"))));
+            final int idx = i;
+            button(x + 544, ry + 1, 18, "§c✖", () -> { arr.remove(idx); changed(); init(); });
+        }
+        if (pages > 1) {
+            int py = y + rows * 20 + 2;
+            button(x, py, 18, "◀", () -> { conqPage--; init(); });
+            label(x + 24, py + 5, "§7" + (conqPage + 1) + " / " + pages);
+            button(x + 60, py, 18, "▶", () -> { conqPage++; init(); });
+        }
+        // Ajout d'une arène perso
+        int ay = top + H - 62;
+        label(x, ay + 4, "§7" + t("ui.conq.arena_new"));
+        int ax = x + font.width(t("ui.conq.arena_new")) + 6;
+        text(ax, ay, 100, arenaNewId, s -> arenaNewId = s).setHint(Component.literal("§8id"));
+        button(ax + 104, ay - 1, 80, "§7" + t(arenaNewTemplate ? "ui.conq.arena_type_template" : "ui.conq.arena_type_structure"),
+                () -> { arenaNewTemplate = !arenaNewTemplate; init(); });
+        text(ax + 188, ay, 190, arenaNewSrc, s -> arenaNewSrc = s).setHint(Component.literal("§8mod:structure"));
+        button(ax + 382, ay - 1, 60, "§a+ " + t("ui.conq.arena_add"), () -> {
+            String id = arenaNewId.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
+            String src = arenaNewSrc.trim();
+            if (id.isEmpty() || !src.contains(":")) return;
+            JsonObject a = new JsonObject();
+            a.addProperty("id", id);
+            String ns = src.substring(0, src.indexOf(':'));
+            if (!ns.equals("minecraft") && !ns.equals("wavesurvivor")) a.addProperty("requiresMod", ns);
+            JsonObject s = new JsonObject();
+            s.addProperty("type", arenaNewTemplate ? "template" : "structure");
+            s.addProperty("id", src);
+            a.add("source", s);
+            a.addProperty("playerSpawn", "auto");
+            a.addProperty("bossSpawn", "center");
+            JsonObject strip = new JsonObject();
+            strip.addProperty("containers", true);
+            strip.addProperty("spawners", true);
+            strip.addProperty("entities", true);
+            strip.add("blocks", new com.google.gson.JsonArray());
+            a.add("strip", strip);
+            arr.add(a);
+            arenaNewId = "";
+            arenaNewSrc = "";
+            changed();
+            init();
+        });
+        hint(x, ay + 20, t("ui.conq.arena_hint"));
     }
 
     private void conqGeneral(JsonObject c, int x, int y) {
@@ -2108,12 +2188,58 @@ public class HordeEditorScreen extends Screen {
         cInt(c, "ui.conq.pay_over", "payGameOver", 50, 0, 300, 30);
         cDbl(c, "ui.conq.loot_ratio", "lootPrRatio", 0.333, 0, 5, 36);   // 2.2
         cInt(c, "ui.conq.top_size", "topSize", 10, 1, 50, 24);
+        boolean pmmo = !c.has("pmmoIgnoreRequirements") || c.get("pmmoIgnoreRequirements").getAsBoolean();   // 2.2 : compat PMMO
+        fBtn(170, t(pmmo ? "ui.conq.pmmo_on" : "ui.conq.pmmo_off"), () -> {
+            c.addProperty("pmmoIgnoreRequirements", !pmmo);
+            changed();
+            init();
+        });
+        if (com.wavesurvivor.compat.PstCompat.present()) {   // 2.2 : Passive Skill Tree scellé pendant la Conquête
+            JsonObject ps = c.has("passiveSkillTree") && c.get("passiveSkillTree").isJsonObject() ? c.getAsJsonObject("passiveSkillTree") : new JsonObject();
+            y = sec(x, next() + 2, "ui.conq.sec_pst");
+            flow(x, y);
+            boolean on = ps.has("suspendInConquest") && ps.get("suspendInConquest").getAsBoolean();
+            boolean items = ps.has("suspendItemBonuses") && ps.get("suspendItemBonuses").getAsBoolean();
+            boolean notify = !ps.has("notifyPlayer") || ps.get("notifyPlayer").getAsBoolean();
+            fBtn(170, t(on ? "ui.conq.pst_on" : "ui.conq.pst_off"), () -> { ps.addProperty("suspendInConquest", !on); c.add("passiveSkillTree", ps); changed(); init(); });
+            fBtn(170, t(items ? "ui.conq.pst_items_on" : "ui.conq.pst_items_off"), () -> { ps.addProperty("suspendItemBonuses", !items); c.add("passiveSkillTree", ps); changed(); init(); });
+            fBtn(150, t(notify ? "ui.conq.pst_notify_on" : "ui.conq.pst_notify_off"), () -> { ps.addProperty("notifyPlayer", !notify); c.add("passiveSkillTree", ps); changed(); init(); });
+            java.util.List<String> cur = new java.util.ArrayList<>();
+            if (ps.has("suspendedTrees") && ps.get("suspendedTrees").isJsonArray()) for (var e : ps.getAsJsonArray("suspendedTrees")) cur.add(e.getAsString());
+            else if (!ps.has("suspendedTrees")) cur.add("skilltree:main_tree");
+            y = next() + 2;
+            flow(x, y);
+            fl("§7" + t("ui.conq.pst_trees"));
+            for (String id : com.wavesurvivor.compat.PstCompat.treeIds()) {   // arbres connus du client (synchronisés par PST)
+                boolean has = cur.contains(id);
+                fBtn(Math.max(90, font.width(id) + 24), (has ? "§a☑ " : "§8☐ ") + id, () -> {
+                    if (has) cur.remove(id); else cur.add(id);
+                    com.google.gson.JsonArray a = new com.google.gson.JsonArray();
+                    for (String s : cur) a.add(s);
+                    ps.add("suspendedTrees", a);
+                    c.add("passiveSkillTree", ps);
+                    changed();
+                    init();
+                });
+            }
+            y = next() + 2;
+            flow(x, y);
+            fl("§7" + t("ui.conq.pst_ids"));
+            fText(300, String.join(", ", cur), s -> {   // saisie libre (arbres non listés)
+                com.google.gson.JsonArray a = new com.google.gson.JsonArray();
+                for (String part : s.split(",")) if (!part.isBlank()) a.add(part.trim());
+                ps.add("suspendedTrees", a);
+                c.add("passiveSkillTree", ps);
+            });
+            hint(x, next() + 2, t("ui.conq.pst_hint"));
+        }
         y = sec(x, next() + 2, "ui.conq.sec_end_items");
         flow(x, y);
         cInt(c, "ui.conq.end_relic", "endRelicPerWarlord", 1, 0, 16, 22);
         cInt(c, "ui.conq.end_shard", "endShardPerCursed", 1, 0, 16, 22);
         cInt(c, "ui.conq.end_key", "endKeyPerTreasure", 1, 0, 16, 22);
         hint(x, next() + 4, t("ui.conq.hint_general"));
+        hint(x, next() + 2, t("ui.conq.pmmo_hint"));
     }
 
     private void conqThreat(JsonObject c, int x, int y) {
@@ -2627,13 +2753,13 @@ public class HordeEditorScreen extends Screen {
             if (th == null || th.isEmpty() || th.contains(new com.google.gson.JsonPrimitive(themes[Math.min(conqThemeFilter, themes.length - 1)]))) shown.add(i);
         }
         int thW = 26, delW = 18;
-        int extra = conqBosses ? 154 + 70 : 118;
+        int extra = conqBosses ? 154 + 70 + 70 : 118;   // 2.2 : + arène
         int nameW = Math.min(250, W - 24 - extra - themes.length * (thW + 2) - delW - 16);
         int c1 = x + nameW + 6;                       // colonnes de chiffres juste après le nom
         int thX = c1 + extra;                         // thèmes
         // En-têtes
         colHeads(y, x + 20, conqBosses ? ("warlord".equals(conqBossRole) ? "ui.conq.col_warlord" : "ui.conq.col_guardian1") : "ui.conq.col_monster");
-        if (conqBosses) colHeads(y, c1, "ui.conq.col_role", c1 + 66, "ui.conq.col_weight1", c1 + 98, "ui.conq.col_forts");
+        if (conqBosses) colHeads(y, c1, "ui.conq.col_role", c1 + 66, "ui.conq.col_weight1", c1 + 98, "ui.conq.col_forts", c1 + 224, "ui.conq.col_arena");
         else colHeads(y, c1, "ui.conq.col_cost", c1 + 62, "ui.conq.col_from");
         for (int j = 0; j < themes.length; j++) label(thX + j * (thW + 2) + 2, y, "§8" + fitText(t("ui.conq.theme_short." + themes[j]), thW));
         y += 11;
@@ -2673,6 +2799,18 @@ public class HordeEditorScreen extends Screen {
                 button(c1 + 156, ry + 1, 64, (nsk > 0 ? "§d" : "§8") + fitText(com.wavesurvivor.i18n.WSLang.t("ui.conq.boss_skills_btn", nsk), 58),
                         () -> { conqBossSkills = idx; init(); })
                         .setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(t("ui.conq.tip_boss_skills"))));
+                // 2.2 — Arène du boss (aucune = sommet de la forteresse) : clic = arène suivante
+                java.util.List<String> ar = new java.util.ArrayList<>(java.util.List.of(""));
+                JsonObject cq = conq();
+                if (cq.has("arenas") && cq.get("arenas").isJsonArray())
+                    for (var el : cq.getAsJsonArray("arenas")) if (el.isJsonObject() && el.getAsJsonObject().has("id")) ar.add(el.getAsJsonObject().get("id").getAsString());
+                String cur = HordeJson.str(o, "arena", "");
+                button(c1 + 224, ry + 1, 66, (cur.isEmpty() ? "§8" + t("ui.conq.arena_none") : "§6" + fitText(cur, 60)), () -> {
+                    String nx = cycle(ar, HordeJson.str(o, "arena", ""), 1);
+                    if (nx.isEmpty()) o.remove("arena"); else o.addProperty("arena", nx);
+                    changed();
+                    init();
+                }).setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(t("ui.conq.tip_boss_arena"))));
             } else {
                 int auto = Math.max(1, (int) Math.round(Math.max(1, hp) / 20.0 * (1 + Math.max(0, dmg) / 6.0)));
                 tip(intBox(c1, ry + 2, 26, HordeJson.num(o, "conquestCost", 0), v -> { if (v <= 0) o.remove("conquestCost"); else o.addProperty("conquestCost", Math.min(999, v)); changed(); }), "ui.conq.tip_cost");
@@ -3686,7 +3824,8 @@ public class HordeEditorScreen extends Screen {
         fInt(30, HordeJson.num(r, "catalystGuardBoostPercent", 35), v -> r.addProperty("catalystGuardBoostPercent", Math.max(0, Math.min(300, v))));
         y = next() + 2;
         String fcur = HordeJson.str(r, "fortress", "citadelle");
-        button(x, y - 2, 260, t("ui.rift.fortress") + ("random".equalsIgnoreCase(fcur) ? t("ui.rift.fortress_random") : t("rift.fortress." + fcur)), () -> {
+        boolean fBuilt = java.util.List.of("citadelle", "ruche", "bastion", "ziggurat").contains(fcur.toLowerCase(java.util.Locale.ROOT));
+        button(x, y - 2, 260, t("ui.rift.fortress") + ("random".equalsIgnoreCase(fcur) ? t("ui.rift.fortress_random") : fBuilt ? t("rift.fortress." + fcur) : "§b" + fcur), () -> {
             String[] forms = {"citadelle", "ruche", "bastion", "ziggurat", "random"};
             int i = 0;
             for (int k = 0; k < forms.length; k++) if (forms[k].equalsIgnoreCase(fcur)) i = k;
@@ -3697,6 +3836,120 @@ public class HordeEditorScreen extends Screen {
         y += 22;
         y += hintH(x, y, t("ui.rift.hint_resources"));
         hint(x, y + 4, t("ui.rift.hint_siege"));
+    }
+
+    // ─── 2.2 — Faille › Champion : l'avatar invoqué par le Titan, réglé comme un monstre (œuf, équipement, butin) ───
+
+    private void buildRiftChampion(JsonObject r, int x, int y) {
+        y = sec(x, y, "ui.rift.sec_champion");
+        flow(x, y);
+        fl(t("ui.rift.champion_entity"));
+        fText(150, HordeJson.str(r, "titanAvatarEntity", "titan_champion"), v -> r.addProperty("titanAvatarEntity", v.trim()));
+        fBtn(16, "§e▼", () -> openEntityPicker(HordeJson.str(r, "titanAvatarEntity", ""), id -> r.addProperty("titanAvatarEntity", id)));
+        fBtn(28, t("ui.egg.btn"), () -> openEggPicker(id -> r.addProperty("titanAvatarEntity", id), false));
+        flow(x, next());
+        fl(t("ui.rift.avatar_hp"));
+        fInt(40, HordeJson.num(r, "titanAvatarHp", 250), v -> r.addProperty("titanAvatarHp", Math.max(0, Math.min(20000, v))));
+        fl(t("ui.rift.avatar_pct"));
+        fInt(26, HordeJson.num(r, "titanAvatarPercent", 8), v -> r.addProperty("titanAvatarPercent", Math.max(0, Math.min(100, v))));
+        fl(t("ui.rift.champion_max"));
+        fInt(22, HordeJson.num(r, "titanAvatarMax", 4), v -> r.addProperty("titanAvatarMax", Math.max(0, Math.min(20, v))));
+        String who = HordeJson.str(r, "titanAvatarEntity", "titan_champion");
+        int hy = next() + 4;
+        hy += hintH(x, hy, t(who.contains(":") ? "ui.rift.champion_hint_mob" : "ui.rift.champion_hint_catalog"));
+        setForm(r, "titanAvatarEquipment", "titanAvatarLoot", x, hy + 16, false);   // même formulaire que les monstres : inventaire pour choisir
+    }
+
+    // ─── 2.2 — Faille › Animations : compétence du Titan → animation propre de l'entité (Titan d'un autre mod) ───
+
+    private static final String[] TITAN_SKILL_TYPES = {"titan_meteors", "titan_tracking", "titan_lava", "titan_giant", "titan_stomp", "titan_rock",
+            "titan_beam", "titan_roar", "titan_charge", "titan_fist", "titan_building", "titan_avatars"};
+    private static final String[][] IGNIS_ANIMS = {{"titan_meteors", "MAGIC_ATTACK"}, {"titan_tracking", "MAGIC_ATTACK"}, {"titan_lava", "MAGIC_ATTACK"},
+            {"titan_giant", "ULTIMATE_ATTACK"}, {"titan_stomp", "EARTH_SHUDDERS_ATTACK"}, {"titan_rock", "SMASH_IN_AIR"}, {"titan_beam", "POKE_ATTACK"},
+            {"titan_roar", "PHASE_2"}, {"titan_charge", "BODY_CHECK_ATTACK1"}, {"titan_fist", "SMASH"}, {"titan_building", "HORIZONTAL_SWING_ATTACK"},
+            {"titan_avatars", "PHASE_3"}};
+
+    private void buildRiftAnims(JsonObject r, int x, int y) {
+        y = sec(x, y, "ui.rift.sec_anim");
+        JsonObject an = r.has("titanAnimations") && r.get("titanAnimations").isJsonObject() ? r.getAsJsonObject("titanAnimations") : new JsonObject();
+        y += hintH(x, y, t("ui.rift.anim_help")) + 4;
+        int colW = (W - 30) / 2;
+        for (int i = 0; i < TITAN_SKILL_TYPES.length; i++) {
+            String ty = TITAN_SKILL_TYPES[i];
+            int cx = x + (i % 2) * (colW + 10), cy = y + (i / 2) * 18;
+            label(cx, cy + 4, "§7" + fitText(com.wavesurvivor.i18n.WSLang.t("skilltype." + ty), colW - 130));
+            text(cx + colW - 124, cy, 120, HordeJson.str(an, ty, ""), s -> {
+                JsonObject m = r.has("titanAnimations") && r.get("titanAnimations").isJsonObject() ? r.getAsJsonObject("titanAnimations") : new JsonObject();
+                if (s.isBlank()) m.remove(ty); else m.addProperty(ty, s.trim());
+                if (m.size() == 0) r.remove("titanAnimations"); else r.add("titanAnimations", m);
+            });
+        }
+        int by = y + ((TITAN_SKILL_TYPES.length + 1) / 2) * 18 + 6;
+        button(x, by, 150, "§6" + t("ui.rift.anim_ignis"), () -> {
+            JsonObject m = new JsonObject();
+            for (String[] p : IGNIS_ANIMS) m.addProperty(p[0], p[1]);
+            r.add("titanAnimations", m);
+            changed();
+            init();
+        });
+        button(x + 154, by, 90, "§7" + t("ui.rift.anim_clear"), () -> { r.remove("titanAnimations"); changed(); init(); });
+        hint(x, by + 24, t("ui.rift.anim_hint"));
+    }
+
+    // ─── 2.2 — Faille › Thème : remplacements de blocs, plans de la config ───
+
+    private static String swapFrom = "", swapTo = "";
+
+    private void buildRiftTheme(JsonObject r, int x, int y) {
+        y = sec(x, y, "ui.rift.sec_theme_plans");
+        label(x, y + 4, "§7" + t("ui.rift.theme_fortress"));
+        int tx = x + font.width(t("ui.rift.theme_fortress")) + 6;
+        text(tx, y, 140, HordeJson.str(r, "fortress", "citadelle"), s -> r.addProperty("fortress", s.trim().isEmpty() ? "citadelle" : s.trim()));
+        label(tx + 150, y + 4, "§7" + t("ui.rift.theme_island"));
+        int ix = tx + 156 + font.width(t("ui.rift.theme_island"));
+        text(ix, y, 120, HordeJson.str(r, "islandPlan", ""), s -> { if (s.isBlank()) r.remove("islandPlan"); else r.addProperty("islandPlan", s.trim()); });
+        y += 20;
+        y += hintH(x, y, t("ui.rift.theme_plans_hint")) + 6;
+        y = sec(x, y, "ui.rift.sec_theme_swaps");
+        JsonObject sw = r.has("blockSwaps") && r.get("blockSwaps").isJsonObject() ? r.getAsJsonObject("blockSwaps") : new JsonObject();
+        java.util.List<String> keys = new java.util.ArrayList<>(sw.keySet());
+        int rows = Math.max(3, (top + H - 70 - y) / 18), pages = Math.max(1, (keys.size() + rows - 1) / rows);
+        conqPage = Math.max(0, Math.min(conqPage, pages - 1));
+        if (keys.isEmpty()) label(x, y + 4, "§8" + t("ui.rift.theme_swaps_none"));
+        for (int k = 0; k < rows; k++) {
+            int i = conqPage * rows + k;
+            if (i >= keys.size()) break;
+            String from = keys.get(i);
+            int ry = y + k * 18;
+            label(x, ry + 4, "§f" + fitText(from, 220) + " §7→ §a" + fitText(HordeJson.str(sw, from, ""), 220));
+            button(x + 470, ry, 18, "§c✖", () -> {
+                sw.remove(from);
+                if (sw.size() == 0) r.remove("blockSwaps"); else r.add("blockSwaps", sw);
+                changed();
+                init();
+            });
+        }
+        if (pages > 1) {
+            int py = y + rows * 18 + 2;
+            button(x, py, 18, "◀", () -> { conqPage--; init(); });
+            label(x + 24, py + 5, "§7" + (conqPage + 1) + " / " + pages);
+            button(x + 60, py, 18, "▶", () -> { conqPage++; init(); });
+        }
+        int ay = top + H - 44;
+        text(x, ay, 200, swapFrom, s -> swapFrom = s).setHint(Component.literal("§8minecraft:deepslate_tiles"));
+        label(x + 204, ay + 4, "§7→");
+        text(x + 216, ay, 200, swapTo, s -> swapTo = s).setHint(Component.literal("§8minecraft:nether_bricks"));
+        button(x + 420, ay - 1, 70, "§a+ " + t("ui.rift.theme_add"), () -> {
+            String a = swapFrom.trim(), b = swapTo.trim();
+            if (a.isEmpty() || b.isEmpty() || !a.contains(":") || !b.contains(":")) return;
+            sw.addProperty(a, b);
+            r.add("blockSwaps", sw);
+            swapFrom = "";
+            swapTo = "";
+            changed();
+            init();
+        });
+        hint(x, ay + 18, t("ui.rift.theme_swaps_hint"));
     }
 
     /** Faille — page « Îlots » (2.1) : îlots du Siège, pont, île minière. */
@@ -4452,6 +4705,10 @@ public class HordeEditorScreen extends Screen {
         fl(t("ui.scale"));
         fDbl(28, HordeJson.dbl(b, "scale", 1.0), v -> b.addProperty("scale", Math.max(0.1, Math.min(10.0, v))));
         if (!com.wavesurvivor.compat.PehkuiCompat.isLoaded()) fl(t("ui.scale_needs_pehkui"));
+        // 2.2 — Barre de boss : auto / la nôtre / la sienne
+        String bb = HordeJson.str(b, "bossBar", "auto");
+        fBtn(120, "§7" + t("ui.bossbar." + bb), () -> { b.addProperty("bossBar", cycle(java.util.List.of("auto", "ours", "theirs"), HordeJson.str(b, "bossBar", "auto"), 1)); changed(); init(); })
+                .setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(t("ui.bossbar.tip"))));
         y += 18;
         JsonObject mc = HordeJson.obj(b, "minionConfig");
         boolean inv = HordeJson.bool(b, "useMinionSummon", false);
@@ -5207,6 +5464,10 @@ public class HordeEditorScreen extends Screen {
         }
         label(cx, cy + 34, com.wavesurvivor.i18n.WSLang.t("ui.layout.summary", placedChests, placedMerchants));
         label(cx, cy + 46, HordeJson.bool(z, "autoLayout", true) ? t("ui.layout.others_auto") : t("ui.layout.others_none"));
+        // 2.2 : nombre de coffres roulette posés (Faille : 0 = son réglage « coffres » par défaut)
+        label(cx, cy + 62, "§7" + t("ui.layout.max_chests"));
+        tip(intBox(cx + 104, cy + 58, 30, HordeJson.num(z, "maxChests", 8), v -> { z.addProperty("maxChests", Math.max(0, Math.min(24, v))); changed(); }),
+                "ui.layout.max_chests_tip");
     }
 
     private void buildAltarDefense(int x0, int y) {

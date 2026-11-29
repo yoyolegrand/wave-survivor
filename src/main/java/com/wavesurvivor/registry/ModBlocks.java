@@ -27,11 +27,26 @@ public class ModBlocks {
                     BlockBehaviour.Properties.of()
                             .mapColor(MapColor.COLOR_RED)
                             .strength(3.0f, 6.0f)          // hardness + resistance
-                            .sound(SoundType.ANVIL)
+                            .sound(SoundType.DEEPSLATE)
                             .requiresCorrectToolForDrops()
-                            .lightLevel(state -> 7),        // léger halo lumineux
+                            .noOcclusion()
+                            .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+                            // 2.2 : lumière selon le lien (vierge 3, lié 7, horde en cours 12)
+                            .lightLevel(state -> state.hasProperty(AltarBlock.LINK) ? state.getValue(AltarBlock.LINK).light : 7),
                     AltarBlock.AltarType.HORDE_TRIGGER
             ));
+
+    /** 2.2 — Milieu et sommet du Monolithe runique : invisibles, collision seulement (le visuel vient de la base). */
+    public static final RegistryObject<Block> MONOLITH_PART = BLOCKS.register("monolith_part",
+            () -> new com.wavesurvivor.altar.MonolithPartBlock(
+                    BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.COLOR_RED)
+                            .strength(3.0f, 6.0f)
+                            .sound(SoundType.DEEPSLATE)
+                            .requiresCorrectToolForDrops()
+                            .noOcclusion()
+                            .noLootTable()
+                            .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
 
     /** Autel de Renaissance — ouvre l'écran Sacrifice / Boutique. */
     public static final RegistryObject<Block> RENAISSANCE_ALTAR = BLOCKS.register("renaissance_altar",

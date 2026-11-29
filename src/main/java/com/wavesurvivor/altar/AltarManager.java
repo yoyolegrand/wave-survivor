@@ -271,8 +271,8 @@ public class AltarManager {
 
         // Effet visuel initial : gros burst
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
-                altarPos.getX() + 0.5, altarPos.getY() + 1.0, altarPos.getZ() + 0.5,
-                150, 1.2, 0.5, 1.2, 0.1);
+                altarPos.getX() + 0.5, altarPos.getY() + 1.6, altarPos.getZ() + 0.5,
+                150, 1.2, 1.0, 1.2, 0.1);
 
         // Effets par tick pendant les 5s : colonne de flammes qui monte + pulses
         for (int t = 0; t < TOTAL_SECONDS * 20; t++) {
@@ -282,10 +282,10 @@ public class AltarManager {
                 int secondsRemaining = TOTAL_SECONDS - (tick / 20);
                 AltarCountdownBar.update(secondsRemaining, TOTAL_SECONDS, com.wavesurvivor.i18n.WSLang.t(horde.hordeName));
 
-                // Colonne de flammes verticale montante (chaque tick, monte de 0 à 6 blocks)
+                // Colonne de flammes verticale montante depuis le sommet du monolithe (monte de 0 à 6 blocks)
                 double height = ((tick * 6.0) / (TOTAL_SECONDS * 20));
                 level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
-                        altarPos.getX() + 0.5, altarPos.getY() + 1.0 + height, altarPos.getZ() + 0.5,
+                        altarPos.getX() + 0.5, altarPos.getY() + 3.2 + height, altarPos.getZ() + 0.5,
                         3, 0.1, 0.05, 0.1, 0.01);
 
                 // Cercle tournant serré autour de la base, intensité qui monte
@@ -293,11 +293,11 @@ public class AltarManager {
                 double angleOffset = tick * 0.15;
                 for (int i = 0; i < 4; i++) {
                     double angle = angleOffset + i * Math.PI / 2;
-                    double dx = Math.cos(angle) * 0.8;
-                    double dz = Math.sin(angle) * 0.8;
+                    double dx = Math.cos(angle) * 0.95;
+                    double dz = Math.sin(angle) * 0.95;
                     level.sendParticles(ParticleTypes.FLAME,
                             altarPos.getX() + 0.5 + dx,
-                            altarPos.getY() + 1.2,
+                            altarPos.getY() + 1.3,
                             altarPos.getZ() + 0.5 + dz,
                             1, 0, intensity * 0.1, 0, 0);
                 }
@@ -314,7 +314,7 @@ public class AltarManager {
                 level.playSound(null, altarPos, SoundEvents.BELL_BLOCK, SoundSource.MASTER, 2.0f, pitch);
                 // Gros burst de SOUL_FIRE_FLAME à chaque seconde
                 level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
-                        altarPos.getX() + 0.5, altarPos.getY() + 1.5, altarPos.getZ() + 0.5,
+                        altarPos.getX() + 0.5, altarPos.getY() + 3.4, altarPos.getZ() + 0.5,
                         30, 0.5, 0.4, 0.5, 0.05);
             }, "altar tick " + seconds);
         }
@@ -326,10 +326,10 @@ public class AltarManager {
 
             // Explosion visuelle finale : sphère de flammes + éclair d'âmes
             level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
-                    altarPos.getX() + 0.5, altarPos.getY() + 2.0, altarPos.getZ() + 0.5,
+                    altarPos.getX() + 0.5, altarPos.getY() + 3.4, altarPos.getZ() + 0.5,
                     300, 2.0, 1.5, 2.0, 0.2);
             level.sendParticles(ParticleTypes.EXPLOSION_EMITTER,
-                    altarPos.getX() + 0.5, altarPos.getY() + 1.5, altarPos.getZ() + 0.5,
+                    altarPos.getX() + 0.5, altarPos.getY() + 3.4, altarPos.getZ() + 0.5,
                     3, 0.3, 0.3, 0.3, 0);
             level.playSound(null, altarPos, SoundEvents.ENDER_DRAGON_GROWL, SoundSource.MASTER, 1.0f, 1.2f);
 
@@ -450,9 +450,9 @@ public class AltarManager {
         // Effets de liaison
         level.playSound(null, pos, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1.5f, 0.6f);
         level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0f, 0.7f);
-        level.sendParticles(ParticleTypes.ENCHANT, pos.getX() + 0.5, pos.getY() + 1.5, pos.getZ() + 0.5,
+        level.sendParticles(ParticleTypes.ENCHANT, pos.getX() + 0.5, pos.getY() + 3.4, pos.getZ() + 0.5,
                 120, 0.6, 0.6, 0.6, 1.0);
-        level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5,
+        level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, pos.getX() + 0.5, pos.getY() + 1.6, pos.getZ() + 0.5,
                 40, 0.4, 0.3, 0.4, 0.02);
         player.sendSystemMessage(Component.literal(com.wavesurvivor.i18n.WSLang.t("srv.l_autel_est_desormais_lie_a") + com.wavesurvivor.i18n.WSLang.t(hordeName) + " §4§l☠"));
         WaveSurvivorMod.LOGGER.info("[Altar] {} lie l'autel {} à '{}'", player.getGameProfile().getName(), pos, hordeName);
@@ -484,7 +484,7 @@ public class AltarManager {
         islet.setBound(hordeName);
         level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1.5f, 0.6f);
         level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0f, 0.9f);
-        level.sendParticles(ParticleTypes.ENCHANT, pos.getX() + 0.5, pos.getY() + 1.5, pos.getZ() + 0.5, 100, 0.8, 0.6, 0.8, 1.0);
+        level.sendParticles(ParticleTypes.ENCHANT, pos.getX() + 0.5, pos.getY() + 3.4, pos.getZ() + 0.5, 100, 0.8, 0.6, 0.8, 1.0);
         player.sendSystemMessage(com.wavesurvivor.i18n.WSLang.c("conquest.launcher.bound", com.wavesurvivor.i18n.WSLang.t(hordeName)));
         islet.openLaunch(player);
     }
@@ -521,10 +521,10 @@ public class AltarManager {
             String old = entry.hordeName;
             entry.hordeName = null;
             entry.zoneRadius = 0;
-            applyStyle(level, pos, entry, net.minecraft.world.item.DyeColor.RED, AltarParticles.AMES.id); // style neutre
+            applyStyle(level, pos, entry, net.minecraft.world.item.DyeColor.PURPLE, AltarParticles.GLYPHES.id); // style neutre (2.2 : améthyste)
             AltarStore.register(entry);
             level.playSound(null, pos, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1.0f, 0.8f);
-            level.sendParticles(ParticleTypes.LARGE_SMOKE, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5,
+            level.sendParticles(ParticleTypes.LARGE_SMOKE, pos.getX() + 0.5, pos.getY() + 1.6, pos.getZ() + 0.5,
                     25, 0.3, 0.3, 0.3, 0.02);
             player.sendSystemMessage(Component.literal(com.wavesurvivor.i18n.WSLang.t("srv.autel_le_lien_avec") + com.wavesurvivor.i18n.WSLang.t(old) + com.wavesurvivor.i18n.WSLang.t("srv.est_rompu_l_autel_est_vierge")));
         } else {
@@ -583,7 +583,7 @@ public class AltarManager {
         int rgb = AltarColors.rgb(color);
         var dust = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(
                 ((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f), 1.4f);
-        level.sendParticles(dust, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 60, 0.45, 0.45, 0.45, 0.0);
+        level.sendParticles(dust, pos.getX() + 0.5, pos.getY() + 1.6, pos.getZ() + 0.5, 60, 0.45, 1.2, 0.45, 0.0);
         level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1.0f, 0.8f);
         level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0f, 0.7f);
         player.sendSystemMessage(Component.literal(com.wavesurvivor.i18n.WSLang.t("srv.les_runes_de_l_autel_prennent_la_teinte") + AltarColors.nameFr(color) + "§7."));

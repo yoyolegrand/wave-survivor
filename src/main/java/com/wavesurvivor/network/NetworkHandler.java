@@ -317,6 +317,8 @@ public class NetworkHandler {
         // 2.2 — Salle forte : crochetage (S→C) et résultat (C→S)
         CHANNEL.registerMessage(id++, VaultPackets.Open.class, VaultPackets.Open::encode, VaultPackets.Open::decode, VaultPackets.Open::handle);
         CHANNEL.registerMessage(id++, VaultPackets.Result.class, VaultPackets.Result::encode, VaultPackets.Result::decode, VaultPackets.Result::handle);
+        // 2.2 — Une seule barre par boss : infos de nos barres (S→C)
+        CHANNEL.registerMessage(id++, BossBarMetaPacket.class, BossBarMetaPacket::encode, BossBarMetaPacket::decode, BossBarMetaPacket::handle);
 
         WaveSurvivorMod.LOGGER.info("[Network] Channel 'main' enregistré (protocol v{}, {} packets)",
                 PROTOCOL_VERSION, id);

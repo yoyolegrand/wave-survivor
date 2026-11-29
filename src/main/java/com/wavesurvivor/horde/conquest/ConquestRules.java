@@ -346,7 +346,17 @@ public final class ConquestRules {
     /** Objet d'une fiche de kit (même écriture que les tables de butin : « id », « id{nbt} », « minecraft:potion#minecraft:healing »). */
     public static net.minecraft.world.item.ItemStack kitStack(String id, int n) {
         if (id == null || id.isBlank()) return net.minecraft.world.item.ItemStack.EMPTY;
-        return com.wavesurvivor.horde.loot.LootItems.resolve(id.trim(), Math.max(1, n));
+        String s = id.trim();
+        // 2.2 — jetons propres aux kits : « wavesurvivor:acid_vial » (fiole d'acide) et « wavesurvivor:conquest_flask#<type 0-4> »
+        if (s.equals("wavesurvivor:acid_vial")) return ConquestBanner.acidVial(Math.max(1, n));
+        if (s.startsWith("wavesurvivor:conquest_flask#")) {
+            int t = 0;
+            try { t = Integer.parseInt(s.substring(s.indexOf('#') + 1).trim()); } catch (NumberFormatException ignored) { }
+            var st = com.wavesurvivor.horde.kingdom.KingdomAlchemy.conquestFlask(t);
+            st.setCount(Math.max(1, n));
+            return st;
+        }
+        return com.wavesurvivor.horde.loot.LootItems.resolve(s, Math.max(1, n));
     }
 
     /** Objets ajoutés au kit (« minecraft:torch*8, minecraft:apple*2 »). */

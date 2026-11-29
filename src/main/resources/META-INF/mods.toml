@@ -74,3 +74,19 @@ Works on its own: Curios, Iron's Spells, Cataclysm, Dungeons & Combat, Alex's Ca
     versionRange="[3.0,)"
     ordering="AFTER"
     side="BOTH"
+
+# Optionnel : Passive Skill Tree — bonus des arbres choisis scellés pendant la Conquête (réglage, désactivé par défaut)
+[[dependencies.wavesurvivor]]
+    modId="skilltree"
+    mandatory=false
+    versionRange="[0.0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+# Optionnel : Project MMO — prérequis de compétence ignorés pendant la Conquête
+[[dependencies.wavesurvivor]]
+    modId="pmmo"
+    mandatory=false
+    versionRange="[0.0,)"
+    ordering="AFTER"
+    side="BOTH"

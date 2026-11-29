@@ -1187,6 +1187,9 @@ public class HordeManager {
 
     public State getState() { return state; }
     public HordeConfigMultiData getActiveHorde() { return activeHorde; }
+    /** 2.2 : autel d'où la partie a été lancée (null si aucun) — état « active » du Monolithe runique. */
+    public BlockPos altarPos() { return overrideSpawnPos; }
+    public String altarDim() { return overrideSpawnDim; }
     public int getCurrentWave() { return currentWave; }
 
     /** Nombre de vagues de la horde en cours (0 si aucune). */

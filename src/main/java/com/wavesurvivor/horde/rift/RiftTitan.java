@@ -288,6 +288,8 @@ final class RiftTitan {
         nextChargeAt = cineStart + (long) (240 * cineF) + Math.max(10, settings.titanChargeInterval) * 20L;
         bar = new ServerBossEvent(Component.literal("§5§l" + com.wavesurvivor.i18n.WSLang.t("rift.t.name")), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_10);
         bar.setProgress(1f);   // la barre n'apparaît qu'à l'étape du nom
+        // 2.2 : un Titan d'un autre mod (ex. Ignis) qui a sa propre barre : la nôtre disparaît
+        com.wavesurvivor.network.BossBarMetaPacket.announce(l.getServer(), bar.getId(), mob, "", 0);
         if (cineOn) {   // joueurs figés et invulnérables, caméra et bandes noires côté client
             int dur = (int) (240 * cineF);
             for (ServerPlayer p : l.players()) {
@@ -409,6 +411,7 @@ final class RiftTitan {
     /** Lance une compétence de la liste (Titan ou ordinaire). @return faux si elle n'existe pas ou ne peut pas servir */
     private static boolean cast(ServerLevel l, long now, List<ServerPlayer> alive, String name) {
         String type = TitanSkills.typeOf(rs, name);
+        TitanAnim.play(titan, type, name, rs);   // 2.2 : animation propre d'un Titan venu d'un autre mod (ex. Ignis)
         switch (type) {
             case TitanSkills.METEORS -> meteors(l, now, alive);
             case TitanSkills.TRACKING -> trackingMeteors(l, now, alive);
@@ -1436,6 +1439,12 @@ final class RiftTitan {
                 m.setHealth((float) h);
                 m.setCustomName(Component.literal("§5§l" + com.wavesurvivor.i18n.WSLang.t("rift.t.avatar")));
             }
+            // 2.2 : équipement et butin réglés dans Faille › Champion (tout type d'entité)
+            if (rs.titanAvatarEquipment != null && !rs.titanAvatarEquipment.isEmpty())
+                com.wavesurvivor.horde.spawn.CustomEntitySpawner.applyEquipmentOverride(m, rs.titanAvatarEquipment);
+            if (rs.titanAvatarLoot != null && !rs.titanAvatarLoot.isEmpty())
+                com.wavesurvivor.horde.loot.HordeLootHandler.registerBossLoot(m, rs.titanAvatarLoot);
+            if (!m.hasCustomName()) m.setCustomName(Component.literal("§5§l" + com.wavesurvivor.i18n.WSLang.t("rift.t.avatar")));
             m.setCustomNameVisible(true);
             m.setGlowingTag(true);
             m.setPersistenceRequired();

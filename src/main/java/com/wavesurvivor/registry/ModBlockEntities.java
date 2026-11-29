@@ -14,7 +14,7 @@ public class ModBlockEntities {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, WaveSurvivorMod.MODID);
 
-    /** Autel Runique : livre flottant animé au sommet du monolithe. */
+    /** Autel Runique (base du Monolithe runique) : parties, lien, préréglage de particules, rendu des cristaux. */
     @SuppressWarnings("DataFlowIssue")
     public static final RegistryObject<BlockEntityType<AltarBlockEntity>> ALTAR_RUNIC =
             BLOCK_ENTITIES.register("altar_runic",

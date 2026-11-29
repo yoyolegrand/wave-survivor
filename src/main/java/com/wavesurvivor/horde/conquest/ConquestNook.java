@@ -83,7 +83,7 @@ public final class ConquestNook {
             v.setCustomNameVisible(false);   // nom seulement en le visant : sinon il se voit à travers le mur et trahit le recoin
             v.getPersistentData().putBoolean(TAG, true);
             v.getPersistentData().putBoolean("ws_horde_unit", true);   // retiré avec les restes de partie
-            l.addFreshEntity(v);
+            com.wavesurvivor.horde.merchant.WsVillagers.summon(l, v);   // 2.2 : type « invoqué »
         }
         return true;
     }

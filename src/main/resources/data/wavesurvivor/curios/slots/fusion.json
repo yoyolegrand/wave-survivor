@@ -1,4 +1,5 @@
 {
+  "replace": true,
   "size": 16,
   "order": 1000,
   "add_cosmetic": false,
@@ -6,6 +7,6 @@
   "render_toggle": false,
   "drop_rule": "DESTROY",
   "validators": [
-    "curios:all"
+    "curios:tag"
   ]
 }

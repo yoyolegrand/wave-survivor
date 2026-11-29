@@ -145,7 +145,7 @@ public final class MonolithFall {
 
     private static void tick(Seq s, int t) {
         ServerLevel lv = s.level;
-        double x = s.pos.getX() + 0.5, y = s.pos.getY() + 1.0, z = s.pos.getZ() + 0.5;
+        double x = s.pos.getX() + 0.5, y = s.pos.getY() + 1.6, z = s.pos.getZ() + 0.5; // 2.2 : milieu du monolithe (3 blocs)
         List<ServerPlayer> ps = players(s);
 
         // ── 1. Le temps se fige (0 → 2 s) ──

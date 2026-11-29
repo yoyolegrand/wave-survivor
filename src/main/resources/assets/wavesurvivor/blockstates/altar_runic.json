@@ -1,5 +1,8 @@
 {
-  "multipart": [
-    { "apply": { "model": "wavesurvivor:block/altar_runic" } }
-  ]
+  "variants": {
+    "facing=south": { "model": "wavesurvivor:block/monolith_rock" },
+    "facing=west":  { "model": "wavesurvivor:block/monolith_rock", "y": 90 },
+    "facing=north": { "model": "wavesurvivor:block/monolith_rock", "y": 180 },
+    "facing=east":  { "model": "wavesurvivor:block/monolith_rock", "y": 270 }
+  }
 }

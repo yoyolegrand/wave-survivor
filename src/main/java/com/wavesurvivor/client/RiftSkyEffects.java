@@ -337,8 +337,8 @@ public class RiftSkyEffects extends DimensionSpecialEffects {
     // ─── Enregistrement (bus du mod) ───
 
     @Mod.EventBusSubscriber(modid = WaveSurvivorMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-    public static final class Registration {
-        private Registration() {}
+    public static final class RiftSkyRegistration {
+        private RiftSkyRegistration() {}
 
         @SubscribeEvent
         public static void register(RegisterDimensionSpecialEffectsEvent e) {

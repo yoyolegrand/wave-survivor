@@ -361,7 +361,7 @@ public final class RiftIslets {
     }
 
     private static void set(ServerLevel l, BlockPos p, BlockState st) {
-        l.setBlock(p, st, 2 | 16);
+        l.setBlock(p, RiftSwaps.sw(st), 2 | 16);   // 2.2 : thème de la horde
     }
 
     /** Premier bloc non vide en descendant (y monde), ou MIN_VALUE. */
@@ -1469,7 +1469,7 @@ public final class RiftIslets {
         RiftManager.later(l.getServer(), 8, () -> {
             IceFx.remove(d);
             if (i.down[pc.seg()]) return;   // le segment est retombé entre-temps
-            BlockState st = Block.updateFromNeighbourShapes(pc.state(), l, p);
+            BlockState st = Block.updateFromNeighbourShapes(RiftSwaps.sw(pc.state()), l, p);
             l.setBlock(p, st, 3);
             l.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.getX() + 0.5, p.getY() + 1, p.getZ() + 0.5, 3, 0.3, 0.1, 0.3, 0.05);
             if (RNG.nextInt(6) == 0) l.playSound(null, p, SoundEvents.DEEPSLATE_BRICKS_PLACE, SoundSource.BLOCKS, 0.8f, 1.1f);
@@ -1635,7 +1635,7 @@ public final class RiftIslets {
             if (i.bought) {
                 for (Piece pc : i.pieces) {
                     if (i.down[pc.seg()]) continue;
-                    l.setBlock(pc.pos(), Block.updateFromNeighbourShapes(pc.state(), l, pc.pos()), 3);
+                    l.setBlock(pc.pos(), Block.updateFromNeighbourShapes(RiftSwaps.sw(pc.state()), l, pc.pos()), 3);
                 }
             }
         }

@@ -857,3 +857,136 @@ Préparer : une Conquête en cours (au moins une forteresse conquise, quelques o
 - [ ] Codex › Renaissance : 6 onglets (dont Faille), Marques du Titan, bonus de PR (Faille 5, Survivant 6), +1 choix de bénédiction au rang III ; liste des 9 nœuds par branche.
 - [ ] Codex › Bénédictions (jusqu'à 6 choix), Alchimie (2/3/4 fioles), Atelier (Creuset, spécialisations Forge / Armurerie / Enchantement), Monolithe (sous-onglets Défense, Brasier des Offrandes), Éditeur (7 modèles), Arènes (liste complète), Interface (nouvelles commandes), Statistiques (invasions gagnées).
 - [ ] Carnet : 7 familles de reliques, usages des PR (Forge, Vocations), réactifs, Éclats de souillure (Autel souillé, Corrompus).
+
+### Monolithe runique (remplace le visuel de l'Autel Runique)
+- [ ] Poser l'autel : 3 blocs de haut, rune tournée vers le joueur ; refus s'il n'y a pas 2 blocs libres au-dessus.
+- [ ] Clic droit en bas, au milieu et en haut → mêmes écrans ; liaison, lancement, déliage (Shift ×2), réparation, boutique de Défense, colorant, menu Custom ; `/ws altar bind` en visant le haut.
+- [ ] 3 états : libre (cristaux sombres, lumière 3) / relié (cristaux clairs pleine lumière, anneau + spirale, lumière 7) / horde lancée (fissures + rune lumineuses qui pulsent, éclats qui montent, lumière 12) ; retour à relié en fin de horde, puis libre après déliage.
+- [ ] Couleur (colorant + menu Custom) : cristaux, fissures, rune et particules suivent ; 16 couleurs ; nouveaux autels violets.
+- [ ] Préréglages Glyphes / Orbes / Éclats (EN : Glyphs / Orbs / Shards) + un ancien préréglage (anneau à ~1,3 de haut, colonne depuis le sommet) + Aucune.
+- [ ] Casser le haut ou le milieu → tout part, 1 drop (pioche) ; rien en Créatif ; autel d'arène verrouillé incassable sur les 3 blocs (pioche, TNT, piston).
+- [ ] Ancien monde avec un autel posé en 2.1 : parties ajoutées (si l'air le permet), liaison, couleur et particules conservées.
+- [ ] Arène, îlot de la Faille, Défense du Monolithe (PV, réparation, boutique, Chute du Monolithe) ; Kingdom (cristal de la Mairie au-dessus).
+- [ ] Nuit, sans shaders : cristaux reliés lisibles, rien de noir ni de z-fighting sur les coques.
+- [ ] Item : inventaire, en main, au sol, dans un cadre (transformations à ajuster si besoin).
+- [ ] Monolithe : sommet fermé, sans jaune ; fissures et rune visibles dans les 3 états (faibles libre, moyennes relié, vives + pulsation actif).
+
+### Îlot enchaîné HD
+- [ ] Repos jour / nuit : l'îlot tourne et flotte, anneaux en sens opposés (centrés plus haut), veines et cristal lumineux, dais qui pulse lentement ; pas de z-fighting.
+- [ ] Chaînes en maillons (un sur deux tourné), continues, collées aux chapeaux des bornes et au dessous de l'îlot.
+- [ ] Lancement complet : charge (turquoise), cassure une à une (étincelles sur les bornes), arrachement, faisceau depuis le haut du cristal, descente, repousse maillon par maillon ; dais qui pulse vite ; aucun saut de rotation.
+- [ ] Collision : on ne traverse pas les bornes (plus hautes), on marche sur le dais.
+- [ ] Objet : inventaire, main, sol, cadre (feuilles en cutout).
+- [ ] Distance de vue 96 et hors écran : l'îlot ne disparaît pas.
+
+### Lave dans les escaliers et les dalles (mixins)
+- [ ] Le jeu démarre (log : mixins wavesurvivor appliqués, aucune erreur « InvalidInjectionException »).
+- [ ] Seau de lave sur un escalier / une dalle simple : la lave remplit le bloc et coule par la rainure comme l'eau ; le seau redevient vide.
+- [ ] Seau vide sur ce bloc : on récupère la lave (son de lave) ; idem avec l'eau (inchangé).
+- [ ] Dalle double : refuse la lave ; poser une 2e dalle sur une dalle remplie de lave fait disparaître la lave.
+- [ ] Lave + eau dans le même bloc impossible ; eau versée à côté d'un escalier rempli de lave : la lave s'éteint (grésillement).
+- [ ] Entités dans le bloc : brûlent ; le bloc éclaire (niveau 15).
+- [ ] Escaliers / dalles déjà posés dans un ancien monde : intacts (sans lave) ; escaliers d'autres mods : aussi compatibles.
+- [ ] Poser un escalier dans une source de lave : il la garde.
+
+### Kits des étendards (niveaux 1 à 10, Dungeons & Combat / Iron's)
+- [ ] Écran des étendards : l'aperçu du kit change à chaque niveau (`/ws` commande de niveau de bannière pour tester 1, 5, 10).
+- [ ] Guerrier 10 : acier complet (17), épée en acier Tranchant I, bouclier en fer.
+- [ ] Vétéran 10 : Chevalier oublié complet (13), épée d'acier du déserteur Tranchant I, bouclier en fer ; Aguerri ajoute jusqu'à +5.
+- [ ] Archer 10 : rogue complet (10), arc Puissance II, dague en fer, Arbalète automatique (Iron's), flèches.
+- [ ] Pillard 10 : capuche rogue + chasseur de primes (14), hache en fer D&C Tranchant II, 3 Charges de brèche.
+- [ ] Alchimiste : fioles d'acide nommées et fioles d'alchimie données (3 → 4 → 5) ; niveau 10 : masque de la peste, tunique du conseiller, dague cérémonielle.
+- [ ] Héraut 10 : cuivre (14), bouclier en cuivre, épée en argent Tranchant I.
+- [ ] Mage et Croisé : kits inchangés.
+
+### Salles par défaut « newdefault » (entrée, escalier, forge de guerre)
+- [ ] Dans chaque thème (pierre, Nether, givre, désert, Faille, ruines) : l'entrée, l'escalier et la forge de guerre sont les salles « newdefault » aux blocs du thème (murs, sols, escaliers, tapis, bannières, lanternes / feux de camp des âmes en givre et Faille).
+- [ ] Aucun passage bloqué ; les escaliers de la salle d'escalier mènent bien à l'étage.
+- [ ] Éditeur › Conquête › Salles : décor généré à 0 par défaut pour ces 3 types ; `/ws conquest room list` montre les variants livrés.
+- [ ] Une version dans config/conquest_rooms (même nom) passe avant celle du mod.
+
+### Compat PMMO (Grimoire of Arcana : PMMO 1.7.43 + PMMO × Spellbooks 1.0.8)
+- [ ] 1. Compétences au niveau 0, Guerrier niveau 10 : armure en fer portée sans Faiblesse ni Lenteur, épée utilisable ; message « Dans la Conquête, tes compétences… » à l'entrée.
+- [ ] 2. Mage : le sort du livre du kit se lance (pas de « Requires magic level… »).
+- [ ] 3. Consommables de la Conquête (pierre à aiguiser, fioles…) et Cor du Héraut utilisables.
+- [ ] 4. A en Conquête, B dans l'Overworld : B garde ses prérequis PMMO.
+- [ ] 5. Encaisser, perdre, /ws stop, se déconnecter dedans → exemption retirée ; se reconnecter et reprendre → remise.
+- [ ] 6. /reload pendant une Conquête → l'exemption revient en moins de 5 s.
+- [ ] 7. Joueur exempté par un admin (/pmmo admin <joueur> ignoreReqs) avant d'entrer → toujours exempté après sa Conquête.
+- [ ] 8. Sans PMMO installé (Script Base44) : aucun crash, aucun message.
+- [ ] 9. Éditeur › Conquête › Général : « PMMO : prérequis appliqués » → prérequis appliqués dans la Conquête.
+
+### Arènes de boss (Cataclysm)
+- [ ] 1. `/ws conquest arena test burning_arena` dans la dimension de la Conquête : arène posée, socle, coffres vides, pas de spawner, pas d'autel, pas de monstres ; message avec taille et points d'apparition.
+- [ ] 2. Même test pour les 8 arènes (burning_arena, soul_black_smith, ancient_factory, ruined_citadel, frosted_prison, cursed_pyramid, sunken_city_boss, acropolis_boss) ; noter les tailles et vérifier que les points d'apparition tombent bien.
+- [ ] 3. Conquête avec un Seigneur relié à burning_arena (Éditeur › Monstres › Seigneurs, colonne Arène) : pose sans lag notable à l'avant-dernier étage, titre « Le Seigneur de guerre t'attend » au sommet, portail au centre, compte à rebours 10 s (ou dès que toute l'équipe est là), combat (phases, musique), portail de retour, clé du gardien ramassée dans l'arène, coffre et Monolithe au sommet, suite normale.
+- [ ] 4. Mort pendant le combat en arène : stèle, vies, réapparition, retour par le portail du sommet.
+- [ ] 5. Deux parties à la suite : l'emplacement (x = 2 000 000) est réutilisé, aucun reste de l'arène précédente.
+- [ ] 6. Cataclysm absent (Script Base44 sans Cataclysm / autre pack) : arènes ignorées, combat au sommet, aucune erreur.
+- [ ] 7. Léviathan (sunken_city_boss) : salle pleine d'eau, combat jouable.
+- [ ] Éditeur › Conquête › Arènes : liste, ajout d'une arène (structure / gabarit), Tester, suppression.
+
+### Villageois du mod et mods de remplacement
+- [ ] Sans mod de remplacement : marchands de horde (avec durée), marchand du chaos, marchands / prisonnier / Colporteur de la Conquête, marchand du Néant (Faille), Marché noir (vocation) : ventes, immobilité, nom, disparition à l'heure (poof + « non »), comme avant.
+- [ ] Avec un mod de remplacement de villageois (ex. MCA / Villager replacement) : nos marchands ne sont plus remplacés.
+- [ ] Si l'un est quand même remplacé : log « remplacé par un autre mod … remplaçant repris » ; le remplaçant garde le nom, les ventes, l'immobilité, et disparaît à l'heure prévue.
+- [ ] Conquête : prisonnier libéré correctement (objectif) même s'il a été remplacé.
+
+### Bouton « Prêt » (pause entre deux vagues)
+- [ ] Horde avec Défense du Monolithe : clic droit sur l'autel pendant la pause → boutique avec bouton « ⏩ Prêt (0/1) » à droite ; clic → la vague démarre (solo), bonus reçu.
+- [ ] En multi : « Prêt » puis « ✖ Plus prêt » (bascule) ; la barre affiche Prêts n/total.
+- [ ] Lien « [⏩ Prêt] » dans le chat au début de chaque pause : clic = prêt.
+- [ ] /ws ready (joueur non-op) : prêt ; hors pause → « Pas de pause Prêt en cours ».
+- [ ] Contrôles › Wave Survivor : la touche « Prêt » apparaît ; la changer si G est déjà pris (special_ability, dragon_strike, JourneyMap) et vérifier qu'elle marche.
+- [ ] Kingdom : bouton Prêt aussi dans la boutique du Monolithe pendant le Calme.
+
+### Faille : thème par horde, plans de la config, coffres
+- [ ] La Faille de base : île, forteresse, îlots et coffres identiques à avant.
+- [ ] Horde Faille avec blockSwaps (Éditeur › Faille › Thème) : île + agrandissement du Siège + forteresse + pont + îlots retexturés ; escaliers / dalles / murets bien orientés ; porte de la forteresse qui s'ouvre (barreaux non remplacés).
+- [ ] fortress = « <nouvel id> » avec config/wavesurvivor/rift/fortress_<id>.json : forteresse posée, repères OK (porte, cœur, catalyseurs, pont, points de spawn) ; reprise de partie OK.
+- [ ] config/wavesurvivor/rift/fortress_citadelle.json : ignoré, avertissement dans le log ; id introuvable → plan par défaut + avertissement.
+- [ ] islandPlan = <nom> avec island_<nom>.json : île posée et agrandie ; nom r16/r32/r48 ou fichier absent → île du mod + avertissement.
+- [ ] The Infernal Rift : coffres posés = ceux de son entrée d'autel (Infernal Hoard, Nether Reliquary, Boss Reliquary, coffre mystérieux, Chaos Coffer) ; nombre = « Coffres posés » de l'onglet Autel (0 = réglage Coffres de la Faille).
+- [ ] Onglet Autel d'une horde classique / Kingdom : « Coffres posés » modifiable, pris en compte.
+
+### Glaneurs : bouton Regrouper
+- [ ] Deux Glaneurs à portée (onglets #1, #2) avec des os et du fer dans les deux : « ⇄ Regrouper » → tous les os dans le Glaneur qui en avait le plus, idem pour le fer ; message « n objet(s) déplacé(s) ».
+- [ ] Glaneur filtré (ex. Ressources) : les ressources y vont en priorité.
+- [ ] Glaneur cible plein : le reste reste en place, rien n'est perdu.
+- [ ] Un seul Glaneur : pas de bouton. Rien à regrouper : « Rien à regrouper ».
+
+### Une seule barre par boss ; champion du Titan
+- [ ] Boss Cataclysm (barre propre) avec un trait Glacial : sa barre seule + ligne « [❄ Glacial] » dessous ; notre barre masquée.
+- [ ] Boss vanilla / du mod : notre barre comme avant.
+- [ ] Fiche du boss : « Barre : la nôtre » → les deux barres ; « Barre : la sienne » sans barre trouvée → une ligne nom + traits, sans barre.
+- [ ] Reconnexion pendant un combat : pas de double barre.
+- [ ] Faille avec Titan = cataclysm:ignis : une seule barre (celle d'Ignis).
+- [ ] Faille › Champion : entité par liste ou œuf, équipement (inventaire), butin ; champion vanilla / d'un mod invoqué avec son équipement et son butin ; entité du catalogue : équipement ajouté.
+
+### Jambières sans stats ; animations du Titan
+- [ ] Grimoire of Arcana : jambières du Séraphin, du Séraphin déchu et de la Faille → « When on Legs » avec armure, robustesse (+ puissance sacrée / mana) ; stats appliquées quand on les porte. Log : « Attributs de … rétablis ».
+- [ ] Les autres pièces inchangées (pas de doublon d'armure).
+- [ ] Faille avec Titan = cataclysm:ignis : météores → Ignis canalise (MAGIC_ATTACK), piétinement → EARTH_SHUDDERS, rugissement → PHASE_2… ; les effets de la compétence restent les nôtres.
+- [ ] Faille › Animations : « Préréglage Ignis » remplit la liste ; un nom inconnu → avertissement dans le log, rien ne plante ; nos Titans gardent leurs poses.
+- [ ] Epic Fight : armures du Séraphin / Séraphin déchu / Faille portées (joueur et mob, mode combat et mode vanilla) → ailes, auréole, épaulières collées au corps, rien ne flotte.
+- [ ] Sans Epic Fight (et avec Embeddium) : rendu des 3 armures inchangé.
+- [ ] Avec Apothic Curios : jambières VANILLA (fer, diamant…) et moddées → « When on Legs » avec leurs stats, appliquées une fois portées.
+- [ ] Relique fusionnée équipée : bonus des DEUX composantes actifs ; slot « fusion » toujours invisible dans l'interface Curios.
+- [ ] Log : plus de ligne « [Armure] Attributs de … rétablis » (la cause est corrigée).
+
+### Échelle d'interface imposée
+- [ ] Taille de l'interface = Auto (et 3, 4) : écran de l'autel, éditeur, Codex, coffres/menus (Glaneur, Forge…) s'affichent comme à l'échelle 2.
+- [ ] À la fermeture : HUD et menus vanilla reviennent à l'échelle du joueur (Échap, inventaire juste après).
+- [ ] Redimensionner / plein écran (F11) avec un de nos écrans ouvert : reste à l'échelle 2.
+- [ ] Petite fenêtre : l'échelle descend à 1 au lieu de déborder. Joueur déjà à 1 : passe à 2 sur nos écrans (voulu).
+
+### Passive Skill Tree scellé en Conquête (Grimoire)
+- [ ] Option désactivée (défaut) : aucun changement.
+- [ ] Activée sur main_tree : à l'entrée, message ; PV max, armure, puissance de sort à la base ; critiques, dégâts conditionnels, soins au tick inactifs. À la sortie : message, tout revient à l'identique, PV non soignés.
+- [ ] Activée sur hunter seulement : main_tree reste actif.
+- [ ] Déconnexion dans la Conquête, reconnexion dehors : bonus rétablis, sans doublon (PV max identique à avant).
+- [ ] Mort dans la Conquête : bonus rétablis à la réapparition dehors ; réapparition dedans : toujours scellés.
+- [ ] Compétence apprise à l'intérieur dans un arbre scellé : message, sans effet ; prend effet à la sortie. /skilltree reset à l'intérieur : rien de cassé à la sortie.
+- [ ] Désactiver l'option pendant qu'un joueur est dedans : ses bonus reviennent (dans les 0,5 s).
+- [ ] KubeJS yss_sets.js (damage_taken) : comportement inchangé.
+- [ ] Script Base44 (sans PST) : le mod démarre, aucune erreur de mixin.

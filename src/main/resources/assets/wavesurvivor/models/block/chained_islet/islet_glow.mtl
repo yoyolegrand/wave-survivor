@@ -1,0 +1,6 @@
+newmtl isl_g
+map_Kd wavesurvivor:block/chained_islet/rock_glow
+
+newmtl tcry
+map_Kd wavesurvivor:block/chained_islet/crystal
+

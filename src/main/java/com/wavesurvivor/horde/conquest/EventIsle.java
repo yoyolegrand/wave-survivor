@@ -184,7 +184,7 @@ public final class EventIsle {
                         t.setDespawnDelay(0);
                         t.getOffers().clear();
                         t.getPersistentData().putBoolean("ws_horde_unit", true);
-                        l.addFreshEntity(t);
+                        com.wavesurvivor.horde.merchant.WsVillagers.summon(l, t);   // 2.2 : type « invoqué »
                     }
                 }
                 case "camp" -> {

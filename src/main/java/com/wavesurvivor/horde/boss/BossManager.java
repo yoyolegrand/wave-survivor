@@ -114,6 +114,9 @@ public class BossManager {
         BossDirector.register(spawned, boss);
         String affixes = BossDirector.affixSuffix(spawned.getUUID());
         if (!affixes.isEmpty()) bar.setName(bar.getName().copy().append(Component.literal(affixes)));
+        // 2.2 : le client masque cette barre si le boss (d'un autre mod) a déjà la sienne, et affiche nos traits dessous
+        com.wavesurvivor.network.BossBarMetaPacket.announce(server, bar.getId(), spawned, affixes,
+                com.wavesurvivor.network.BossBarMetaPacket.mode(boss.bossBar));
 
         BossMinionTracker.register(spawned.getUUID(), boss, server.getTickCount());
 
@@ -139,6 +142,7 @@ public class BossManager {
             var e = it.next();
             Entity ent = findInAllLevels(server, e.getKey());
             if (!(ent instanceof LivingEntity living) || !living.isAlive()) {
+                com.wavesurvivor.network.BossBarMetaPacket.forget(e.getValue().getId());
                 e.getValue().removeAllPlayers();
                 BossMinionTracker.unregister(e.getKey());
                 SkillManager.unregister(e.getKey());

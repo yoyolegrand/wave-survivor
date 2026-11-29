@@ -46,6 +46,12 @@ public class BossWave {
     public int conquestTo = 0;
     @com.google.gson.annotations.SerializedName("conquestThemes")
     public java.util.List<String> conquestThemes;
+    /** 2.2 — Arène de la Conquête où ce boss se bat (id des règles « arenas » ; vide = sommet de la forteresse). */
+    @com.google.gson.annotations.SerializedName("arena")
+    public String arena;
+    /** 2.2 — Barre de boss : « auto » (la nôtre disparaît si le boss a déjà la sienne), « ours » (toujours la nôtre), « theirs » (jamais la nôtre). */
+    @com.google.gson.annotations.SerializedName("bossBar")
+    public String bossBar = "auto";
 
     @SerializedName("maxHealth")
     public double maxHealth = 100;

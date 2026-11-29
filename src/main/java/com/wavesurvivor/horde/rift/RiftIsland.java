@@ -42,12 +42,41 @@ final class RiftIsland {
         return radius <= 16 ? 16 : radius <= 32 ? 32 : 48;
     }
 
+    private static final Map<String, Plan> CUSTOM = new HashMap<>();
+    private static final java.util.Set<String> BAD = new java.util.HashSet<>();
+
+    /** 2.2 : plan d'île de la config (réglage islandPlan) ; null = île du mod selon le rayon. */
+    private static Plan custom() {
+        String name = RiftManager.settings().islandPlan;
+        if (name == null || name.isBlank()) return null;
+        name = name.trim();
+        if (name.matches("(?i)r(16|32|48)")) {   // nom d'un plan du mod : on garde celui du jar
+            if (BAD.add(name)) WaveSurvivorMod.LOGGER.warn("[Faille] islandPlan « {} » : nom d'un plan du mod, plan du mod utilisé.", name);
+            return null;
+        }
+        Plan c = CUSTOM.get(name);
+        if (c != null) return c;
+        if (BAD.contains(name)) return null;
+        c = read("island_" + name + ".json", false);
+        if (c == null) { BAD.add(name); WaveSurvivorMod.LOGGER.warn("[Faille] Plan d'île « {} » introuvable ou illisible : île du mod.", name); return null; }
+        CUSTOM.put(name, c);
+        return c;
+    }
+
     private static Plan plan(int b) {
+        Plan cu = custom();
+        if (cu != null) return cu;
         Plan cached = CACHE.get(b);
         if (cached != null) return cached;
+        Plan p = read("island_r" + b + ".json", true);
+        if (p != null) CACHE.put(b, p);
+        return p;
+    }
+
+    private static Plan read(String file, boolean builtin) {
         Plan p = new Plan();
-        try (InputStream in = RiftIsland.class.getResourceAsStream("/data/wavesurvivor/rift/island_r" + b + ".json")) {
-            if (in == null) throw new IllegalStateException("plan d'île introuvable : r" + b);
+        try (InputStream in = RiftSwaps.open(file, builtin)) {
+            if (in == null) throw new IllegalStateException("plan d'île introuvable : " + file);
             JsonObject o = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
             for (var e : o.getAsJsonObject("palette").entrySet()) {
                 if (e.getKey().length() != 1) continue;
@@ -68,10 +97,9 @@ final class RiftIsland {
                 for (int z = 0; z < rows.size(); z++) p.layers[y][z] = rows.get(z).getAsString();
             }
         } catch (Exception ex) {
-            WaveSurvivorMod.LOGGER.error("[Faille] Plan d'île r{} illisible : {}", b, ex.getMessage());
+            WaveSurvivorMod.LOGGER.error("[Faille] Plan d'île {} illisible : {}", file, ex.getMessage());
             return null;
         }
-        CACHE.put(b, p);
         return p;
     }
 
@@ -89,7 +117,7 @@ final class RiftIsland {
                     BlockState st = p.pal.get(row.charAt(x));
                     if (st == null || st.isAir()) continue;
                     if (Math.hypot(x - p.cx, z - p.cz) > radius + 0.5) continue;
-                    l.setBlock(m.set(c.getX() + x - p.cx, c.getY() + y - p.cy, c.getZ() + z - p.cz), st, 2);
+                    l.setBlock(m.set(c.getX() + x - p.cx, c.getY() + y - p.cy, c.getZ() + z - p.cz), RiftSwaps.sw(st), 2);
                 }
             }
         }
@@ -119,9 +147,9 @@ final class RiftIsland {
                     boolean air0 = st == null || st.isAir();
                     m.set(c.getX() + x - p.cx, c.getY() + y - p.cy, c.getZ() + z - p.cz);
                     if (d > from - 2) {
-                        if (!air0) l.setBlock(m, st, 2);   // (l'air du plan n'efface rien : le pont et les constructions restent)
+                        if (!air0) l.setBlock(m, RiftSwaps.sw(st), 2);   // (l'air du plan n'efface rien : le pont et les constructions restent)
                     } else if (inner && !air0 && l.getBlockState(m).isAir()) {
-                        l.setBlock(m, st, 2);
+                        l.setBlock(m, RiftSwaps.sw(st), 2);
                     }
                 }
             }

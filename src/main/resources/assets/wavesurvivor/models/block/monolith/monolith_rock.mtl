@@ -1,0 +1,5 @@
+newmtl body
+map_Kd wavesurvivor:block/monolith/monolith_body
+
+newmtl rubble
+map_Kd wavesurvivor:block/monolith/monolith_rubble

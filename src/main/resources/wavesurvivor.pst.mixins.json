@@ -1,0 +1,13 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.wavesurvivor.pstmixin",
+  "plugin": "com.wavesurvivor.compat.PstMixinPlugin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "PstSkillBonusProviderMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

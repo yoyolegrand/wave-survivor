@@ -39,8 +39,8 @@ public class ConquestLauncherBlock extends BaseEntityBlock {
 
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
     private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 4.5, 16),
-            Block.box(0.5, 0, 0.5, 2.5, 10, 2.5), Block.box(13.5, 0, 0.5, 15.5, 10, 2.5),
-            Block.box(0.5, 0, 13.5, 2.5, 10, 15.5), Block.box(13.5, 0, 13.5, 15.5, 10, 15.5));
+            Block.box(0.2, 0, 0.2, 3.0, 11.8, 3.0), Block.box(13.0, 0, 0.2, 15.8, 11.8, 3.0),      // HD : bornes à chapeau d'or
+            Block.box(0.2, 0, 13.0, 3.0, 11.8, 15.8), Block.box(13.0, 0, 13.0, 15.8, 11.8, 15.8));
 
     public ConquestLauncherBlock(Properties props) {
         super(props);

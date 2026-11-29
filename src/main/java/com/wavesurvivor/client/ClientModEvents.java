@@ -61,6 +61,7 @@ public class ClientModEvents {
     @SubscribeEvent
     public static void onParticleProviders(net.minecraftforge.client.event.RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(com.wavesurvivor.registry.ModParticles.GOLD_FLAME.get(), net.minecraft.client.particle.FlameParticle.SmallFlameProvider::new);
+        event.registerSpriteSet(com.wavesurvivor.registry.ModParticles.MONOLITH_MOTE.get(), MonolithMoteParticle.Provider::new); // 2.2 : Monolithe runique
     }
 
     /** Coffre roulette : le modèle et les médaillons composés sont reconstruits après un rechargement des ressources (F3 + T, pack de textures). */
@@ -95,6 +96,12 @@ public class ClientModEvents {
         event.register(ConquestLauncherRenderer.ISLAND);        // 2.2 : Îlot enchaîné
         event.register(ConquestLauncherRenderer.RING_TEAL);
         event.register(ConquestLauncherRenderer.RING_VIOLET);
+        event.register(ConquestLauncherRenderer.ISLAND_GLOW);    // 2.2 : Îlot enchaîné HD
+        event.register(ConquestLauncherRenderer.DAIS_GLOW);
+        event.register(ConquestLauncherRenderer.CHAIN_LINK);
+        event.register(MonolithRenderer.CRYSTALS);              // 2.2 : Monolithe runique (cristaux, fissures, rune)
+        event.register(MonolithRenderer.GLOW);
+        event.register(MonolithRenderer.RUNE);
     }
 
     @SubscribeEvent
@@ -128,7 +135,7 @@ public class ClientModEvents {
 
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerBlockEntityRenderer(ModBlockEntities.ALTAR_RUNIC.get(), AltarBookRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.ALTAR_RUNIC.get(), MonolithRenderer::new); // 2.2 : Monolithe runique (le livre flottant est retiré)
         // Mode Kingdom : structures 3D des défenses (tours, sanctuaire, baraquement)
         event.registerBlockEntityRenderer(ModBlockEntities.DEFENSE.get(), DefenseRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SERAPH_SHRINE.get(), SeraphShrineRenderer::new);
@@ -175,14 +182,9 @@ public class ClientModEvents {
                 net.minecraft.client.renderer.entity.EndCrystalRenderer::new);
     }
 
-    /** Autel : le calque tintindex 0 (runes + tapis) prend la couleur du colorant de l'état du bloc. */
+    /** 2.2 : le Monolithe runique n'a plus de teinte de bloc (ses cristaux sont teintés par MonolithRenderer). */
     @SubscribeEvent
     public static void onBlockColors(RegisterColorHandlersEvent.Block event) {
-        event.register((state, level, pos, tintIndex) -> {
-            if (tintIndex != 0) return -1;
-            return AltarColors.rgb(state.hasProperty(AltarBlock.COLOR) ? state.getValue(AltarBlock.COLOR) : DyeColor.RED);
-        }, ModBlocks.ALTAR_RUNIC.get());
-
         // Coffre Roulette : runes + gemme (tintindex 0) = couleur du type de coffre (nom synchronisé)
         event.register((state, level, pos, tintIndex) -> {
             if (tintIndex != 0) return -1;
@@ -196,10 +198,16 @@ public class ClientModEvents {
         }, ModBlocks.ROULETTE_CHEST.get());
     }
 
-    /** Item de l'autel : toujours rouge (couleur par défaut à la pose). */
+    /** Item de l'autel : cristaux améthyste (couleur par défaut à la pose), éclaircis comme en jeu. */
     @SubscribeEvent
     public static void onItemColors(RegisterColorHandlersEvent.Item event) {
-        event.register((stack, tintIndex) -> tintIndex == 0 ? AltarColors.rgb(DyeColor.RED) : -1,
+        event.register((stack, tintIndex) -> {
+                    if (tintIndex != 0) return -1;
+                    int c = AltarColors.rgb(DyeColor.PURPLE);
+                    int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+                    r += (255 - r) / 4; g += (255 - g) / 4; b += (255 - b) / 4;
+                    return (r << 16) | (g << 8) | b;
+                },
                 ModItems.ALTAR_RUNIC_ITEM.get());
         // Clé de roulette : corps (calque 0) = matériau · gemme (calque 1) = couleur du type de clé
         // Calques : 0 contour (non teinté) · 1 tige, 2 panneton, 3 tête = matière · 4 gemme = couleur des gemmes du coffre

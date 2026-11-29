@@ -596,6 +596,7 @@ public final class ConquestManager {
                 : late && cur != null && FORTS.size() > 1 ? cur.arrivalPoint() : arrival.above();
         p.teleportTo(cd, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180f, 0f);
         p.fallDistance = 0;
+        com.wavesurvivor.compat.PmmoCompat.onEnter(p);   // 2.2 : PMMO ignore ses prérequis pendant la Conquête (si installé)
         if (late && saved != null) {   // revenu pendant une partie reprise : il retrouve l'équipe tout de suite
             ConquestStandards.activate(p);
             p.sendSystemMessage(WSLang.c("conquest.session.rejoined"));
@@ -644,6 +645,7 @@ public final class ConquestManager {
         } finally {
             allowTravel = false;
         }
+        com.wavesurvivor.compat.PmmoCompat.sync(p);   // 2.2 : sortie → exemption PMMO retirée
         if (reasonKey != null) p.sendSystemMessage(WSLang.c(reasonKey));
         giveEndItems(p, pct);
     }

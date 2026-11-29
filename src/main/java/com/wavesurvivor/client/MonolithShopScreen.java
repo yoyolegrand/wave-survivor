@@ -379,6 +379,16 @@ public class MonolithShopScreen extends Screen {
         }
         addRenderableWidget(Button.builder(Component.literal(WSLang.t("ui.fermer")), b -> onClose())
                 .bounds(width / 2 - 40, top + PANEL_H - 24, 80, 18).build());
+        // 2.2 — Pause entre deux vagues avec « Prêt » : bouton à droite de la fenêtre (se déclarer prêt / annuler)
+        if (state.readyState >= 0) {
+            boolean rdy = state.readyState == 1;
+            int rx = left + PANEL_W + 8 + 120 <= width ? left + PANEL_W + 8 : left + PANEL_W - 128;
+            int ry = left + PANEL_W + 8 + 120 <= width ? top + 8 : top + PANEL_H + 4;
+            addRenderableWidget(Button.builder(Component.literal(rdy ? "§7" + WSLang.t("ready.btn_cancel", state.readyN, state.readyTotal)
+                                    : "§a⏩ " + WSLang.t("ready.btn", state.readyN, state.readyTotal)),
+                            b -> { NetworkHandler.CHANNEL.sendToServer(new com.wavesurvivor.network.ReadyPacket()); onClose(); })
+                    .bounds(rx, ry, 120, 20).tooltip(Tooltip.create(WSLang.c("ready.btn_tip"))).build());
+        }
         // Bénédictions personnelles (horde et Kingdom) : bouton à gauche de la fenêtre
         int bx = left >= 104 ? left - 100 : left + 8;
         addRenderableWidget(Button.builder(Component.literal("§d" + WSLang.t("bless.panel_btn")),
