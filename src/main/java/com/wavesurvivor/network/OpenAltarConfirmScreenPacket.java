@@ -22,7 +22,7 @@ public class OpenAltarConfirmScreenPacket {
 
     public record Variant(String label, String hordeName, int totalWaves, int totalBosses,
                           String specialInfo, List<Mod> mods, int stars, String difficulties, String lock,
-                          boolean kingdom, String roles, String rush) {
+                          boolean kingdom, String roles, String rush, String record) {
         public boolean launchable() {
             for (Mod m : mods) if (!m.installed()) return false;
             return !locked();
@@ -64,6 +64,7 @@ public class OpenAltarConfirmScreenPacket {
             buf.writeBoolean(v.kingdom());
             buf.writeUtf(v.roles() != null ? v.roles() : "");
             buf.writeUtf(v.rush() != null ? v.rush() : "");
+            buf.writeUtf(v.record() != null ? v.record() : "");   // 2.3 : record du joueur (fiche « Le mode »)
         }
     }
 
@@ -85,7 +86,8 @@ public class OpenAltarConfirmScreenPacket {
             boolean kingdom = buf.readBoolean();
             String roles = buf.readUtf();
             String rush = buf.readUtf();
-            list.add(new Variant(label, horde, waves, bosses, info, mods, stars, diffs, lock, kingdom, roles, rush));
+            String record = buf.readUtf();
+            list.add(new Variant(label, horde, waves, bosses, info, mods, stars, diffs, lock, kingdom, roles, rush, record));
         }
         return new OpenAltarConfirmScreenPacket(pos, family, list);
     }

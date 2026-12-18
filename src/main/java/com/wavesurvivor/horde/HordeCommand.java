@@ -193,6 +193,83 @@ public class HordeCommand {
                 .then(com.wavesurvivor.horde.kingdom.vocation.VocationCommand.build())
                 .then(Commands.literal("list").requires(src -> src.hasPermission(2)).executes(HordeCommand::list))
                 .then(Commands.literal("reload").requires(src -> src.hasPermission(2)).executes(HordeCommand::reload))
+                // 2.3 — Fiche « Le mode » d'une horde (lien de l'alerte d'invasion, ou à la main)
+                .then(Commands.literal("modeinfo").then(Commands.argument("horde", StringArgumentType.greedyString()).executes(ctx -> {
+                    com.wavesurvivor.network.ModeInfoPackets.open(ctx.getSource().getPlayerOrException(), StringArgumentType.getString(ctx, "horde"));
+                    return 1;
+                })))
+                // 2.3 — diagnostic du mod et de sa config ; interventions du garde-fou de phase
+                .then(Commands.literal("doctor").requires(src -> src.hasPermission(2)).executes(ctx -> com.wavesurvivor.diag.WsDoctor.run(ctx.getSource())))
+                .then(Commands.literal("watchdog").requires(src -> src.hasPermission(2)).executes(ctx -> com.wavesurvivor.diag.WsDoctor.watchdogStatus(ctx.getSource())))
+                // 2.3 — Foyers (tests) : liste, infos / menace / XP du foyer le plus proche
+                .then(Commands.literal("hearth").requires(src -> src.hasPermission(2))
+                        .then(Commands.literal("list").executes(ctx -> {
+                            var lines = com.wavesurvivor.horde.hearth.HearthService.describe(ctx.getSource().getServer());
+                            if (lines.isEmpty()) ctx.getSource().sendSuccess(() -> Component.literal(com.wavesurvivor.i18n.WSLang.t("hearth.cmd.none")), false);
+                            for (String l : lines) ctx.getSource().sendSuccess(() -> Component.literal(l), false);
+                            return lines.size();
+                        }))
+                        .then(Commands.literal("info").executes(ctx -> {
+                            var h = com.wavesurvivor.horde.hearth.HearthService.nearest(ctx.getSource().getPlayerOrException());
+                            if (h == null) { ctx.getSource().sendFailure(Component.literal(com.wavesurvivor.i18n.WSLang.t("hearth.cmd.none"))); return 0; }
+                            com.wavesurvivor.horde.hearth.HearthService.open(ctx.getSource().getPlayerOrException(), h.core);
+                            return 1;
+                        }))
+                        .then(Commands.literal("threat").then(Commands.argument("pct", IntegerArgumentType.integer(0, 100)).executes(ctx -> {
+                            var h = com.wavesurvivor.horde.hearth.HearthService.nearest(ctx.getSource().getPlayerOrException());
+                            var srv = ctx.getSource().getServer();
+                            var s = h == null ? null : com.wavesurvivor.horde.threat.ThreatService.site(srv, h.siteId());
+                            if (s == null) { ctx.getSource().sendFailure(Component.literal(com.wavesurvivor.i18n.WSLang.t("hearth.cmd.none"))); return 0; }
+                            int pct = IntegerArgumentType.getInteger(ctx, "pct");
+                            com.wavesurvivor.horde.threat.ThreatService.setThreat(srv, s, pct);
+                            com.wavesurvivor.horde.hearth.HearthService.changed(srv, h);
+                            ctx.getSource().sendSuccess(() -> Component.literal(com.wavesurvivor.i18n.WSLang.t("threat.cmd.set", h.name, pct)), true);
+                            return 1;
+                        })))
+                        .then(Commands.literal("xp").then(Commands.argument("xp", IntegerArgumentType.integer(-100000, 100000)).executes(ctx -> {
+                            var h = com.wavesurvivor.horde.hearth.HearthService.nearest(ctx.getSource().getPlayerOrException());
+                            if (h == null) { ctx.getSource().sendFailure(Component.literal(com.wavesurvivor.i18n.WSLang.t("hearth.cmd.none"))); return 0; }
+                            com.wavesurvivor.horde.hearth.HearthService.addXp(ctx.getSource().getServer(), h, IntegerArgumentType.getInteger(ctx, "xp"));
+                            ctx.getSource().sendSuccess(() -> Component.literal(com.wavesurvivor.i18n.WSLang.t("hearth.cmd.xp", h.name, h.xp)), true);
+                            return 1;
+                        })))
+                        .then(Commands.literal("assault").executes(ctx -> {
+                            var h = com.wavesurvivor.horde.hearth.HearthService.nearest(ctx.getSource().getPlayerOrException());
+                            var srv = ctx.getSource().getServer();
+                            var s = h == null ? null : com.wavesurvivor.horde.threat.ThreatService.site(srv, h.siteId());
+                            if (s == null) { ctx.getSource().sendFailure(Component.literal(com.wavesurvivor.i18n.WSLang.t("hearth.cmd.none"))); return 0; }
+                            s.pending = true;
+                            s.pendingNow = true;
+                            s.pendingSince = com.wavesurvivor.horde.threat.ThreatService.day(srv);
+                            com.wavesurvivor.horde.threat.ThreatService.data(srv).setDirty();
+                            ctx.getSource().sendSuccess(() -> Component.literal(com.wavesurvivor.i18n.WSLang.t("threat.cmd.launch", h.name)), true);
+                            return 1;
+                        })))
+                // 2.3 — Menace des villages (tests) : liste, réglage du village le plus proche, jour simulé, invasion due
+                .then(Commands.literal("threat").requires(src -> src.hasPermission(2))
+                        .then(Commands.literal("list").executes(ctx -> {
+                            var lines = com.wavesurvivor.horde.threat.ThreatService.describe(ctx.getSource().getServer());
+                            if (lines.isEmpty()) ctx.getSource().sendSuccess(() -> Component.literal(com.wavesurvivor.i18n.WSLang.t("threat.cmd.none")), false);
+                            for (String l : lines) ctx.getSource().sendSuccess(() -> Component.literal(l), false);
+                            return lines.size();
+                        }))
+                        .then(Commands.literal("set").then(Commands.argument("pct", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 100)).executes(ctx -> {
+                            String n = com.wavesurvivor.horde.threat.ThreatService.set(ctx.getSource().getPlayerOrException(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "pct"));
+                            ctx.getSource().sendSuccess(() -> Component.literal(n == null ? com.wavesurvivor.i18n.WSLang.t("threat.cmd.no_village")
+                                    : com.wavesurvivor.i18n.WSLang.t("threat.cmd.set", n, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "pct"))), true);
+                            return n == null ? 0 : 1;
+                        })))
+                        .then(Commands.literal("day").executes(ctx -> {
+                            com.wavesurvivor.horde.threat.ThreatService.simulateDay(ctx.getSource().getServer());
+                            ctx.getSource().sendSuccess(() -> Component.literal(com.wavesurvivor.i18n.WSLang.t("threat.cmd.day")), true);
+                            return 1;
+                        }))
+                        .then(Commands.literal("launch").executes(ctx -> {
+                            String n = com.wavesurvivor.horde.threat.ThreatService.forceDue(ctx.getSource().getPlayerOrException());
+                            ctx.getSource().sendSuccess(() -> Component.literal(n == null ? com.wavesurvivor.i18n.WSLang.t("threat.cmd.no_village")
+                                    : com.wavesurvivor.i18n.WSLang.t("threat.cmd.launch", n)), true);
+                            return n == null ? 0 : 1;
+                        })))
                 // Import de hordes : liste des .zip du dossier config/wavesurvivor/import
                 .then(Commands.literal("import").requires(src -> src.hasPermission(2)).executes(ctx -> {
                     com.wavesurvivor.network.HordeExchangePackets.openFor(ctx.getSource().getPlayerOrException());
@@ -291,14 +368,35 @@ public class HordeCommand {
                                         .suggests((c, sb) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.List.of("stone", "nether", "frost", "desert", "rift", "ruins"), sb))
                                         .executes(ctx -> conquestNext(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "theme")))
                                         .then(Commands.argument("style", com.mojang.brigadier.arguments.StringArgumentType.word())
-                                                .suggests((c, sb) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.List.of("A1", "A2"), sb))
+                                                .suggests((c, sb) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.List.of("A1", "A2", "terraces", "cliff", "pyramid", "classic"), sb))
                                                 .executes(ctx -> {
                                                     String st = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "style").toUpperCase(java.util.Locale.ROOT);
                                                     com.wavesurvivor.horde.conquest.gen.FortressGen.forceFacade = st.equals("A1") || st.equals("A2") ? st : null;
+                                                    // 2.3 : modèle en montagne imposé, ou « classic » (sans montagne)
+                                                    com.wavesurvivor.horde.conquest.gen.FortressGen.forceClassic = st.equals("CLASSIC");
+                                                    try { com.wavesurvivor.horde.conquest.gen.FortressGen.forceModel = com.wavesurvivor.horde.conquest.gen.FortressGen.Model.valueOf(st); }
+                                                    catch (IllegalArgumentException ex) { com.wavesurvivor.horde.conquest.gen.FortressGen.forceModel = null; }
                                                     int r = conquestNext(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "theme"));
                                                     com.wavesurvivor.horde.conquest.gen.FortressGen.forceFacade = null;
+                                                    com.wavesurvivor.horde.conquest.gen.FortressGen.forceModel = null;
+                                                    com.wavesurvivor.horde.conquest.gen.FortressGen.forceClassic = false;
                                                     return r;
                                                 }))))
+                        // 2.3 — Contrôle du générateur (montagne) : plan identique, temps, blocs, emprise
+                        .then(Commands.literal("gencheck")
+                                .then(Commands.literal("all").executes(ctx -> com.wavesurvivor.horde.conquest.gen.GenCheck.runAll(ctx.getSource())))
+                                .then(Commands.argument("n", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 30))
+                                        .then(Commands.argument("theme", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                                .suggests((c, sb) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.List.of("stone", "nether", "frost", "desert", "rift", "ruins"), sb))
+                                                .executes(ctx -> com.wavesurvivor.horde.conquest.gen.GenCheck.run(ctx.getSource(),
+                                                        com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "n"),
+                                                        com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "theme"), null))
+                                                .then(Commands.argument("model", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                                        .suggests((c, sb) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.List.of("terraces", "cliff", "pyramid"), sb))
+                                                        .executes(ctx -> com.wavesurvivor.horde.conquest.gen.GenCheck.run(ctx.getSource(),
+                                                                com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "n"),
+                                                                com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "theme"),
+                                                                com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "model")))))))
                         // 2.2 — Variants de salles : poser, enregistrer, recharger, lister, supprimer
                         .then(com.wavesurvivor.horde.conquest.ConquestRooms.command())
                         // 2.2 — Arène de boss : posée à côté du joueur (dimension actuelle), nettoyée, taille et points d'apparition affichés
@@ -761,6 +859,10 @@ public class HordeCommand {
         try {
             String summary = WaveSurvivorMod.reloadConfig();
             com.wavesurvivor.horde.invasion.InvasionGlobal.reload(); // 1.7 : réglages généraux des invasions
+            com.wavesurvivor.horde.watchdog.WatchdogConfig.reload(); // 2.3 : garde-fou de phase
+            com.wavesurvivor.horde.build.BuildingCatalog.reload(); // 2.3 : catalogue des bâtiments (prix)
+            com.wavesurvivor.horde.build.BuildingCatalog.sendToAll();
+            com.wavesurvivor.horde.hearth.HearthConfig.reload(); // 2.3 : foyers
             // Broadcast la nouvelle config à tous les clients pour que /ws info affiche à jour.
             PlayerLoginHandler.broadcastToAll(ctx.getSource().getServer());
             ctx.getSource().sendSuccess(() -> Component.literal(com.wavesurvivor.i18n.WSLang.t("srv.config_rechargee") + summary).withStyle(ChatFormatting.GREEN), true);

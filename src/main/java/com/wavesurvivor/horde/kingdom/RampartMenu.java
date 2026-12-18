@@ -44,7 +44,7 @@ public class RampartMenu extends AbstractContainerMenu {
                     case 0 -> hp == null ? 0 : Math.round(hp[0]);
                     case 1 -> hp == null ? 0 : Math.round(hp[1]);
                     case 2 -> st.getBlock() instanceof RampartBlock && st.getValue(RampartBlock.REINFORCED) ? 1 : 0;
-                    case 3 -> RampartBlock.UPGRADE_COST;
+                    case 3 -> RampartBlock.upgradeCost();
                     case 4 -> KingdomTreasury.active() ? KingdomTreasury.get(KingdomTreasury.Res.MONEY) : 0;
                     case 5 -> sp.isCreative() ? 1 : 0;
                     default -> 0;

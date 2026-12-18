@@ -56,6 +56,7 @@
         "invasion": {
           "enabled": true,
           "weight": 40,
+          "biomes": [],
           "composition": "vanilla",
           "prepSeconds": 30,
           "waveDelaySeconds": 20,
@@ -486,6 +487,10 @@
         "invasion": {
           "enabled": true,
           "weight": 30,
+          "biomes": [
+            "#forge:is_desert",
+            "#minecraft:is_badlands"
+          ],
           "composition": "horde",
           "prepSeconds": 30,
           "waveDelaySeconds": 20,
@@ -798,6 +803,9 @@
         "invasion": {
           "enabled": true,
           "weight": 30,
+          "biomes": [
+            "#forge:is_snowy"
+          ],
           "composition": "horde",
           "prepSeconds": 30,
           "waveDelaySeconds": 20,

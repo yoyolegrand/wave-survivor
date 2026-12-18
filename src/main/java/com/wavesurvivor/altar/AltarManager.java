@@ -102,7 +102,8 @@ public class AltarManager {
                     com.wavesurvivor.horde.difficulty.HordeProgress.encode(player, horde),
                     horde.configData != null && horde.configData.isKingdom(),
                     com.wavesurvivor.horde.kingdom.KingdomRoles.encodeAvailable(horde),
-                    com.wavesurvivor.horde.bossrush.BossRush.encodeFor(player, horde) + "#" + com.wavesurvivor.horde.endless.Endless.encodeFor(player, horde));
+                    com.wavesurvivor.horde.bossrush.BossRush.encodeFor(player, horde) + "#" + com.wavesurvivor.horde.endless.Endless.encodeFor(player, horde),
+                    com.wavesurvivor.horde.stats.ModeRecords.encode(player, horde.hordeName));   // 2.3 : record (fiche « Le mode »)
         }
     }
 

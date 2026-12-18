@@ -88,6 +88,7 @@ public class InvasionEvents {
         MinecraftServer srv = level.getServer();
         List<HordeConfigMultiData> pool = InvasionManager.pool();
         pool.removeIf(h -> h.configData.invasion().weight <= 0);
+        pool = InvasionBiomes.filter(level, p.blockPosition(), pool);   // 2.3 : invasions compatibles avec le biome du village
         int vanillaW = Math.max(0, g.vanillaWeight), total = vanillaW;
         for (HordeConfigMultiData h : pool) total += h.configData.invasion().weight;
         if (pool.isEmpty() || total <= 0) return; // aucune invasion disponible : le jeu fait son raid vanilla

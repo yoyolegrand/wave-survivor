@@ -78,7 +78,9 @@ public class ModBlockEntities {
                     () -> BlockEntityType.Builder.of(com.wavesurvivor.horde.kingdom.DefenseBlockEntity::new,
                             ModBlocks.KINGDOM_ARCHER_TOWER.get(), ModBlocks.KINGDOM_MAGE_TOWER.get(),
                             ModBlocks.KINGDOM_REPAIR_SHRINE.get(), ModBlocks.KINGDOM_BARRACKS.get(), ModBlocks.KINGDOM_COLLECTOR.get(),
-                            ModBlocks.KINGDOM_WORKSHOP.get()).build(null));
+                            ModBlocks.KINGDOM_WORKSHOP.get(), ModBlocks.KINGDOM_BALLISTA.get(), ModBlocks.KINGDOM_MORTAR.get(),
+                            ModBlocks.KINGDOM_FLAME.get(), ModBlocks.KINGDOM_WATCHTOWER.get(), ModBlocks.KINGDOM_ARCANE.get(),
+                            ModBlocks.KINGDOM_INFIRMARY.get(), ModBlocks.KINGDOM_ALARM_BELL.get(), ModBlocks.KINGDOM_GARRISON_BANNER.get(), ModBlocks.KINGDOM_SAWMILL.get(), ModBlocks.KINGDOM_QUARRY.get(), ModBlocks.KINGDOM_MINE.get(), ModBlocks.KINGDOM_WAREHOUSE.get(), ModBlocks.KINGDOM_MARKET.get(), ModBlocks.KINGDOM_RECALL_BEACON.get(), ModBlocks.KINGDOM_BLESSING_ALTAR.get()).build(null));
 
     /** Kingdom : Brasier des Offrandes (grille d'offrandes, total, jauge, spécialisation). */
     @SuppressWarnings("DataFlowIssue")

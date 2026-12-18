@@ -22,5 +22,9 @@ public final class ModRecipes {
     public static final RegistryObject<RecipeSerializer<com.wavesurvivor.horde.conquest.KnowledgeRecipe>> KNOWLEDGE =
             SERIALIZERS.register("knowledge", com.wavesurvivor.horde.conquest.KnowledgeRecipe.Serializer::new);
 
+    /** 2.3 — Lettre de défi (exige une vraie bannière d'illager). */
+    public static final RegistryObject<RecipeSerializer<com.wavesurvivor.horde.threat.ChallengeLetterRecipe>> CHALLENGE_LETTER =
+            SERIALIZERS.register("challenge_letter", com.wavesurvivor.horde.threat.ChallengeLetterRecipe.Serializer::new);
+
     public static void register(IEventBus bus) { SERIALIZERS.register(bus); }
 }

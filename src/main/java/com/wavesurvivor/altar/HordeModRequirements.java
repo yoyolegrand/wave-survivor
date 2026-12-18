@@ -32,9 +32,13 @@ public final class HordeModRequirements {
     public record Requirement(String modId, boolean installed) {}
 
     public static List<Requirement> of(HordeConfigMultiData horde) {
+        return of(horde, WaveSurvivorMod.getConfig());
+    }
+
+    /** 2.3 — Avec une config donnée (côté client : celle reçue du serveur). */
+    public static List<Requirement> of(HordeConfigMultiData horde, ModConfig cfg) {
         Set<String> ns = new TreeSet<>();
         if (horde == null) return List.of();
-        ModConfig cfg = WaveSurvivorMod.getConfig();
         String hordeJson = GSON.toJson(horde);
         collect(hordeJson, ns);
 

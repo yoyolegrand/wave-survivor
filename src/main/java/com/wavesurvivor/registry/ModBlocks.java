@@ -92,6 +92,89 @@ public class ModBlocks {
                     .mapColor(MapColor.METAL).strength(3.0f, 1200.0f).sound(SoundType.ANVIL).noOcclusion().lightLevel(s -> 8),
                     com.wavesurvivor.horde.kingdom.DefenseBlock.Kind.WORKSHOP));
 
+    // ─── 2.3 (6b) : nouvelles défenses (Baliste, Mortier, Tour de flammes, Tour de guet, Tour arcanique) ───
+    public static final RegistryObject<Block> KINGDOM_BALLISTA = BLOCKS.register("kingdom_ballista",
+            () -> new com.wavesurvivor.horde.kingdom.DefenseBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD).strength(3.0f, 1200.0f).sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 4),
+                    com.wavesurvivor.horde.kingdom.DefenseBlock.Kind.BALLISTA));
+
+    public static final RegistryObject<Block> KINGDOM_MORTAR = BLOCKS.register("kingdom_mortar",
+            () -> new com.wavesurvivor.horde.kingdom.DefenseBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GRAY).strength(3.0f, 1200.0f).sound(SoundType.STONE).noOcclusion().lightLevel(s -> 6),
+                    com.wavesurvivor.horde.kingdom.DefenseBlock.Kind.MORTAR));
+
+    public static final RegistryObject<Block> KINGDOM_FLAME = BLOCKS.register("kingdom_flame_tower",
+            () -> new com.wavesurvivor.horde.kingdom.DefenseBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 1200.0f).sound(SoundType.STONE).noOcclusion().lightLevel(s -> 13),
+                    com.wavesurvivor.horde.kingdom.DefenseBlock.Kind.FLAME));
+
+    public static final RegistryObject<Block> KINGDOM_WATCHTOWER = BLOCKS.register("kingdom_watchtower",
+            () -> new com.wavesurvivor.horde.kingdom.DefenseBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD).strength(3.0f, 1200.0f).sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 8),
+                    com.wavesurvivor.horde.kingdom.DefenseBlock.Kind.WATCHTOWER));
+
+    public static final RegistryObject<Block> KINGDOM_ARCANE = BLOCKS.register("kingdom_arcane_tower",
+            () -> new com.wavesurvivor.horde.kingdom.DefenseBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_PURPLE).strength(3.0f, 1200.0f).sound(SoundType.AMETHYST).noOcclusion().lightLevel(s -> 12),
+                    com.wavesurvivor.horde.kingdom.DefenseBlock.Kind.ARCANE));
+
+    // ─── 2.3 (6c) : Infirmerie, Cloche d'alarme, Bannière de garnison, Scierie, Carrière, Mine, Entrepôt, Marché, Phare, Autel ───
+    public static final RegistryObject<Block> KINGDOM_INFIRMARY = BLOCKS.register("kingdom_infirmary",
+            () -> new com.wavesurvivor.horde.kingdom.DefenseBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.SNOW).strength(3.0f, 1200.0f).sound(SoundType.WOOL).noOcclusion().lightLevel(s -> 10),
+                    com.wavesurvivor.horde.kingdom.DefenseBlock.Kind.INFIRMARY));
+    public static final RegistryObject<Block> KINGDOM_ALARM_BELL = BLOCKS.register("kingdom_alarm_bell",
+            () -> new com.wavesurvivor.horde.kingdom.DefenseBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.GOLD).strength(3.0f, 1200.0f).sound(SoundType.METAL).noOcclusion().lightLevel(s -> 6),
+                    com.wavesurvivor.horde.kingdom.DefenseBlock.Kind.ALARM_BELL));
+    public static final RegistryObject<Block> KINGDOM_GARRISON_BANNER = BLOCKS.register("kingdom_garrison_banner",
+            () -> new com.wavesurvivor.horde.kingdom.DefenseBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_RED).strength(3.0f, 1200.0f).sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 4),
+                    com.wavesurvivor.horde.kingdom.DefenseBlock.Kind.GARRISON_BANNER));
+    public static final RegistryObject<Block> KINGDOM_SAWMILL = BLOCKS.register("kingdom_sawmill",
+            () -> new com.wavesurvivor.horde.kingdom.DefenseBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD).strength(3.0f, 1200.0f).sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 4),
+                    com.wavesurvivor.horde.kingdom.DefenseBlock.Kind.SAWMILL));
+    public static final RegistryObject<Block> KINGDOM_QUARRY = BLOCKS.register("kingdom_quarry",
+            () -> new com.wavesurvivor.horde.kingdom.DefenseBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.STONE).strength(3.0f, 1200.0f).sound(SoundType.STONE).noOcclusion().lightLevel(s -> 4),
+                    com.wavesurvivor.horde.kingdom.DefenseBlock.Kind.QUARRY));
+    public static final RegistryObject<Block> KINGDOM_MINE = BLOCKS.register("kingdom_mine",
+            () -> new com.wavesurvivor.horde.kingdom.DefenseBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GRAY).strength(3.0f, 1200.0f).sound(SoundType.STONE).noOcclusion().lightLevel(s -> 6),
+                    com.wavesurvivor.horde.kingdom.DefenseBlock.Kind.MINE));
+    public static final RegistryObject<Block> KINGDOM_WAREHOUSE = BLOCKS.register("kingdom_warehouse",
+            () -> new com.wavesurvivor.horde.kingdom.DefenseBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD).strength(3.0f, 1200.0f).sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 4),
+                    com.wavesurvivor.horde.kingdom.DefenseBlock.Kind.WAREHOUSE));
+    public static final RegistryObject<Block> KINGDOM_MARKET = BLOCKS.register("kingdom_market",
+            () -> new com.wavesurvivor.horde.kingdom.DefenseBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_YELLOW).strength(3.0f, 1200.0f).sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 6),
+                    com.wavesurvivor.horde.kingdom.DefenseBlock.Kind.MARKET));
+    public static final RegistryObject<Block> KINGDOM_RECALL_BEACON = BLOCKS.register("kingdom_recall_beacon",
+            () -> new com.wavesurvivor.horde.kingdom.DefenseBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_CYAN).strength(3.0f, 1200.0f).sound(SoundType.GLASS).noOcclusion().lightLevel(s -> 15),
+                    com.wavesurvivor.horde.kingdom.DefenseBlock.Kind.RECALL_BEACON));
+    public static final RegistryObject<Block> KINGDOM_BLESSING_ALTAR = BLOCKS.register("kingdom_blessing_altar",
+            () -> new com.wavesurvivor.horde.kingdom.DefenseBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.QUARTZ).strength(3.0f, 1200.0f).sound(SoundType.STONE).noOcclusion().lightLevel(s -> 12),
+                    com.wavesurvivor.horde.kingdom.DefenseBlock.Kind.BLESSING_ALTAR));
+
+    /** 2.3 (6b) — Herse : se ferme seule à l'alerte, s'ouvre à la fin. */
+    public static final RegistryObject<Block> KINGDOM_PORTCULLIS = BLOCKS.register("kingdom_portcullis",
+            () -> new com.wavesurvivor.horde.kingdom.PortcullisBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL).strength(25.0f, 1200.0f).sound(SoundType.METAL).noOcclusion()));
+    /** 2.3 (6b) — Pieux : ralentissent et blessent les monstres. */
+    public static final RegistryObject<Block> KINGDOM_STAKES = BLOCKS.register("kingdom_stakes",
+            () -> new com.wavesurvivor.horde.kingdom.StakesBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD).strength(1.0f).sound(SoundType.WOOD).noOcclusion().randomTicks()));
+
+    /** 2.3 — Cœur du foyer : fonde un foyer établi (zone, réserve, défenses, menace). Incassable par les explosions. */
+    public static final RegistryObject<Block> HEARTH_CORE = BLOCKS.register("hearth_core",
+            () -> new com.wavesurvivor.horde.hearth.HearthCoreBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL).strength(5.0f, 3600000.0f).sound(SoundType.METAL).lightLevel(s -> 13)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).requiresCorrectToolForDrops()));
+
     /** Brasier des Offrandes (Kingdom) : on y sacrifie des objets contre des récompenses (emprise 2×2×2). */
     public static final RegistryObject<Block> OFFERING_BRAZIER = BLOCKS.register("offering_brazier",
             () -> new com.wavesurvivor.horde.kingdom.OfferingBrazierBlock(BlockBehaviour.Properties.of()

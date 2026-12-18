@@ -68,7 +68,8 @@ public final class EventIsle {
     /** Construit l'île de l'étape {@code id} (« camp », « pact » ou un événement) à côté de la forteresse {@code f}, puis {@code onDone}. */
     public static void build(ServerLevel l, ConquestFortress f, String id, int options, Runnable onDone) {
         eraseAll(l);
-        BlockPos c = new BlockPos(f.origin.getX() - 80 - 70 * (count++ % 3), f.arrivalPoint().getY() - 1, f.origin.getZ() + f.gen.sizeZ / 2);
+        // 2.3 : à l'ouest de l'emprise réelle (montagne comprise)
+        BlockPos c = new BlockPos(f.min().getX() - 80 - 70 * (count++ % 3), f.arrivalPoint().getY() - 1, f.origin.getZ() + f.gen.sizeZ / 2);
         center = c;
         CHOICES.clear();
         Map<Long, BlockState> b = new LinkedHashMap<>();

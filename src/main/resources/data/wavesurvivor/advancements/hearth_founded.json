@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "item": "wavesurvivor:hearth_core"
+    },
+    "title": {
+      "translate": "advancement.wavesurvivor.hearth_founded.title"
+    },
+    "description": {
+      "translate": "advancement.wavesurvivor.hearth_founded.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "parent": "wavesurvivor:root"
+}

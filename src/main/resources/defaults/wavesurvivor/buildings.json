@@ -1,0 +1,1248 @@
+{
+  "_doc": "Building catalog. Copy into config/wavesurvivor/buildings.json only what you want to change. Resources: money, stone, logs, iron, essence. upgrades[0] = level 2, upgrades[1] = level 3 (town_hall: levels 2 to 5; rampart: reinforce). variantCosts: optional price per level-3 specialization. Invalid values fall back to these. stats.rows = display table [key, level 1, level 2, level 3] (a value starting with @ is a text key); for existing buildings they are display-only.",
+  "kingdomCostMultiplier": 1.0,
+  "hearthCostMultiplier": 1.0,
+  "buildings": {
+    "archer_tower": {
+      "category": "defense",
+      "cost": {
+        "money": 32
+      },
+      "upgrades": [
+        {
+          "money": 48,
+          "logs": 24,
+          "iron": 8
+        },
+        {
+          "money": 64,
+          "stone": 32,
+          "essence": 10
+        }
+      ],
+      "stats": {
+        "rows": [
+          [
+            "damage",
+            "4",
+            "4",
+            "4"
+          ],
+          [
+            "range",
+            "24",
+            "24",
+            "24"
+          ],
+          [
+            "rate",
+            "1 s",
+            "1 s",
+            "1 s"
+          ],
+          [
+            "targets",
+            "1",
+            "1",
+            "2"
+          ],
+          [
+            "fire",
+            "—",
+            "✔",
+            "✔"
+          ],
+          [
+            "hp",
+            "350",
+            "450",
+            "550"
+          ]
+        ]
+      }
+    },
+    "mage_tower": {
+      "category": "defense",
+      "cost": {
+        "money": 40
+      },
+      "upgrades": [
+        {
+          "money": 48,
+          "stone": 24,
+          "iron": 8
+        },
+        {
+          "money": 64,
+          "stone": 32,
+          "essence": 10
+        }
+      ],
+      "stats": {
+        "rows": [
+          [
+            "radius",
+            "10",
+            "14",
+            "14"
+          ],
+          [
+            "rate",
+            "2 s",
+            "2 s",
+            "2 s"
+          ],
+          [
+            "slow",
+            "II",
+            "II",
+            "II"
+          ],
+          [
+            "weakness",
+            "—",
+            "—",
+            "✔"
+          ],
+          [
+            "hp",
+            "350",
+            "450",
+            "550"
+          ]
+        ]
+      }
+    },
+    "repair_shrine": {
+      "category": "defense",
+      "cost": {
+        "money": 48
+      },
+      "upgrades": [
+        {
+          "money": 48,
+          "stone": 16,
+          "iron": 8
+        },
+        {
+          "money": 64,
+          "stone": 32,
+          "essence": 10
+        }
+      ],
+      "stats": {
+        "rows": [
+          [
+            "heal",
+            "2",
+            "4",
+            "4"
+          ],
+          [
+            "repair",
+            "1",
+            "2",
+            "3"
+          ],
+          [
+            "radius",
+            "16",
+            "16",
+            "16"
+          ],
+          [
+            "regen",
+            "—",
+            "—",
+            "✔"
+          ],
+          [
+            "hp",
+            "300",
+            "400",
+            "500"
+          ]
+        ]
+      }
+    },
+    "barracks": {
+      "category": "defense",
+      "cost": {
+        "money": 56
+      },
+      "upgrades": [
+        {
+          "money": 48,
+          "logs": 32,
+          "iron": 8
+        },
+        {
+          "money": 64,
+          "stone": 32,
+          "essence": 10
+        }
+      ],
+      "stats": {
+        "rows": [
+          [
+            "soldiers",
+            "3",
+            "4",
+            "5"
+          ],
+          [
+            "soldier_hp",
+            "24",
+            "32",
+            "40"
+          ],
+          [
+            "soldier_dmg",
+            "5",
+            "6",
+            "7"
+          ],
+          [
+            "hp",
+            "450",
+            "550",
+            "650"
+          ]
+        ]
+      }
+    },
+    "gleaner": {
+      "category": "defense",
+      "cost": {
+        "money": 36
+      },
+      "upgrades": [
+        {
+          "money": 48,
+          "logs": 24,
+          "iron": 8
+        },
+        {
+          "money": 64,
+          "stone": 32,
+          "essence": 10
+        }
+      ],
+      "stats": {
+        "rows": [
+          [
+            "radius",
+            "16",
+            "32",
+            "48"
+          ],
+          [
+            "storage",
+            "27",
+            "36",
+            "54"
+          ],
+          [
+            "hp",
+            "350",
+            "450",
+            "550"
+          ]
+        ]
+      }
+    },
+    "workshop": {
+      "category": "defense",
+      "cost": {
+        "money": 44
+      },
+      "upgrades": [
+        {
+          "money": 48,
+          "stone": 24,
+          "iron": 10
+        },
+        {
+          "money": 64,
+          "stone": 32,
+          "essence": 10
+        }
+      ],
+      "stats": {
+        "rows": [
+          [
+            "slots",
+            "2",
+            "4",
+            "6"
+          ],
+          [
+            "hp",
+            "250",
+            "350",
+            "450"
+          ]
+        ]
+      }
+    },
+    "town_hall": {
+      "category": "town_hall",
+      "cost": {},
+      "upgrades": [
+        {
+          "money": 24,
+          "logs": 64,
+          "stone": 64
+        },
+        {
+          "money": 40,
+          "logs": 96,
+          "stone": 128,
+          "iron": 24
+        },
+        {
+          "money": 56,
+          "logs": 128,
+          "iron": 48,
+          "essence": 20
+        },
+        {
+          "money": 80,
+          "stone": 192,
+          "iron": 48,
+          "essence": 40
+        }
+      ]
+    },
+    "rampart": {
+      "category": "wall",
+      "cost": {
+        "money": 10
+      },
+      "count": 8,
+      "upgrades": [
+        {
+          "money": 4
+        }
+      ],
+      "stats": {
+        "rows": [
+          [
+            "hp",
+            "300"
+          ],
+          [
+            "reinforce",
+            "+400"
+          ],
+          [
+            "height",
+            "3"
+          ]
+        ]
+      }
+    },
+    "gate": {
+      "category": "gate",
+      "cost": {
+        "money": 30
+      },
+      "stats": {
+        "rows": [
+          [
+            "hp",
+            "500"
+          ]
+        ]
+      }
+    },
+    "offering_brazier": {
+      "category": "item",
+      "cost": {
+        "money": 40,
+        "logs": 20,
+        "stone": 20
+      }
+    },
+    "demolition_charge": {
+      "category": "item",
+      "cost": {
+        "money": 20
+      }
+    },
+    "kingdom_compass": {
+      "category": "item",
+      "cost": {
+        "money": 64
+      }
+    },
+    "trap_spikes": {
+      "category": "trap",
+      "cost": {
+        "money": 10
+      },
+      "stats": {
+        "rows": [
+          [
+            "damage",
+            "12"
+          ],
+          [
+            "slow",
+            "III · 3 s"
+          ]
+        ]
+      }
+    },
+    "trap_fire": {
+      "category": "trap",
+      "cost": {
+        "money": 12
+      },
+      "stats": {
+        "rows": [
+          [
+            "radius",
+            "3"
+          ],
+          [
+            "burn",
+            "8 s"
+          ]
+        ]
+      }
+    },
+    "trap_frost": {
+      "category": "trap",
+      "cost": {
+        "money": 14
+      },
+      "stats": {
+        "rows": [
+          [
+            "radius",
+            "4"
+          ],
+          [
+            "freeze",
+            "3 s"
+          ]
+        ]
+      }
+    },
+    "trap_explosive": {
+      "category": "trap",
+      "cost": {
+        "money": 16
+      },
+      "stats": {
+        "rows": [
+          [
+            "damage",
+            "14"
+          ],
+          [
+            "radius",
+            "3.5"
+          ]
+        ]
+      }
+    },
+    "trap_snare": {
+      "category": "trap",
+      "cost": {
+        "money": 12
+      },
+      "stats": {
+        "rows": [
+          [
+            "immobilize",
+            "6 s"
+          ],
+          [
+            "weakness",
+            "II"
+          ]
+        ]
+      }
+    },
+    "siege_catapult": {
+      "category": "engine",
+      "cost": {
+        "money": 90
+      }
+    },
+    "siege_ballista": {
+      "category": "engine",
+      "cost": {
+        "money": 70
+      }
+    },
+    "repair": {
+      "category": "service",
+      "cost": {
+        "money": 4
+      }
+    },
+    "ballista": {
+      "category": "defense",
+      "cost": {
+        "money": 60,
+        "logs": 30,
+        "iron": 8
+      },
+      "upgrades": [
+        {
+          "money": 70,
+          "logs": 40,
+          "iron": 16
+        },
+        {
+          "money": 90,
+          "iron": 24,
+          "essence": 8
+        }
+      ],
+      "stats": {
+        "rows": [
+          [
+            "damage",
+            "18",
+            "24",
+            "32"
+          ],
+          [
+            "range",
+            "40",
+            "44",
+            "48"
+          ],
+          [
+            "rate",
+            "3 s",
+            "2.5 s",
+            "2 s"
+          ],
+          [
+            "pierce",
+            "3",
+            "4",
+            "6"
+          ],
+          [
+            "hp",
+            "300",
+            "400",
+            "500"
+          ]
+        ]
+      }
+    },
+    "mortar": {
+      "category": "defense",
+      "cost": {
+        "money": 70,
+        "stone": 60,
+        "iron": 12
+      },
+      "upgrades": [
+        {
+          "money": 80,
+          "stone": 60,
+          "iron": 16
+        },
+        {
+          "money": 100,
+          "iron": 20,
+          "essence": 10
+        }
+      ],
+      "stats": {
+        "rows": [
+          [
+            "damage",
+            "14",
+            "20",
+            "28"
+          ],
+          [
+            "radius",
+            "3",
+            "3.5",
+            "4"
+          ],
+          [
+            "range",
+            "12-36",
+            "12-36",
+            "12-36"
+          ],
+          [
+            "rate",
+            "6 s",
+            "5 s",
+            "4 s"
+          ],
+          [
+            "hp",
+            "350",
+            "450",
+            "550"
+          ]
+        ]
+      }
+    },
+    "flame_tower": {
+      "category": "defense",
+      "cost": {
+        "money": 55,
+        "stone": 30,
+        "essence": 2
+      },
+      "upgrades": [
+        {
+          "money": 60,
+          "stone": 40,
+          "essence": 4
+        },
+        {
+          "money": 80,
+          "iron": 16,
+          "essence": 10
+        }
+      ],
+      "stats": {
+        "rows": [
+          [
+            "damage",
+            "3",
+            "3",
+            "3"
+          ],
+          [
+            "range",
+            "8",
+            "9",
+            "10"
+          ],
+          [
+            "rate",
+            "0.5 s",
+            "0.5 s",
+            "0.5 s"
+          ],
+          [
+            "cone",
+            "60°",
+            "60°",
+            "60°"
+          ],
+          [
+            "hp",
+            "350",
+            "450",
+            "550"
+          ]
+        ]
+      }
+    },
+    "watchtower": {
+      "category": "defense",
+      "cost": {
+        "money": 24,
+        "logs": 40
+      },
+      "upgrades": [
+        {
+          "money": 40,
+          "logs": 60
+        },
+        {
+          "money": 60,
+          "logs": 40,
+          "iron": 10
+        }
+      ],
+      "stats": {
+        "rows": [
+          [
+            "range_bonus",
+            "+10 %",
+            "+15 %",
+            "+20 %"
+          ],
+          [
+            "highlight",
+            "—",
+            "32",
+            "32"
+          ],
+          [
+            "entries",
+            "—",
+            "—",
+            "✔"
+          ],
+          [
+            "hp",
+            "250",
+            "350",
+            "450"
+          ]
+        ]
+      }
+    },
+    "arcane_tower": {
+      "category": "defense",
+      "cost": {
+        "money": 90,
+        "essence": 8
+      },
+      "upgrades": [
+        {
+          "money": 100,
+          "essence": 12
+        },
+        {
+          "money": 120,
+          "essence": 16
+        }
+      ],
+      "stats": {
+        "rows": [
+          [
+            "spell_level",
+            "3",
+            "5",
+            "7"
+          ],
+          [
+            "damage",
+            "16",
+            "22",
+            "30"
+          ],
+          [
+            "range",
+            "28",
+            "28",
+            "28"
+          ],
+          [
+            "rate",
+            "4 s",
+            "3.5 s",
+            "3 s"
+          ],
+          [
+            "hp",
+            "320",
+            "420",
+            "520"
+          ]
+        ]
+      }
+    },
+    "portcullis": {
+      "category": "walls",
+      "cost": {
+        "money": 30,
+        "iron": 20
+      },
+      "count": 3,
+      "stats": {
+        "rows": [
+          [
+            "blocks",
+            "3"
+          ],
+          [
+            "auto",
+            "@build.v.auto_gate"
+          ]
+        ]
+      }
+    },
+    "stakes": {
+      "category": "walls",
+      "cost": {
+        "money": 10,
+        "logs": 20
+      },
+      "stats": {
+        "rows": [
+          [
+            "area",
+            "3×3"
+          ],
+          [
+            "damage",
+            "1 / s"
+          ],
+          [
+            "slow",
+            "I"
+          ]
+        ]
+      }
+    },
+    "infirmary": {
+      "category": "support",
+      "cost": {
+        "money": 50,
+        "logs": 30,
+        "stone": 30
+      },
+      "upgrades": [
+        {
+          "money": 60,
+          "logs": 40,
+          "iron": 10
+        },
+        {
+          "money": 80,
+          "iron": 20,
+          "essence": 4
+        }
+      ],
+      "stats": {
+        "rows": [
+          [
+            "respawn",
+            "✔",
+            "✔",
+            "✔"
+          ],
+          [
+            "regen",
+            "I",
+            "II",
+            "II"
+          ],
+          [
+            "radius",
+            "6",
+            "6",
+            "6"
+          ],
+          [
+            "absorption",
+            "—",
+            "—",
+            "4 ❤"
+          ],
+          [
+            "hp",
+            "300",
+            "400",
+            "500"
+          ]
+        ]
+      }
+    },
+    "alarm_bell": {
+      "category": "support",
+      "cost": {
+        "money": 20,
+        "iron": 10
+      },
+      "upgrades": [
+        {
+          "money": 30,
+          "iron": 10
+        },
+        {
+          "money": 40,
+          "essence": 4
+        }
+      ],
+      "stats": {
+        "rows": [
+          [
+            "alarm",
+            "✔",
+            "✔",
+            "✔"
+          ],
+          [
+            "speed",
+            "30 s",
+            "30 s",
+            "30 s"
+          ],
+          [
+            "recall",
+            "60 s",
+            "60 s",
+            "60 s"
+          ],
+          [
+            "hp",
+            "200",
+            "300",
+            "400"
+          ]
+        ]
+      }
+    },
+    "garrison_banner": {
+      "category": "support",
+      "cost": {
+        "money": 40,
+        "logs": 20,
+        "essence": 4
+      },
+      "upgrades": [
+        {
+          "money": 50,
+          "logs": 30,
+          "essence": 6
+        },
+        {
+          "money": 70,
+          "iron": 10,
+          "essence": 10
+        }
+      ],
+      "stats": {
+        "rows": [
+          [
+            "armor",
+            "+2",
+            "+3",
+            "+4"
+          ],
+          [
+            "damage",
+            "+10 %",
+            "+15 %",
+            "+20 %"
+          ],
+          [
+            "radius",
+            "12",
+            "12",
+            "12"
+          ],
+          [
+            "resistance",
+            "—",
+            "—",
+            "I"
+          ],
+          [
+            "soldier_respawn",
+            "−20 %",
+            "−30 %",
+            "−40 %"
+          ],
+          [
+            "hp",
+            "200",
+            "300",
+            "400"
+          ]
+        ]
+      }
+    },
+    "sawmill": {
+      "category": "economy",
+      "cost": {
+        "money": 40,
+        "stone": 20
+      },
+      "upgrades": [
+        {
+          "money": 50,
+          "stone": 40,
+          "iron": 10
+        },
+        {
+          "money": 80,
+          "iron": 20,
+          "essence": 4
+        }
+      ],
+      "stats": {
+        "rows": [
+          [
+            "per_day",
+            "+40",
+            "+60",
+            "+90"
+          ],
+          [
+            "threat",
+            "+0.5 %",
+            "+0.5 %",
+            "+0.5 %"
+          ],
+          [
+            "hp",
+            "300",
+            "400",
+            "500"
+          ]
+        ]
+      }
+    },
+    "quarry": {
+      "category": "economy",
+      "cost": {
+        "money": 40,
+        "logs": 20
+      },
+      "upgrades": [
+        {
+          "money": 50,
+          "logs": 40,
+          "iron": 10
+        },
+        {
+          "money": 80,
+          "iron": 20,
+          "essence": 4
+        }
+      ],
+      "stats": {
+        "rows": [
+          [
+            "per_day",
+            "+60",
+            "+80",
+            "+120"
+          ],
+          [
+            "threat",
+            "+0.5 %",
+            "+0.5 %",
+            "+0.5 %"
+          ],
+          [
+            "hp",
+            "300",
+            "400",
+            "500"
+          ]
+        ]
+      }
+    },
+    "mine": {
+      "category": "economy",
+      "cost": {
+        "money": 60,
+        "logs": 40,
+        "stone": 20
+      },
+      "upgrades": [
+        {
+          "money": 70,
+          "logs": 40,
+          "stone": 40
+        },
+        {
+          "money": 100,
+          "iron": 20,
+          "essence": 6
+        }
+      ],
+      "stats": {
+        "rows": [
+          [
+            "per_day",
+            "+8",
+            "+12",
+            "+18"
+          ],
+          [
+            "vein",
+            "—",
+            "—",
+            "+1"
+          ],
+          [
+            "threat",
+            "+0.5 %",
+            "+0.5 %",
+            "+0.5 %"
+          ],
+          [
+            "hp",
+            "300",
+            "400",
+            "500"
+          ]
+        ]
+      }
+    },
+    "warehouse": {
+      "category": "utility",
+      "cost": {
+        "money": 30,
+        "logs": 60
+      },
+      "upgrades": [
+        {
+          "money": 50,
+          "logs": 80,
+          "stone": 20
+        },
+        {
+          "money": 80,
+          "stone": 60,
+          "iron": 20
+        }
+      ],
+      "stats": {
+        "rows": [
+          [
+            "capacity",
+            "+400",
+            "+800",
+            "+1200"
+          ],
+          [
+            "hp",
+            "400",
+            "500",
+            "600"
+          ]
+        ]
+      }
+    },
+    "market": {
+      "category": "economy",
+      "cost": {
+        "money": 50,
+        "logs": 30
+      },
+      "upgrades": [
+        {
+          "money": 70,
+          "logs": 40,
+          "iron": 10
+        },
+        {
+          "money": 100,
+          "iron": 20,
+          "essence": 6
+        }
+      ],
+      "stats": {
+        "rows": [
+          [
+            "exchange",
+            "3:1",
+            "5:2",
+            "2:1"
+          ],
+          [
+            "offers",
+            "1",
+            "2",
+            "3"
+          ],
+          [
+            "village",
+            "+12",
+            "+18",
+            "+25"
+          ],
+          [
+            "threat",
+            "+0.5 %",
+            "+0.5 %",
+            "+0.5 %"
+          ],
+          [
+            "hp",
+            "300",
+            "400",
+            "500"
+          ]
+        ]
+      }
+    },
+    "recall_beacon": {
+      "category": "utility",
+      "cost": {
+        "money": 60,
+        "iron": 20,
+        "essence": 4
+      },
+      "upgrades": [
+        {
+          "money": 70,
+          "iron": 20,
+          "essence": 6
+        },
+        {
+          "money": 90,
+          "iron": 30,
+          "essence": 10
+        }
+      ],
+      "stats": {
+        "rows": [
+          [
+            "recall_cost",
+            "2",
+            "2",
+            "2"
+          ],
+          [
+            "cooldown",
+            "10 min",
+            "10 min",
+            "10 min"
+          ],
+          [
+            "hp",
+            "250",
+            "350",
+            "450"
+          ]
+        ]
+      }
+    },
+    "blessing_altar": {
+      "category": "utility",
+      "cost": {
+        "money": 80,
+        "essence": 10
+      },
+      "upgrades": [
+        {
+          "money": 90,
+          "essence": 14
+        },
+        {
+          "money": 110,
+          "essence": 20
+        }
+      ],
+      "stats": {
+        "rows": [
+          [
+            "rarity",
+            "@build.val.common",
+            "@build.val.rare",
+            "@build.val.rare"
+          ],
+          [
+            "change",
+            "2",
+            "2",
+            "2"
+          ],
+          [
+            "hp",
+            "250",
+            "350",
+            "450"
+          ]
+        ]
+      }
+    }
+  }
+}

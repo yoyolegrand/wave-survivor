@@ -68,6 +68,7 @@ final class ConquestGarden {
     static void begin(ServerLevel l, ConquestFortress f) {
         clear();
         fort = f;
+        if (f.gen.model != null && !"garden".equals(f.gen.annex)) return;   // 2.3 : en montagne, seulement si l'annexe tirée est le jardin
         var lo = ConquestRules.cfg().layout;
         int chance = lo != null && lo.has("gardenEvent") ? lo.get("gardenEvent").getAsInt() : 70;
         if (RNG.nextInt(100) >= chance) return;
@@ -83,6 +84,7 @@ final class ConquestGarden {
     private static void ambience(ServerLevel l, List<ServerPlayer> team) {
         if (fort == null) return;
         amb++;
+        chestHints(l, team);
         BlockPos c = center();
         if (!fishDone) { fishDone = true; spawnFish(l, c); }
         boolean near = false;
@@ -96,6 +98,17 @@ final class ConquestGarden {
                 double x = c.getX() + 0.5 + Math.cos(a) * rr * 17, z = c.getZ() + 0.5 + Math.sin(a) * rr * 23;
                 double y = c.getY() + 0.4 + RNG.nextDouble() * 2.6;
                 if (!l.getBlockState(BlockPos.containing(x, y, z)).isAir()) continue;
+                String th = fort.gen.theme.id;
+                if ("rift".equals(th)) {   // 2.3 : lucioles violettes, jour et nuit
+                    l.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.78f, 0.56f, 1f), 0.8f), x, y, z, 1, 0.05, 0.05, 0.05, 0);
+                    if (RNG.nextInt(5) == 0) l.sendParticles(ParticleTypes.END_ROD, x, y, z, 1, 0.1, 0.1, 0.1, 0.005);
+                    continue;
+                }
+                if ("nether".equals(th)) {   // 2.3 : braises qui montent de la fontaine de lave
+                    l.sendParticles(ParticleTypes.LAVA, c.getX() + 0.5 + RNG.nextGaussian() * 2, c.getY() + 0.2, c.getZ() + 0.5 + RNG.nextGaussian() * 2, 1, 0, 0, 0, 0);
+                    l.sendParticles(ParticleTypes.SMALL_FLAME, x, y, z, 1, 0.05, 0.2, 0.05, 0.01);
+                    continue;
+                }
                 if (night) {   // luciole : point vert-jaune qui s'allume et s'éteint
                     l.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.8f, 1f, 0.3f), 0.8f), x, y, z, 1, 0.05, 0.05, 0.05, 0);
                     if (RNG.nextInt(6) == 0) l.sendParticles(ParticleTypes.GLOW, x, y, z, 1, 0.1, 0.1, 0.1, 0.005);
@@ -118,6 +131,24 @@ final class ConquestGarden {
             a.setYRot((amb * 2) % 360);
             a.setYHeadRot(a.getYRot());
             if (amb % 6 == 0) l.sendParticles(ParticleTypes.END_ROD, a.getX(), a.getY() + 0.3, a.getZ(), 1, 0.1, 0.1, 0.1, 0.01);
+        }
+    }
+
+    /**
+     * 2.3 — Coffre caché du jardin : tant qu'il n'est pas déterré (bloc qui le recouvre encore là), des particules sortent du sol
+     * au-dessus : étincelles vertes, une colonne lumineuse qui monte et quelques reflets dorés, visibles de loin.
+     */
+    private static void chestHints(ServerLevel l, List<ServerPlayer> team) {
+        for (int[] c : fort.gen.gardenChests) {
+            BlockPos cp = fort.world(c[0], c[1], c[2]), cover = cp.above();
+            if (l.getBlockState(cover).isAir()) continue;   // déterré : plus d'indice
+            boolean near = false;
+            for (ServerPlayer p : team) if (p.distanceToSqr(cp.getX(), cp.getY(), cp.getZ()) < 48 * 48) { near = true; break; }
+            if (!near) continue;
+            double x = cover.getX() + 0.5, y = cover.getY() + 1.05, z = cover.getZ() + 0.5;
+            l.sendParticles(ParticleTypes.HAPPY_VILLAGER, x, y, z, 4, 0.35, 0.1, 0.35, 0);
+            l.sendParticles(ParticleTypes.END_ROD, x, y + 0.2, z, 2, 0.1, 0.4, 0.1, 0.03);
+            if (amb % 2 == 0) l.sendParticles(ParticleTypes.WAX_ON, x, y + 0.3, z, 3, 0.3, 0.3, 0.3, 0.05);
         }
     }
 
@@ -164,6 +195,12 @@ final class ConquestGarden {
     static boolean inGarden(ServerPlayer p) {
         if (fort == null) return false;
         BlockPos c = center();
+        int[] b = fort.gen.gardenBox;   // 2.3 : jardin du thème (enclos rectangulaire)
+        if (b != null) {
+            BlockPos a = fort.world(b[0], FortressGen.G, b[1]), e = fort.world(b[2], FortressGen.G, b[3]);
+            return p.getX() >= a.getX() - 1 && p.getX() <= e.getX() + 2 && p.getZ() >= a.getZ() - 1 && p.getZ() <= e.getZ() + 2
+                    && p.getY() > c.getY() - 3 && p.getY() < c.getY() + 14;
+        }
         double dx = (p.getX() - c.getX() - 0.5) / 19.0, dz = (p.getZ() - c.getZ() - 0.5) / 26.0;
         return dx * dx + dz * dz <= 1 && p.getY() > c.getY() - 3 && p.getY() < c.getY() + 12;
     }

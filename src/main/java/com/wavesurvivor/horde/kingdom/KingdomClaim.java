@@ -516,7 +516,7 @@ public final class KingdomClaim {
     }
 
     /** PV des défenses (ARCHER, MAGE, SHRINE, BARRACKS, COLLECTOR, WORKSHOP) avant multiplicateur ; +100 par niveau gagné. */
-    private static final float[] DEFENSE_HP = {350f, 350f, 300f, 450f, 350f, 250f};
+    private static final float[] DEFENSE_HP = {350f, 350f, 300f, 450f, 350f, 250f, 300f, 350f, 350f, 250f, 320f, 300f, 200f, 200f, 300f, 300f, 300f, 400f, 300f, 250f, 250f};   // 6b, 6c
 
     /** Envoie les PV d'une défense à son bloc (barre affichée au-dessus côté client). */
     private static void syncDefense(BlockPos p) {
@@ -536,6 +536,9 @@ public final class KingdomClaim {
 
     /** Nombre de blocs suivis (murs et défenses avec des PV). */
     public static int trackedCount() { return PLACED.size(); }
+
+    /** 2.3 (6b) — Blocs posés suivis dans le claim (herses fermées / ouvertes d'un coup). */
+    public static java.util.List<BlockPos> placedPositions() { return new java.util.ArrayList<>(PLACED.keySet()); }
 
     /** PV {actuels, max} d'un bloc suivi (mur ou défense), ou null. */
     static float[] hpOf(BlockPos p) {

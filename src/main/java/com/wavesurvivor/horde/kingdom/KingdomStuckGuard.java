@@ -149,7 +149,7 @@ final class KingdomStuckGuard {
             for (Mob m : left) pull(level, m, center, engage);
             com.wavesurvivor.network.EventFeedPacket.toAll(level.getServer(), WSLang.c("kingdom.stuck_pulled", left.size()),
                     "minecraft:ender_pearl", com.wavesurvivor.network.EventFeedPacket.DANGER, false);
-            WaveSurvivorMod.LOGGER.info("[Kingdom] {} unité(s) bloquée(s) attirée(s) près du Monolithe.", left.size());
+            com.wavesurvivor.horde.watchdog.PhaseWatchdog.record("kingdom", KingdomManager.watchPhase(), "few_stuck " + left.size(), "pulled");
             return false;
         }
         if (pulled && stuckTicks >= CLOSE_AFTER) {
@@ -161,7 +161,7 @@ final class KingdomStuckGuard {
             }
             com.wavesurvivor.network.EventFeedPacket.toAll(level.getServer(), WSLang.c("kingdom.stuck_closed"),
                     "minecraft:clock", com.wavesurvivor.network.EventFeedPacket.KINGDOM, false);
-            WaveSurvivorMod.LOGGER.info("[Kingdom] Assaut clos : {} unité(s) bloquée(s) retirée(s).", left.size());
+            com.wavesurvivor.horde.watchdog.PhaseWatchdog.record("kingdom", KingdomManager.watchPhase(), "few_stuck " + left.size(), "assault_closed");
             reset();
             return true;
         }

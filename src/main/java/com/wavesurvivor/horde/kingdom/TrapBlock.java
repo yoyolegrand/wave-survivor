@@ -88,6 +88,7 @@ public class TrapBlock extends Block {
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         if (!(level instanceof ServerLevel sl) || !isHostile(entity)) return;
         trigger(sl, pos, (Mob) entity);
+        com.wavesurvivor.horde.hearth.HearthService.trapSpent(sl, pos, kind.ordinal());   // 2.3 : piège d'un foyer, à réarmer
         sl.removeBlock(pos, false);
     }
 

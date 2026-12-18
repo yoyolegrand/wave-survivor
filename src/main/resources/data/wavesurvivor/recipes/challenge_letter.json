@@ -1,0 +1,11 @@
+{
+  "type": "wavesurvivor:challenge_letter",
+  "category": "misc",
+  "ingredients": [
+    { "item": "minecraft:paper" },
+    { "item": "minecraft:feather" },
+    { "item": "minecraft:emerald" },
+    { "item": "minecraft:white_banner" }
+  ],
+  "result": { "item": "wavesurvivor:challenge_letter", "count": 1 }
+}

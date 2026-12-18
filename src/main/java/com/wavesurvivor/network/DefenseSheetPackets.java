@@ -34,9 +34,21 @@ public final class DefenseSheetPackets {
         public final int repairCost, refund;
         public final List<Cost> next;          // niveau 1 → 2
         public final List<Variant> variants;   // niveau 2 → 3
+        /** 2.3 — Défense d'un foyer : {@code townTier} = niveau du foyer, payée avec sa réserve. */
+        public final boolean hearth;
+        /** 2.3 — Lignes d'informations calculées par le serveur (production par jour, bénédiction donnée…), séparées par \n. */
+        public String info = "";
+
+        public Sheet withInfo(String i) { info = i == null ? "" : i; return this; }
 
         public Sheet(BlockPos pos, int kind, int level, String variant, float hp, float maxHp, int townTier, int repairCost,
                      int refund, List<Cost> next, List<Variant> variants, String order, int soldiers, int soldiersMax) {
+            this(pos, kind, level, variant, hp, maxHp, townTier, repairCost, refund, next, variants, order, soldiers, soldiersMax, false);
+        }
+
+        public Sheet(BlockPos pos, int kind, int level, String variant, float hp, float maxHp, int townTier, int repairCost,
+                     int refund, List<Cost> next, List<Variant> variants, String order, int soldiers, int soldiersMax, boolean hearth) {
+            this.hearth = hearth;
             this.pos = pos; this.kind = kind; this.level = level; this.variant = variant; this.hp = hp; this.maxHp = maxHp;
             this.townTier = townTier; this.repairCost = repairCost; this.refund = refund; this.next = next; this.variants = variants;
             this.order = order; this.soldiers = soldiers; this.soldiersMax = soldiersMax;
@@ -63,6 +75,8 @@ public final class DefenseSheetPackets {
             b.writeVarInt(variants.size());
             for (Variant v : variants) { b.writeUtf(v.id(), 32); writeCosts(b, v.cost()); }
             b.writeUtf(order, 16); b.writeVarInt(soldiers); b.writeVarInt(soldiersMax);
+            b.writeBoolean(hearth);
+            b.writeUtf(info, 1024);
         }
 
         public static Sheet decode(FriendlyByteBuf b) {
@@ -77,7 +91,8 @@ public final class DefenseSheetPackets {
             for (int i = 0; i < nv; i++) vs.add(new Variant(b.readUtf(32), readCosts(b)));
             String order = b.readUtf(16);
             int soldiers = b.readVarInt(), max = b.readVarInt();
-            return new Sheet(pos, kind, level, variant, hp, maxHp, town, repair, refund, next, vs, order, soldiers, max);
+            boolean hearth = b.readBoolean();
+            return new Sheet(pos, kind, level, variant, hp, maxHp, town, repair, refund, next, vs, order, soldiers, max, hearth).withInfo(b.readUtf(1024));
         }
 
         public static void handle(Sheet pkt, Supplier<NetworkEvent.Context> ctx) {

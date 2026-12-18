@@ -46,6 +46,11 @@ public final class Achievements {
             new Def("invasion_1", "invasions_won", 1L, "minecraft:bell", "task"),
             new Def("invasion_10", "invasions_won", 10L, "minecraft:shield", "goal"),
             new Def("invasion_flawless", "invasions_flawless", 1L, "minecraft:emerald", "goal"),
+            // 2.3 — Foyers
+            new Def("hearth_founded", "hearths_founded", 1L, "wavesurvivor:hearth_core", "task"),
+            new Def("hearth_repelled", "hearth_assaults_won", 1L, "minecraft:shield", "task"),
+            new Def("hearth_10", "hearth_assaults_won", 10L, "minecraft:iron_door", "goal"),
+            new Def("hearth_flawless", "hearth_assaults_flawless", 1L, "minecraft:totem_of_undying", "challenge"),
             // 2.2 — Conquête (ils débloquent aussi les étendards : forteresse 5 / 15, Seigneur de guerre, Maudite)
             new Def("conquest_first", "conquest_fortresses", 1L, "minecraft:crying_obsidian", "task"),
             new Def("conquest_5", "conquest_best_fortress", 5L, "minecraft:iron_axe", "task"),

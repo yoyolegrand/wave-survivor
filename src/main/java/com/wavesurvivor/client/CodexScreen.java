@@ -33,7 +33,7 @@ public class CodexScreen extends Screen {
     /** Chapitres : {id, icône, pages…}. L'ordre des pages suit celui des chapitres. */
     private static final String[][] CHAPTERS = {
             {"basics", "minecraft:book", "start", "blessings", "difficulty", "daily", "interface", "stats"},
-            {"modes", "minecraft:iron_sword", "classic", "frost", "desert", "breaches", "boss", "bossrush", "endless", "invasion"},
+            {"modes", "minecraft:iron_sword", "modecards", "classic", "frost", "desert", "breaches", "boss", "bossrush", "endless", "invasion", "hearth"},
             {"rift", "wavesurvivor:rift_shard", "rift", "rift_creatures", "rift_islets"},
             {"conquest", "wavesurvivor:conquest_seal", "conquest", "conquest_banners", "conquest_doctrine", "conquest_secrets", "conquest_items"},
             {"kingdom", "minecraft:golden_helmet", "kingdom", "objectives", "treasury", "monolith", "defenses", "workshop", "tools", "roles", "vocations", "alchemy", "omens"},
@@ -56,7 +56,7 @@ public class CodexScreen extends Screen {
         String[] m = {"start", "minecraft:book", "classic", "minecraft:iron_sword", "frost", "minecraft:snowball", "desert", "minecraft:sand",
                 "breaches", "wavesurvivor:eclat_breche", "blessings", "wavesurvivor:grace_shard", "difficulty", "minecraft:skeleton_skull",
                 "daily", "minecraft:clock", "boss", "minecraft:wither_skeleton_skull", "bossrush", "minecraft:dragon_head", "endless", "minecraft:ender_pearl",
-                "invasion", "minecraft:bell", "rift", "wavesurvivor:rift_shard", "rift_creatures", "minecraft:phantom_membrane", "rift_islets", "minecraft:end_stone",
+                "invasion", "minecraft:bell", "hearth", "wavesurvivor:hearth_core", "rift", "wavesurvivor:rift_shard", "rift_creatures", "minecraft:phantom_membrane", "rift_islets", "minecraft:end_stone",
                 "conquest", "wavesurvivor:conquest_seal", "conquest_banners", "wavesurvivor:conquest_rally_banner", "conquest_doctrine", "minecraft:nether_star",
                 "conquest_secrets", "wavesurvivor:conquest_guardian_key", "conquest_items", "wavesurvivor:acid_grenade", "kingdom", "minecraft:golden_helmet",
                 "objectives", "minecraft:writable_book", "treasury", "minecraft:emerald", "monolith", "minecraft:lodestone", "defenses", "minecraft:shield",
@@ -64,7 +64,7 @@ public class CodexScreen extends Screen {
                 "alchemy", "minecraft:brewing_stand", "omens", "minecraft:ender_eye", "relics", "wavesurvivor:anneau_ancrage", "pouch", "wavesurvivor:key_pouch",
                 "vestige", "wavesurvivor:vestige_compass", "shrine", "wavesurvivor:seraph_shrine", "crafting", "minecraft:crafting_table", "arenas", "minecraft:target",
                 "ruins", "minecraft:cracked_stone_bricks", "renaissance", "minecraft:experience_bottle", "stats", "minecraft:spyglass", "interface", "minecraft:compass",
-                "editor", "minecraft:feather"};
+                "editor", "minecraft:feather", "modecards", "minecraft:knowledge_book"};
         for (int i = 0; i + 1 < m.length; i += 2) PAGE_ICON.put(m[i], m[i + 1]);
     }
 
@@ -442,6 +442,7 @@ public class CodexScreen extends Screen {
             if (line.startsWith("[img:")) { out.add(image(line.substring(5, line.indexOf(']')), cw)); continue; }
             if (line.startsWith("[widget:banners]")) { out.add(banners(cw)); continue; }
             if (line.startsWith("[widget:levels]")) { out.add(levels(cw)); continue; }
+            if (line.startsWith("[widget:modecards]")) { out.add(modeCards(cw)); continue; }
             if (line.startsWith("§6§l")) { out.add(subtitle(line.substring(4).replaceAll("§.", ""))); continue; }
             if (bare.startsWith("• ")) {
                 String prefix = line.substring(0, line.length() - bare.length());
@@ -572,6 +573,51 @@ public class CodexScreen extends Screen {
         return b;
     }
 
+    // ─── 2.3 — Fiches des modes : une ligne par horde (config reçue du serveur), clic = fiche « Le mode » ───
+
+    /** Zones cliquables posées pendant le dessin (coordonnées virtuelles), vidées à chaque image. */
+    private final List<Object[]> clicks = new ArrayList<>();
+
+    private Block modeCards(int cw) {
+        var cfg = ClientConfigCache.get();
+        List<com.wavesurvivor.config.model.HordeConfigMultiData> hs = new ArrayList<>();
+        if (cfg != null && cfg.hordeConfigMulti != null) for (var h : cfg.hordeConfigMulti) if (h != null && h.hordeName != null) hs.add(h);
+        String[] order = {"waves", "invasion", "kingdom", "rift", "conquest"};
+        hs.sort(java.util.Comparator.comparingInt((com.wavesurvivor.config.model.HordeConfigMultiData h) ->
+                java.util.Arrays.asList(order).indexOf(com.wavesurvivor.horde.info.ModeInfoBuilder.mode(h)))
+                .thenComparing(h -> WSLang.t(h.hordeName)));
+        Block b = new Block() {
+            @Override
+            void draw(GuiGraphics g, int x, int y, int mx, int my) {
+                if (hs.isEmpty()) {
+                    g.drawString(font, "§7" + WSLang.t("info.codex.none"), x + 4, y + 4, 0xFFFFFFFF, false);
+                    return;
+                }
+                for (int k = 0; k < hs.size(); k++) {
+                    var h = hs.get(k);
+                    String mode = com.wavesurvivor.horde.info.ModeInfoBuilder.mode(h);
+                    int ry = y + k * 16;
+                    boolean hover = mx >= x && mx < x + cw && my >= ry && my < ry + 15 && my >= bodyTop() && my < bodyBottom();
+                    g.fill(x, ry, x + cw, ry + 15, hover ? 0x40FFFFFF : 0x18FFFFFF);
+                    g.fill(x, ry, x + 2, ry + 15, ModeInfoPanel.accent(mode));
+                    g.drawString(font, "§f" + WSLang.t(h.hordeName), x + 8, ry + 4, 0xFFFFFFFF, false);
+                    String right = "§7" + WSLang.t("info.mode." + mode);
+                    int st = h.configData != null ? h.configData.stars : 0;
+                    if (st > 0) {
+                        StringBuilder s = new StringBuilder(" ");
+                        for (int i = 1; i <= 5; i++) s.append(i <= st ? "§6★" : "§8☆");
+                        right += s;
+                    }
+                    g.drawString(font, right, x + cw - 6 - font.width(right), ry + 4, 0xFFFFFFFF, false);
+                    String name = h.hordeName;
+                    clicks.add(new Object[]{x, ry, cw, 15, (Runnable) () -> ModeInfoScreen.open(name, CodexScreen.this)});
+                }
+            }
+        };
+        b.h = Math.max(16, hs.size() * 16);
+        return b;
+    }
+
     private static final String[] LV_KIND = {"kit", "kit", "trait", "passive", "kit", "trait", "silver", "passive", "trait", "mastery"};
 
     private Block levels(int cw) {
@@ -658,6 +704,10 @@ public class CodexScreen extends Screen {
         double mx = rmx / S, my = rmy / S;
         if (super.mouseClicked(mx, my, btn)) return true;
         if (btn != 0) return false;
+        // 2.3 — Fiches des modes : clic sur une horde (dans la zone visible du texte)
+        if (my >= bodyTop() && my < bodyBottom())
+            for (Object[] c : new ArrayList<>(clicks))
+                if (UiKit.in(mx, my, (int) c[0], (int) c[1], (int) c[2], (int) c[3])) { ((Runnable) c[4]).run(); return true; }
         // ◀ ▶ ✕
         if (UiKit.in(mx, my, L + W - 74, T + 8, 18, 15)) { goTo(page - 1); return true; }
         if (UiKit.in(mx, my, L + W - 52, T + 8, 18, 15)) { goTo(page + 1); return true; }
@@ -736,6 +786,7 @@ public class CodexScreen extends Screen {
         g.pose().pushPose();
         g.pose().scale(S, S, 1f);
         int mx = Math.round(rmx / S), my = Math.round(rmy / S);
+        clicks.clear();
         draw(g, mx, my, pt);
         g.pose().popPose();
     }

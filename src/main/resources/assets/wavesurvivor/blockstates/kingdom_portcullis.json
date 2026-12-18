@@ -1,0 +1,32 @@
+{
+  "variants": {
+    "axis=x,open=true,top=true": {
+      "model": "wavesurvivor:block/kingdom_portcullis_open"
+    },
+    "axis=x,open=false,top=true": {
+      "model": "wavesurvivor:block/kingdom_portcullis"
+    },
+    "axis=x,open=true,top=false": {
+      "model": "wavesurvivor:block/kingdom_portcullis_open_mid"
+    },
+    "axis=x,open=false,top=false": {
+      "model": "wavesurvivor:block/kingdom_portcullis_mid"
+    },
+    "axis=z,open=true,top=true": {
+      "model": "wavesurvivor:block/kingdom_portcullis_open",
+      "y": 90
+    },
+    "axis=z,open=false,top=true": {
+      "model": "wavesurvivor:block/kingdom_portcullis",
+      "y": 90
+    },
+    "axis=z,open=true,top=false": {
+      "model": "wavesurvivor:block/kingdom_portcullis_open_mid",
+      "y": 90
+    },
+    "axis=z,open=false,top=false": {
+      "model": "wavesurvivor:block/kingdom_portcullis_mid",
+      "y": 90
+    }
+  }
+}

@@ -56,9 +56,9 @@ Déjà validés avant ce fichier : mode sans fin, écran de statistiques, 21 suc
 - [x] Écran de choix et catalogue : valeurs affichées = valeurs réelles
 
 ## Jamais testé
-- [ ] Multijoueur : statistiques
-- [ ] Multijoueur : vies partagées
-- [ ] Succès « Marathonien »
+- [x] Multijoueur : statistiques
+- [x] Multijoueur : vies partagées
+- [x] Succès « Marathonien »
 - [x] Les 24 succès s'obtiennent et s'affichent
 - [x] Reprise d'un monde 1.6 en 1.7 : hordes, Kingdom et sauvegarde/reprise de partie fonctionnent, `invasions` et `sables_ardents` apparaissent dans la liste des hordes
 - [x] Ajouts de Claude Chat rejoués : Brasier d'offrande, Baraquement, coffres roulette

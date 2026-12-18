@@ -319,6 +319,28 @@ public class NetworkHandler {
         CHANNEL.registerMessage(id++, VaultPackets.Result.class, VaultPackets.Result::encode, VaultPackets.Result::decode, VaultPackets.Result::handle);
         // 2.2 — Une seule barre par boss : infos de nos barres (S→C)
         CHANNEL.registerMessage(id++, BossBarMetaPacket.class, BossBarMetaPacket::encode, BossBarMetaPacket::decode, BossBarMetaPacket::handle);
+        // 2.3 — Fiche « Le mode » hors de l'autel : record du joueur (C→S puis S→C)
+        CHANNEL.registerMessage(id++, ModeInfoPackets.Request.class, ModeInfoPackets.Request::encode, ModeInfoPackets.Request::decode, ModeInfoPackets.Request::handle);
+        CHANNEL.registerMessage(id++, ModeInfoPackets.Show.class, ModeInfoPackets.Show::encode, ModeInfoPackets.Show::decode, ModeInfoPackets.Show::handle);
+        // 2.3 — Catalogue des bâtiments (S→C)
+        CHANNEL.registerMessage(id++, BuildingCatalogPacket.class, BuildingCatalogPacket::encode, BuildingCatalogPacket::decode, BuildingCatalogPacket::handle);
+        // 2.3 — Menace des villages (S→C) et Lettre de défi (S→C puis C→S)
+        CHANNEL.registerMessage(id++, ThreatBarPacket.class, ThreatBarPacket::encode, ThreatBarPacket::decode, ThreatBarPacket::handle);
+        CHANNEL.registerMessage(id++, ChallengePackets.Offer.class, ChallengePackets.Offer::encode, ChallengePackets.Offer::decode, ChallengePackets.Offer::handle);
+        CHANNEL.registerMessage(id++, ChallengePackets.Confirm.class, ChallengePackets.Confirm::encode, ChallengePackets.Confirm::decode, ChallengePackets.Confirm::handle);
+        // 2.3 — Foyers : écran du Cœur (S→C) et actions (C→S)
+        CHANNEL.registerMessage(id++, HearthPackets.Sync.class, HearthPackets.Sync::encode, HearthPackets.Sync::decode, HearthPackets.Sync::handle);
+        CHANNEL.registerMessage(id++, HearthPackets.Action.class, HearthPackets.Action::encode, HearthPackets.Action::decode, HearthPackets.Action::handle);
+        // 2.3 — Écran Construire (Kingdom et Foyers) et pose par hologramme
+        CHANNEL.registerMessage(id++, BuildPackets.Open.class, BuildPackets.Open::encode, BuildPackets.Open::decode, BuildPackets.Open::handle);
+        CHANNEL.registerMessage(id++, BuildPackets.State.class, BuildPackets.State::encode, BuildPackets.State::decode, BuildPackets.State::handle);
+        CHANNEL.registerMessage(id++, BuildPackets.Action.class, BuildPackets.Action::encode, BuildPackets.Action::decode, BuildPackets.Action::handle);
+        CHANNEL.registerMessage(id++, BuildPackets.StartPlace.class, BuildPackets.StartPlace::encode, BuildPackets.StartPlace::decode, BuildPackets.StartPlace::handle);
+        CHANNEL.registerMessage(id++, BuildPackets.Place.class, BuildPackets.Place::encode, BuildPackets.Place::decode, BuildPackets.Place::handle);
+        CHANNEL.registerMessage(id++, BuildPackets.Cancel.class, BuildPackets.Cancel::encode, BuildPackets.Cancel::decode, BuildPackets.Cancel::handle);
+        CHANNEL.registerMessage(id++, BuildPackets.PlaceResult.class, BuildPackets.PlaceResult::encode, BuildPackets.PlaceResult::decode, BuildPackets.PlaceResult::handle);
+        // 2.3 — Panneau de la réserve du foyer (S→C)
+        CHANNEL.registerMessage(id++, HearthHudPacket.class, HearthHudPacket::encode, HearthHudPacket::decode, HearthHudPacket::handle);
 
         WaveSurvivorMod.LOGGER.info("[Network] Channel 'main' enregistré (protocol v{}, {} packets)",
                 PROTOCOL_VERSION, id);

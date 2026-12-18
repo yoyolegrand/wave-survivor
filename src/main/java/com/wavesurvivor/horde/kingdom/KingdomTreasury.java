@@ -24,8 +24,6 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.network.PacketDistributor;
 
-import java.util.Arrays;
-
 /**
  * TRÉSOR COMMUN DU ROYAUME (mode Kingdom uniquement) : Monnaie, Pierre, Bois, Fer, Essence de brèche.
  * Remplace les émeraudes et les blocs physiques pour tous les achats et améliorations du royaume.
@@ -48,7 +46,8 @@ public final class KingdomTreasury {
 
     public static final int N = Res.values().length;
 
-    private static final int[] AMT = new int[N];
+    /** 2.3 — Montants : une instance du trésor générique (horde/economy), la seule du Kingdom. Les règles (bonus, synchro) restent ici. */
+    private static final com.wavesurvivor.horde.economy.Treasury T = new com.wavesurvivor.horde.economy.Treasury();
     private static boolean on = false;
     private static boolean dirty = false;
 
@@ -64,7 +63,7 @@ public final class KingdomTreasury {
 
     /** Début de partie Kingdom : trésor à zéro. */
     public static void start(MinecraftServer server) {
-        Arrays.fill(AMT, 0);
+        T.clear();
         on = true;
         sync(server);
     }
@@ -73,24 +72,24 @@ public final class KingdomTreasury {
     public static void stop(MinecraftServer server) {
         boolean was = on;
         on = false;
-        Arrays.fill(AMT, 0);
+        T.clear();
         if (was) sync(server);
     }
 
     /** Reprise de partie : remet le trésor exactement à ces montants. */
     static void restoreAmounts(int[] v) {
         if (v == null) return;
-        for (int i = 0; i < Math.min(v.length, AMT.length); i++) AMT[i] = Math.max(0, v[i]);
+        T.set(v);
         dirty = true;
     }
 
     /** Sauvegarde de partie : copie des montants. */
     static int[] amounts() {
-        return AMT.clone();
+        return T.toArray();
     }
 
     public static int get(Res r) {
-        return AMT[r.ordinal()];
+        return T.get(r);
     }
 
     /** Remboursement / restauration : pas de bonus de gain (Prospérité…). */
@@ -105,7 +104,7 @@ public final class KingdomTreasury {
         if (!active() || n <= 0) return;
         // 2.1 — Prospérité (île-autel de la Faille) : pierre, bois, fer +25 % ; pièces via le butin des monstres (pas les dépôts de monnaie)
         if (!noBonus && (r == Res.STONE || r == Res.WOOD || r == Res.IRON)) n = com.wavesurvivor.horde.rift.RiftIslets.prosper(n);
-        AMT[r.ordinal()] += n;
+        T.add(r, n);
         if (r == Res.MONEY && KingdomManager.level() != null) com.wavesurvivor.horde.kingdom.vocation.VocationXp.coins(KingdomManager.level().getServer(), n); // Vocations : XP de l'Intendant
         KingdomReport.onGain(r, n); // bilan de fin d'Assaut
         dirty = true;
@@ -125,12 +124,12 @@ public final class KingdomTreasury {
     }
 
     public static boolean has(Res r, int n) {
-        return AMT[r.ordinal()] >= n;
+        return T.has(r, n);
     }
 
     /** Retire sans vérifier (appeler après has / canAfford). */
     public static void spend(Res r, int n) {
-        AMT[r.ordinal()] = Math.max(0, AMT[r.ordinal()] - Math.max(0, n));
+        T.spend(r, n);
         dirty = true;
     }
 
@@ -154,12 +153,12 @@ public final class KingdomTreasury {
     public static void sync(MinecraftServer server) {
         dirty = false;
         if (server == null || NetworkHandler.CHANNEL == null) return;
-        NetworkHandler.CHANNEL.send(PacketDistributor.ALL.noArg(), new KingdomTreasuryPacket(on, AMT.clone()));
+        NetworkHandler.CHANNEL.send(PacketDistributor.ALL.noArg(), new KingdomTreasuryPacket(on, T.toArray()));
     }
 
     public static void syncTo(ServerPlayer p) {
         if (NetworkHandler.CHANNEL == null) return;
-        NetworkHandler.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new KingdomTreasuryPacket(on, AMT.clone()));
+        NetworkHandler.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new KingdomTreasuryPacket(on, T.toArray()));
     }
 
     // ─── Classement des blocs ───

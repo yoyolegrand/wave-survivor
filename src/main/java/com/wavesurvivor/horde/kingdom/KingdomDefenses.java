@@ -58,20 +58,59 @@ public final class KingdomDefenses {
         UUID follow = null;
         /** Ressources dépensées pour cette défense (achat + améliorations), pour le remboursement au démontage. */
         final java.util.EnumMap<KingdomTreasury.Res, Integer> spent = new java.util.EnumMap<>(KingdomTreasury.Res.class);
+        /** 2.3 — Propriétaire (royaume ou Foyer) et dimension : la fin du Kingdom ne retire que les siennes. */
+        final com.wavesurvivor.horde.build.BuildingOwner owner;
+        final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim;
 
         Def(BlockPos pos, DefenseBlock.Kind kind) {
+            this(pos, kind, com.wavesurvivor.horde.build.BuildingOwner.KINGDOM, KingdomDefenses.level == null ? null : KingdomDefenses.level.dimension());
+        }
+
+        Def(BlockPos pos, DefenseBlock.Kind kind, com.wavesurvivor.horde.build.BuildingOwner owner,
+            net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim) {
             this.pos = pos;
             this.kind = kind;
+            this.owner = owner == null ? com.wavesurvivor.horde.build.BuildingOwner.KINGDOM : owner;
+            this.dim = dim;
         }
+
+        DefKey key() { return new DefKey(dim, pos); }
     }
 
-    /** Prix d'achat (ARCHER, MAGE, SHRINE, BARRACKS) et prix pour passer au niveau 2 puis 3. */
-    public static final int[] BUY = {32, 40, 48, 56, 36, 44};
-    /** Brasier des Offrandes : 40 ◆ + 20 Bois + 20 Pierre du trésor. */
-    public static final int BRAZIER_COST = 40, BRAZIER_WOOD = 20, BRAZIER_STONE = 20;
+    /** 2.3 — Clé d'une défense : dimension + position (deux Foyers peuvent avoir une tour aux mêmes coordonnées dans deux mondes). */
+    private record DefKey(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim, BlockPos pos) {}
+
+    /** Clé d'une position dans le monde du royaume (tous les appels historiques du Kingdom). */
+    private static DefKey key(BlockPos pos) {
+        return new DefKey(level == null ? null : level.dimension(), pos);
+    }
+
+    /**
+     * Défenses du royaume uniquement (les bâtiments des Foyers ont leur propre vie). Pendant le tour des défenses d'un foyer
+     * ({@link #CTX} posé), ce sont les défenses de CE foyer dans ce monde : tous les comportements (soins du sanctuaire, tri
+     * des Glaneurs…) restent ainsi limités au foyer, sans toucher au code du Kingdom.
+     */
+    private static java.util.Collection<Def> kdefs() {
+        if (CTX != null) {
+            final var dim = level == null ? null : level.dimension();
+            return DEFS.values().stream().filter(o -> CTX.equals(o.owner) && java.util.Objects.equals(o.dim, dim)).toList();
+        }
+        for (Def d : DEFS.values()) {
+            if (!d.owner.isKingdom()) return DEFS.values().stream().filter(o -> o.owner.isKingdom()).toList();
+        }
+        return DEFS.values();
+    }
+
+    // 2.3 — Tous les prix viennent du catalogue des bâtiments (buildings.json) : voir KingdomCosts.
+    /** Prix d'achat d'une défense, par indice de {@link DefenseBlock.Kind} (ARCHER, MAGE, SHRINE, BARRACKS, COLLECTOR, WORKSHOP). */
+    public static int buyPrice(int i) { return KingdomCosts.buyPrice(DefenseBlock.Kind.values()[i]); }
+    /** Brasier des Offrandes : 40 ◆ + 20 Bois + 20 Pierre du trésor (valeurs livrées). */
+    public static int brazierCost() { return KingdomCosts.price("offering_brazier"); }
+    public static int brazierWood() { return KingdomCosts.amount("offering_brazier", KingdomTreasury.Res.WOOD); }
+    public static int brazierStone() { return KingdomCosts.amount("offering_brazier", KingdomTreasury.Res.STONE); }
     private static final int[] UPGRADE = {0, 48, 64};
 
-    private static final Map<BlockPos, Def> DEFS = new HashMap<>();
+    private static final Map<DefKey, Def> DEFS = new HashMap<>();
     /** « Tout réparer » : tick du 1er clic (devis annoncé), par joueur. */
     private static final Map<UUID, Long> REPAIR_CONFIRM = new HashMap<>();
 
@@ -83,7 +122,7 @@ public final class KingdomDefenses {
      *  - « inaccessible » : moins de {@code minAccess} cases autour de l'emprise où un monstre peut se tenir
      *    (sol solide au même niveau à ±1 bloc, 2 blocs d'air au-dessus).
      */
-    public static String foundationProblem(ServerLevel lvl, DefenseBlock.Kind kind, BlockPos pos, int minAccess) {
+    public static String foundationProblem(net.minecraft.world.level.BlockGetter lvl, DefenseBlock.Kind kind, BlockPos pos, int minAccess) {
         java.util.Set<BlockPos> foot = new java.util.HashSet<>();
         foot.add(pos);
         for (BlockPos c : colliderPositions(kind, pos)) if (c.getY() == pos.getY()) foot.add(c);
@@ -109,7 +148,7 @@ public final class KingdomDefenses {
     }
 
     /** Un monstre peut-il se tenir debout ici (sol solide, 2 blocs libres) ? */
-    private static boolean standable(ServerLevel lvl, BlockPos s) {
+    private static boolean standable(net.minecraft.world.level.BlockGetter lvl, BlockPos s) {
         BlockPos b = s.below();
         var bs = lvl.getBlockState(b);
         return !bs.getCollisionShape(lvl, b).isEmpty() && bs.getFluidState().isEmpty()
@@ -151,7 +190,7 @@ public final class KingdomDefenses {
 
     /** Sanctuaire « Rempart » à 16 blocs ou moins : les défenses et murs proches subissent −20 % de dégâts. */
     public static boolean bulwarkNear(BlockPos p) {
-        for (Def d : DEFS.values()) {
+        for (Def d : kdefs()) {
             if (d.kind == DefenseBlock.Kind.SHRINE && "bulwark".equals(d.variant) && d.pos.distSqr(p) <= 16 * 16) return true;
         }
         return false;
@@ -159,7 +198,7 @@ public final class KingdomDefenses {
 
     /** Carte du royaume : chaque défense posée (position, type). */
     public static void forEachDefense(java.util.function.BiConsumer<BlockPos, DefenseBlock.Kind> out) {
-        for (Def d : DEFS.values()) out.accept(d.pos, d.kind);
+        for (Def d : kdefs()) out.accept(d.pos, d.kind);
     }
 
     /** Carte du royaume : positions des pièges posés. */
@@ -190,9 +229,14 @@ public final class KingdomDefenses {
     static void register(ServerLevel l, BlockPos pos, DefenseBlock.Kind kind, net.minecraft.world.entity.LivingEntity placer) {
         if (!KingdomManager.isActive() || !bind(l)) return;
         // Limite de tours d'archers : 4 au niveau 1 de la Mairie (Monolithe), +2 par niveau (poses des joueurs uniquement, jamais à la reprise)
+        if (hearthOnly(kind) && placer != null) {   // 6c : bâtiments réservés aux foyers
+            if (placer instanceof ServerPlayer sp) sp.displayClientMessage(WSLang.c("build.lock.hearth_only"), true);
+            l.destroyBlock(pos, true);
+            return;
+        }
         if (kind == DefenseBlock.Kind.ARCHER && placer != null) {
             int max = archerLimit();
-            long have = DEFS.values().stream().filter(o -> o.kind == DefenseBlock.Kind.ARCHER).count();
+            long have = kdefs().stream().filter(o -> o.kind == DefenseBlock.Kind.ARCHER).count();
             if (have >= max) {
                 if (placer instanceof ServerPlayer sp) sp.displayClientMessage(WSLang.c("kingdom.archer_limit", max), true);
                 l.destroyBlock(pos, true); // limite atteinte : la tour est rendue
@@ -212,7 +256,7 @@ public final class KingdomDefenses {
             }
         }
         Def d = new Def(pos.immutable(), kind);
-        DEFS.put(d.pos, d);
+        DEFS.put(d.key(), d);
         for (BlockPos c : cols) {
             l.setBlock(c, com.wavesurvivor.registry.ModBlocks.KINGDOM_COLLIDER.get().defaultBlockState(), 3);
             COLLIDERS.put(c.immutable(), d.pos);
@@ -225,13 +269,767 @@ public final class KingdomDefenses {
         l.playSound(null, pos, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.6f, 1.3f);
     }
 
+    // ─── 2.3 — FOYERS : défenses rattachées à un foyer (même moteur, contexte basculé pendant leur tour) ───
+
+    /** Propriétaire dont on fait tourner les défenses (null = royaume). Le serveur n'a qu'un fil : bascule sûre. */
+    private static com.wavesurvivor.horde.build.BuildingOwner CTX = null;
+    /** Foyer en cours : son Cœur, son rayon, sa garnison maximale (soldats de toutes ses casernes). */
+    private static BlockPos CTX_CENTER = null;
+    private static int CTX_RADIUS = 16, CTX_SOLDIER_CAP = 0;
+
+    private static BlockPos ctxCenter() { return CTX != null ? CTX_CENTER : KingdomManager.center(); }
+
+    private static int ctxRadius() { return CTX != null ? CTX_RADIUS : KingdomClaim.radius(); }
+
+    private static int ctxSoldiers() {
+        int n = 0;
+        for (Def d : kdefs()) n += d.soldiers.size();
+        return n;
+    }
+    /** Blocs de collision des défenses de foyer : « dimension|position » → socle. */
+    private static final Map<String, BlockPos> HEARTH_COLLIDERS = new HashMap<>();
+
+    private static String ck(net.minecraft.world.level.Level l, BlockPos p) { return l.dimension().location() + "|" + p.asLong(); }
+
+    /** Une défense de foyer telle qu'on la sauvegarde / l'affiche. */
+    public record HearthDef(BlockPos pos, DefenseBlock.Kind kind, int level, String variant, String order) {}
+
+    private static Def hearthDef(net.minecraft.world.level.Level l, BlockPos pos) {
+        if (l == null) return null;
+        Def d = DEFS.get(new DefKey(l.dimension(), pos));
+        return d != null && !d.owner.isKingdom() ? d : null;
+    }
+
+    /** Exécute {@code r} dans le contexte d'un foyer (monde + propriétaire), puis rétablit celui du royaume. */
+    private static void withCtx(ServerLevel l, com.wavesurvivor.horde.build.BuildingOwner o, Runnable r) {
+        ServerLevel prevL = level;
+        var prevO = CTX;
+        level = l;
+        CTX = o;
+        try { r.run(); } finally { level = prevL; CTX = prevO; }
+    }
+
+    /** Défenses d'un foyer (tous mondes). */
+    public static List<HearthDef> hearthDefs(com.wavesurvivor.horde.build.BuildingOwner owner) {
+        List<HearthDef> out = new ArrayList<>();
+        for (Def d : DEFS.values()) if (owner.equals(d.owner)) out.add(new HearthDef(d.pos, d.kind, d.level, d.variant, d.order));
+        return out;
+    }
+
+    /** Défense de foyer à cette position (null sinon) : propriétaire. */
+    public static com.wavesurvivor.horde.build.BuildingOwner hearthOwnerAt(net.minecraft.world.level.Level l, BlockPos pos) {
+        Def d = hearthDef(l, pos);
+        return d == null ? null : d.owner;
+    }
+
+    /** Pose d'une défense dans la zone d'un foyer : corps physique, rattachement. Faux si refusée (objet rendu). */
+    public static boolean registerHearth(ServerLevel l, BlockPos pos, DefenseBlock.Kind kind, com.wavesurvivor.horde.build.BuildingOwner owner,
+                                         net.minecraft.world.entity.LivingEntity placer) {
+        List<BlockPos> cols = colliderPositions(kind, pos);
+        for (BlockPos c : cols) {
+            var s = l.getBlockState(c);
+            if (!s.isAir() && !s.canBeReplaced()) {
+                if (placer instanceof ServerPlayer sp) sp.displayClientMessage(WSLang.c("kingdom.defense_space"), true);
+                l.destroyBlock(pos, true);
+                return false;
+            }
+        }
+        Def d = new Def(pos.immutable(), kind, owner, l.dimension());
+        DEFS.put(d.key(), d);
+        for (BlockPos c : cols) {
+            l.setBlock(c, com.wavesurvivor.registry.ModBlocks.KINGDOM_COLLIDER.get().defaultBlockState(), 3);
+            HEARTH_COLLIDERS.put(ck(l, c), d.pos);
+            d.colliders.add(c.immutable());
+        }
+        l.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 25, 0.4, 0.5, 0.4, 0.2);
+        l.playSound(null, pos, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.6f, 1.3f);
+        return true;
+    }
+
+    /** Démarrage : remet en mémoire une défense de foyer sauvegardée (ses blocs sont déjà dans le monde). */
+    public static void adoptHearth(ServerLevel l, HearthDef r, com.wavesurvivor.horde.build.BuildingOwner owner) {
+        Def d = new Def(r.pos().immutable(), r.kind(), owner, l.dimension());
+        d.level = Math.max(1, Math.min(3, r.level()));
+        d.variant = r.variant() == null ? "" : r.variant();
+        d.order = r.order() == null || r.order().isEmpty() ? "hold" : r.order();
+        DEFS.put(d.key(), d);
+        for (BlockPos c : colliderPositions(r.kind(), r.pos())) {
+            HEARTH_COLLIDERS.put(ck(l, c), d.pos);
+            d.colliders.add(c.immutable());
+            // bâtiment posé avant un agrandissement de son emprise (infirmerie 3 × 3…) : les blocs de collision manquants sont complétés
+            var s = l.getBlockState(c);
+            if (!(s.getBlock() instanceof ColliderBlock) && (s.isAir() || s.canBeReplaced()))
+                l.setBlock(c, com.wavesurvivor.registry.ModBlocks.KINGDOM_COLLIDER.get().defaultBlockState(), 3);
+        }
+    }
+
+    /** Oublie (sans toucher au monde) toutes les défenses des foyers : arrêt du serveur. */
+    public static void forgetAllHearths() {
+        DEFS.values().removeIf(d -> !d.owner.isKingdom());
+        HEARTH_COLLIDERS.clear();
+    }
+
+    /** Défense de foyer retirée (bloc cassé, démontée, effondrée) : corps physique retiré. */
+    private static void unregisterHearth(net.minecraft.world.level.Level l, Def d) {
+        DEFS.remove(d.key());
+        removeCaster(l, d);
+        for (UUID id : d.soldiers) {   // soldiers de la caserne renvoyés
+            Entity e = l instanceof ServerLevel sl ? sl.getEntity(id) : null;
+            if (e != null) e.discard();
+        }
+        d.soldiers.clear();
+        for (BlockPos c : d.colliders) {
+            HEARTH_COLLIDERS.remove(ck(l, c));
+            if (l.getBlockState(c).getBlock() instanceof ColliderBlock) l.removeBlock(c, false);
+        }
+        if (l instanceof ServerLevel sl) com.wavesurvivor.horde.hearth.HearthService.defsChanged(sl.getServer(), d.owner);
+    }
+
+    /** Cœur retiré : toutes les défenses du foyer sont démontées (les objets ne tombent pas : remboursées par l'appelant). */
+    public static void dismantleHearth(ServerLevel l, com.wavesurvivor.horde.build.BuildingOwner owner) {
+        for (Def d : new ArrayList<>(DEFS.values())) {
+            if (!owner.equals(d.owner) || !java.util.Objects.equals(d.dim, l.dimension())) continue;
+            demolishing = true;
+            try {
+                if (l.getBlockState(d.pos).getBlock() instanceof DefenseBlock) l.removeBlock(d.pos, false);
+            } finally { demolishing = false; }
+            if (DEFS.containsKey(d.key())) unregisterHearth(l, d);
+        }
+    }
+
+    /** Part du coût d'une défense de foyer (achat + améliorations, prix du foyer) : remboursement. */
+    public static java.util.EnumMap<KingdomTreasury.Res, Integer> hearthRefund(DefenseBlock.Kind kind, int lvl, String variant, double share) {
+        double m = com.wavesurvivor.horde.build.BuildingCatalog.hearthMultiplier();
+        java.util.EnumMap<KingdomTreasury.Res, Integer> r = new java.util.EnumMap<>(KingdomTreasury.Res.class);
+        String id = KingdomCosts.id(kind);
+        for (KingdomCosts.Cost c : KingdomCosts.cost(id, m)) r.merge(c.res(), c.count(), Integer::sum);
+        if (lvl >= 2) for (KingdomCosts.Cost c : KingdomCosts.upgrade(id, 0, m)) r.merge(c.res(), c.count(), Integer::sum);
+        if (lvl >= 3 && variant != null && !variant.isEmpty()) for (KingdomCosts.Cost c : KingdomCosts.variantCost(kind, variant, m)) r.merge(c.res(), c.count(), Integer::sum);
+        r.replaceAll((k, v) -> (int) (v * share));
+        return r;
+    }
+
+    private static void setOrder(Def d, String arg, ServerPlayer p) {
+        if (d.kind != DefenseBlock.Kind.BARRACKS || arg == null) return;
+        switch (arg) {
+            case "hold", "monolith", "patrol" -> { d.order = arg; d.follow = null; }
+            case "follow" -> { d.order = "follow"; d.follow = p.getUUID(); }
+            default -> { return; }
+        }
+        p.displayClientMessage(WSLang.c("hearth.order_set", WSLang.t("hearth.order." + d.order)), true);
+    }
+
+    /** Casernes d'un foyer (onglet Garnison) : position, niveau, spécialisation, ordre, soldats en vie. */
+    public record HearthBarracks(BlockPos pos, int level, String variant, String order, int soldiers) {}
+
+    public static List<HearthBarracks> hearthBarracks(com.wavesurvivor.horde.build.BuildingOwner owner) {
+        List<HearthBarracks> out = new ArrayList<>();
+        for (Def d : DEFS.values())
+            if (owner.equals(d.owner) && d.kind == DefenseBlock.Kind.BARRACKS) out.add(new HearthBarracks(d.pos, d.level, d.variant, d.order, d.soldiers.size()));
+        return out;
+    }
+
+    /** Onglet Garnison : ordre d'une caserne du foyer (membre, revalidé par l'appelant). */
+    public static void hearthOrder(ServerPlayer p, com.wavesurvivor.horde.build.BuildingOwner owner, BlockPos pos, String order) {
+        Def d = hearthDef(p.level(), pos);
+        if (d != null && owner.equals(d.owner)) setOrder(d, order, p);
+    }
+
+    // ─── 2.3 (6b) — NOUVELLES DÉFENSES ───
+
+    /** Bonus de portée d'une Tour de guet à 16 blocs ou moins : +10 / +15 / +20 % selon son niveau (la meilleure compte). */
+    private static double rangeMult(Def d) {
+        double best = 0;
+        for (Def o : kdefs()) {
+            if (o == d || o.kind != DefenseBlock.Kind.WATCHTOWER || o.pos.distSqr(d.pos) > 16 * 16) continue;
+            best = Math.max(best, "hawkeye".equals(o.variant) ? 0.30 : o.level >= 3 ? 0.20 : o.level == 2 ? 0.15 : 0.10);   // Œil de faucon : +30 %
+        }
+        return 1.0 + best;
+    }
+
+    private static int byLevel(Def d, int a, int b, int c) { return d.level >= 3 ? c : d.level == 2 ? b : a; }
+
+    /** Baliste : un carreau lourd qui TRAVERSE 3 / 4 / 6 ennemis ; dégâts 18 / 24 / 32 ; portée 40 / 44 / 48 ; toutes les 3 / 2,5 / 2 s. */
+    private static void ballista(Def d, long now) {
+        if (now < d.nextSpawn) return;
+        double cx = d.pos.getX() + 1.0, cz = d.pos.getZ() + 1.0, top = d.pos.getY() + 2.2;
+        List<Mob> ts = towerTargets(d.pos, cx, top, cz, byLevel(d, 40, 44, 48) * rangeMult(d), 1);
+        if (ts.isEmpty()) return;
+        d.nextSpawn = now + byLevel(d, 60, 50, 40);
+        Mob t = ts.get(0);
+        int dmg = byLevel(d, 18, 24, 32);
+        Arrow a = new Arrow(level, cx, top, cz);
+        double dx = t.getX() - cx, dy = t.getY(0.5) - top, dz = t.getZ() - cz;
+        a.shoot(dx, dy + Math.sqrt(dx * dx + dz * dz) * 0.04, dz, 3.0f, 0.5f);
+        a.setBaseDamage(dmg / 3.0);
+        a.setPierceLevel((byte) byLevel(d, 3, 4, 6));
+        a.pickup = AbstractArrow.Pickup.DISALLOWED;
+        a.getPersistentData().putBoolean("ws_tower_arrow", true);
+        if (!d.variant.isEmpty()) a.getPersistentData().putString("ws_tower_variant", d.variant);
+        if ("flaming".equals(d.variant)) a.setSecondsOnFire(100);
+        if ("chain".equals(d.variant)) a.getPersistentData().putFloat("ws_chain_dmg", dmg * 0.6f);
+        if ("pierce".equals(d.variant)) a.getPersistentData().putFloat("ws_pierce_dmg", dmg * 0.5f);   // Perce-armure : +50 % sur boss / siège
+        level.addFreshEntity(a);
+        level.playSound(null, d.pos, SoundEvents.CROSSBOW_SHOOT, SoundSource.BLOCKS, 1.2f, 0.6f);
+    }
+
+    /**
+     * Mortier : tir en cloche sur le groupe le plus dense, entre 12 et 36 blocs ; marque au sol 1 s avant l'impact ; dégâts de zone
+     * 14 / 20 / 28 (rayon 3 / 3,5 / 4), toutes les 6 / 5 / 4 s ; aucun bloc cassé. Incendiaire : feu 4 s ; Mitraille : Lenteur II 3 s.
+     */
+    private static void mortar(Def d, long now) {
+        if (now < d.nextSpawn) return;
+        double max = 36 * rangeMult(d), min = 12;
+        Vec3 c = new Vec3(d.pos.getX() + 1.0, d.pos.getY() + 1.0, d.pos.getZ() + 1.0);
+        List<Mob> near = hordeMobsNear(d.pos, max);
+        Mob best = null;
+        int bestN = -1;
+        for (Mob m : near) {
+            double dd = m.position().subtract(c).horizontalDistance();
+            if (dd < min) continue;
+            int n = 0;
+            for (Mob o : near) if (o.distanceToSqr(m) <= 9) n++;
+            if (n > bestN) { bestN = n; best = m; }
+        }
+        if (best == null) return;
+        d.nextSpawn = now + byLevel(d, 120, 100, 80);
+        final ServerLevel l = level;
+        final Vec3 at = best.position();
+        final double rad = d.level >= 3 ? 4.0 : d.level == 2 ? 3.5 : 3.0;
+        final float dmg = byLevel(d, 14, 20, 28);
+        final String v = d.variant;
+        var mark = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1f, 0.25f, 0.15f), 1.5f);
+        for (int i = 0; i < 24; i++) {
+            double a = Math.PI * 2 * i / 24;
+            l.sendParticles(mark, at.x + Math.cos(a) * rad, at.y + 0.15, at.z + Math.sin(a) * rad, 1, 0, 0, 0, 0);
+        }
+        l.playSound(null, d.pos, SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.BLOCKS, 1.2f, 0.5f);
+        com.wavesurvivor.horde.skill.DelayedActionScheduler.schedule(l.getServer(), 20, () -> {
+            l.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 0.5, at.z, 3, rad / 3, 0.3, rad / 3, 0);
+            if ("incendiary".equals(v)) l.sendParticles(ParticleTypes.FLAME, at.x, at.y + 0.2, at.z, 40, rad / 2, 0.1, rad / 2, 0.02);
+            l.playSound(null, BlockPos.containing(at), SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 1.2f, 0.9f);
+            for (Mob m : l.getEntitiesOfClass(Mob.class, new AABB(at, at).inflate(rad, 3, rad), TrapBlock::isHostile)) {
+                if (m.position().distanceToSqr(at) > rad * rad) continue;
+                m.invulnerableTime = 0;
+                m.hurt(l.damageSources().explosion(null, null), dmg);
+                if ("incendiary".equals(v)) m.setSecondsOnFire(4);
+                if ("shrapnel".equals(v)) m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1, false, true));
+                if ("seismic".equals(v)) {   // Sismique : projeté en l'air, puis immobilisé 1 s
+                    m.setDeltaMovement(m.getDeltaMovement().x, 0.55, m.getDeltaMovement().z);
+                    m.hurtMarked = true;
+                    m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 9, false, true));
+                }
+            }
+            if ("seismic".equals(v)) l.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK,
+                    net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState()), at.x, at.y + 0.2, at.z, 50, rad / 2, 0.2, rad / 2, 0.1);
+        }, "mortar shell");
+    }
+
+    /**
+     * Tour de flammes : cône de feu de 60°, portée 8 / 9 / 10, 3 dégâts toutes les 0,5 s + feu. Flamme bleue : dégâts magiques (les
+     * monstres immunisés au feu en prennent la moitié) ; Fumée : Cécité 3 s.
+     */
+    /** Napalm : flaques de feu au sol laissées par chaque Tour de flammes {x, y, z, fin (ticks)}. */
+    private static final Map<Def, List<double[]>> NAPALM = new java.util.WeakHashMap<>();
+
+    private static void flame(Def d) {
+        boolean lance = "lance".equals(d.variant), napalm = "napalm".equals(d.variant);
+        double r = (7 + d.level + (lance ? 4 : 0)) * rangeMult(d);
+        Vec3 c = new Vec3(d.pos.getX() + 1.0, d.pos.getY() + 2.4, d.pos.getZ() + 1.0);
+        long gtN = level.getGameTime();
+        List<double[]> pools = napalm ? NAPALM.computeIfAbsent(d, k -> new ArrayList<>()) : null;
+        if (pools != null) {   // les flaques brûlent 3 s : 2 dégâts toutes les 0,5 s à 1,5 bloc
+            pools.removeIf(z -> z[3] < gtN);
+            for (double[] z : pools) {
+                level.sendParticles(ParticleTypes.FLAME, z[0], z[1] + 0.1, z[2], 4, 0.6, 0.05, 0.6, 0.005);
+                for (Mob m : level.getEntitiesOfClass(Mob.class, new AABB(z[0] - 1.5, z[1] - 1, z[2] - 1.5, z[0] + 1.5, z[1] + 2, z[2] + 1.5), TrapBlock::isHostile)) {
+                    m.invulnerableTime = 0;
+                    m.hurt(level.damageSources().inFire(), 2f);
+                    m.setSecondsOnFire(3);
+                }
+            }
+        }
+        List<Mob> near = hordeMobsNear(d.pos, r);
+        if (near.isEmpty()) return;
+        if (pools != null && pools.size() < 4) {
+            Mob f0 = near.get(0);
+            boolean close = false;
+            for (double[] z : pools) if (f0.distanceToSqr(z[0], z[1], z[2]) < 4) close = true;
+            if (!close) pools.add(new double[]{f0.getX(), f0.getY(), f0.getZ(), gtN + 60});
+        }
+        Mob first = near.get(0);
+        Vec3 dir = first.position().subtract(c).multiply(1, 0, 1);
+        if (dir.lengthSqr() < 1e-4) dir = new Vec3(1, 0, 0);
+        dir = dir.normalize();
+        boolean blue = "blue".equals(d.variant);
+        double cos = Math.cos(Math.toRadians(lance ? 12 : 30));   // Lance-flammes : jet étroit
+        for (Mob m : near) {
+            Vec3 to = m.position().subtract(c).multiply(1, 0, 1);
+            double len = to.length();
+            if (len > r || (len > 0.8 && to.normalize().dot(dir) < cos)) continue;
+            m.invulnerableTime = 0;
+            if (blue) m.hurt(level.damageSources().magic(), m.fireImmune() ? 1.5f : 3f);
+            else {
+                m.hurt(level.damageSources().inFire(), lance ? 4.5f : 3f);
+                m.setSecondsOnFire(3);
+            }
+        }
+        var p = blue ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.FLAME;
+        for (double i = 1; i <= r; i += 1.0) {
+            Vec3 q = c.add(dir.scale(i)).add(0, -i * 0.12, 0);
+            double sp = lance ? 0.06 : 0.18;
+            level.sendParticles(p, q.x, q.y, q.z, 3, i * sp, 0.15, i * sp, 0.01);
+        }
+        if (level.random.nextInt(4) == 0) level.playSound(null, d.pos, SoundEvents.BLAZE_SHOOT, SoundSource.BLOCKS, 0.4f, 0.7f);
+    }
+
+    /** Tour de guet : ne tire pas ; au niveau 2, les monstres à 32 blocs ou moins sont en surbrillance. */
+    private static void watchtower(Def d) {
+        if (d.level < 2) return;
+        for (Mob m : hordeMobsNear(d.pos, 32 * rangeMult(d))) m.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, false, false));
+    }
+
+    /** Tour de guet du royaume ou d'un foyer (niveau, 0 = aucune). */
+    public static int watchtowerLevel(com.wavesurvivor.horde.build.BuildingOwner owner) {
+        int best = 0;
+        for (Def d : DEFS.values()) if (owner.equals(d.owner) && d.kind == DefenseBlock.Kind.WATCHTOWER) best = Math.max(best, d.level);
+        return best;
+    }
+
+    private static final Map<String, UUID> CASTERS = new HashMap<>();
+
+    private static String ironsId(String v) {
+        return switch (v == null ? "" : v) {
+            case "lightning" -> "irons_spellbooks:lightning_bolt";
+            case "icicle" -> "irons_spellbooks:icicle";
+            default -> "irons_spellbooks:fireball";
+        };
+    }
+
+    /** Lanceur invisible et intouchable au sommet d'une Tour arcanique (Iron's Spells a besoin d'une créature pour lancer). */
+    private static net.minecraft.world.entity.LivingEntity arcaneCaster(Def d, double x, double y, double z) {
+        String k = level.dimension().location() + "|" + d.pos.asLong();
+        UUID id = CASTERS.get(k);
+        if (id != null && level.getEntity(id) instanceof net.minecraft.world.entity.decoration.ArmorStand a && a.isAlive()) {
+            if (a.distanceToSqr(x, y, z) > 0.01) a.moveTo(x, y, z);   // anciens lanceurs (dans la tour) : remontés
+            return a;
+        }
+        for (net.minecraft.world.entity.decoration.ArmorStand a : level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class,
+                new AABB(x - 1.5, y - 3.5, z - 1.5, x + 1.5, y + 1.5, z + 1.5), s -> s.getTags().contains("ws_arcane_caster"))) {
+            CASTERS.put(k, a.getUUID());
+            a.moveTo(x, y, z);
+            return a;
+        }
+        net.minecraft.world.entity.decoration.ArmorStand a = new net.minecraft.world.entity.decoration.ArmorStand(level, x, y, z);
+        net.minecraft.nbt.CompoundTag tag = a.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        tag.putBoolean("Invisible", true);
+        tag.putBoolean("NoGravity", true);
+        tag.putBoolean("Invulnerable", true);
+        tag.putBoolean("Marker", true);
+        tag.putBoolean("Silent", true);
+        a.load(tag);
+        a.addTag("ws_arcane_caster");
+        level.addFreshEntity(a);
+        CASTERS.put(k, a.getUUID());
+        return a;
+    }
+
+    /** Défense retirée : son lanceur arcanique disparaît aussi. */
+    private static void removeCaster(net.minecraft.world.level.Level l, Def d) {
+        if (d.kind != DefenseBlock.Kind.ARCANE || !(l instanceof ServerLevel sl)) return;
+        CASTERS.remove(sl.dimension().location() + "|" + d.pos.asLong());
+        double x = d.pos.getX() + 1.0, y = d.pos.getY() + 3.6, z = d.pos.getZ() + 1.0;
+        for (net.minecraft.world.entity.decoration.ArmorStand a : sl.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class,
+                new AABB(x - 2, y - 3, z - 2, x + 2, y + 2, z + 2), s -> s.getTags().contains("ws_arcane_caster"))) a.discard();
+    }
+
+    /**
+     * Tour arcanique : un sort d'Iron's Spells (sa spécialisation : boule de feu, éclair, stalactite), niveau 3 / 5 / 7, portée 28,
+     * toutes les 4 / 3,5 / 3 s. Sans Iron's (ou si le sort échoue) : rayon magique du mod, 16 / 22 / 30 dégâts.
+     */
+    private static void arcane(Def d, long now) {
+        // 2.3 : la tour n'a plus que 3 blocs de collision ; l'ancien 4e étage bloquerait les sorts → retiré
+        for (int dx = 0; dx <= 1; dx++) for (int dz = 0; dz <= 1; dz++) {
+            BlockPos c = d.pos.offset(dx, 3, dz);
+            if (level.getBlockState(c).getBlock() instanceof ColliderBlock && !COLLIDERS.containsKey(c) && !HEARTH_COLLIDERS.containsKey(ck(level, c)))
+                level.removeBlock(c, false);
+        }
+        if (now < d.nextSpawn) return;
+        double cx = d.pos.getX() + 1.0, cz = d.pos.getZ() + 1.0, top = d.pos.getY() + 3.6;   // au-dessus des blocs de collision (3 de haut)
+        List<Mob> ts = towerTargets(d.pos, cx, top, cz, 28 * rangeMult(d), 1);
+        if (ts.isEmpty()) return;
+        d.nextSpawn = now + byLevel(d, 80, 70, 60);
+        Mob t = ts.get(0);
+        String spell = d.variant.isEmpty() ? "fireball" : d.variant;
+        boolean cast = false;
+        if (com.wavesurvivor.compat.IronsSpells.available()) {
+            var caster = arcaneCaster(d, cx, top, cz);
+            if (caster != null) cast = com.wavesurvivor.compat.IronsSpells.cast(caster, t, ironsId(spell), byLevel(d, 3, 5, 7));
+        }
+        if (cast) return;
+        t.invulnerableTime = 0;
+        t.hurt(level.damageSources().magic(), byLevel(d, 16, 22, 30));
+        switch (spell) {
+            case "lightning" -> {
+                var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(level);
+                if (bolt != null) { bolt.moveTo(t.getX(), t.getY(), t.getZ()); bolt.setVisualOnly(true); level.addFreshEntity(bolt); }
+            }
+            case "icicle" -> t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1, false, true));
+            default -> t.setSecondsOnFire(4);
+        }
+        Vec3 a0 = new Vec3(cx, top, cz), a1 = t.position().add(0, t.getBbHeight() * 0.5, 0);
+        var p = "icicle".equals(spell) ? ParticleTypes.SNOWFLAKE : "lightning".equals(spell) ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.FLAME;
+        int steps = (int) Math.max(4, a0.distanceTo(a1) * 2);
+        for (int i = 0; i <= steps; i++) {
+            Vec3 q = a0.lerp(a1, i / (double) steps);
+            level.sendParticles(p, q.x, q.y, q.z, 1, 0.02, 0.02, 0.02, 0);
+        }
+        level.playSound(null, d.pos, SoundEvents.EVOKER_CAST_SPELL, SoundSource.BLOCKS, 0.8f, 1.3f);
+    }
+
+    // ─── 2.3 (6c) — SOUTIEN ET UTILITAIRES ───
+
+    /** Nombre de bâtiments de ce type d'un propriétaire, et somme de leurs niveaux. */
+    public static int[] countAndLevels(com.wavesurvivor.horde.build.BuildingOwner owner, DefenseBlock.Kind k) {
+        int n = 0, lv = 0;
+        for (Def d : DEFS.values()) if (owner.equals(d.owner) && d.kind == k) { n++; lv += d.level; }
+        return new int[]{n, lv};
+    }
+
+    /** Position et niveau du premier bâtiment de ce type d'un propriétaire (null s'il n'y en a pas). */
+    public static HearthDef firstOf(com.wavesurvivor.horde.build.BuildingOwner owner, DefenseBlock.Kind k) {
+        for (Def d : DEFS.values()) if (owner.equals(d.owner) && d.kind == k) return new HearthDef(d.pos, d.kind, d.level, d.variant, d.order);
+        return null;
+    }
+
+    /** Infirmerie : Régénération I (II au niveau 2+) aux joueurs et soldats à 6 blocs (Hôpital : 12) ; Triage : répare les défenses à 12 blocs. */
+    private static void infirmary(Def d) {
+        Vec3 c = new Vec3(d.pos.getX() + 1.5, d.pos.getY() + 1, d.pos.getZ() + 1.5);
+        int rad = "hospital".equals(d.variant) ? 12 : 6;
+        for (net.minecraft.world.entity.LivingEntity e : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new AABB(BlockPos.containing(c)).inflate(rad),
+                x -> x.isAlive() && (x instanceof net.minecraft.world.entity.player.Player || x instanceof com.wavesurvivor.entity.KingdomSoldier) && x.distanceToSqr(c) <= rad * rad)) {
+            e.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, d.level >= 2 ? 1 : 0, true, false));
+        }
+        if ("triage".equals(d.variant)) {
+            for (Def o : kdefs()) {
+                if (o == d || o.pos.distSqr(d.pos) > 12 * 12) continue;
+                float[] hp = KingdomClaim.hpOf(o.pos);
+                if (hp == null || hp[0] >= hp[1] - 0.5f) continue;
+                KingdomClaim.heal(o.pos, 3);
+                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, o.pos.getX() + 0.5, o.pos.getY() + 1.4, o.pos.getZ() + 0.5, 2, 0.3, 0.3, 0.3, 0);
+            }
+        }
+        level.sendParticles(ParticleTypes.HEART, c.x, c.y + 1.4, c.z, 1, 0.5, 0.2, 0.5, 0);
+    }
+
+    private static final UUID BANNER_ARMOR = UUID.fromString("6c1b8a7e-3d2f-4a10-9b55-0a1b2c3d4e51");
+    private static final UUID BANNER_DMG = UUID.fromString("6c1b8a7e-3d2f-4a10-9b55-0a1b2c3d4e52");
+    /** Porteurs de l'aura de la Bannière : entité → fin de l'aura (ticks de jeu). */
+    private static final Map<UUID, Long> BANNER_AURA = new HashMap<>();
+
+    /** Bannière de garnison : aura de 12 blocs, +2 / +3 / +4 armure et +10 / +15 / +20 % dégâts ; niveau 3 : Résistance I aux soldats. */
+    private static void banner(Def d) {
+        Vec3 c = Vec3.atCenterOf(d.pos);
+        long gt = level.getGameTime();
+        boolean fury = "fury".equals(d.variant);
+        double armor = fury ? 0 : byLevel(d, 2, 3, 4), dmg = fury ? 0.30 : d.level >= 3 ? 0.20 : d.level == 2 ? 0.15 : 0.10;   // Furie : +30 % sans armure
+        boolean players = "bastion".equals(d.variant);   // la Bannière sert la garnison ; Bastion l'étend aux joueurs
+        for (net.minecraft.world.entity.LivingEntity e : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new AABB(d.pos).inflate(12),
+                x -> x.isAlive() && ((players && x instanceof net.minecraft.world.entity.player.Player) || x instanceof com.wavesurvivor.entity.KingdomSoldier) && x.distanceToSqr(c) <= 144)) {
+            if (armor > 0) setMod(e, net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, BANNER_ARMOR, armor, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION);
+            setMod(e, net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, BANNER_DMG, dmg, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.MULTIPLY_TOTAL);
+            if (d.level >= 3) e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 40, 0, true, false));
+            if (e instanceof com.wavesurvivor.entity.KingdomSoldier) e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 40, 0, true, false));
+            if ("healing_banner".equals(d.variant)) e.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 0, true, false));
+            BANNER_AURA.put(e.getUUID(), gt + 40);
+        }
+        if (gt % 40 == 0) level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.9f, 0.15f, 0.15f), 1.2f),
+                c.x, c.y + 2.2, c.z, 6, 0.3, 0.4, 0.3, 0);
+    }
+
+    /** Bannière de garnison à 16 blocs d'un Baraquement : ses soldats reviennent 20 / 30 / 40 % plus vite (la meilleure compte). */
+    private static double bannerRespawn(Def barracks) {
+        double best = 0;
+        for (Def o : kdefs())
+            if (o.kind == DefenseBlock.Kind.GARRISON_BANNER && o.pos.distSqr(barracks.pos) <= 16 * 16) best = Math.max(best, o.level >= 3 ? 0.4 : o.level == 2 ? 0.3 : 0.2);
+        return best;
+    }
+
+    private static void setMod(net.minecraft.world.entity.LivingEntity e, net.minecraft.world.entity.ai.attributes.Attribute a, UUID id, double v,
+                               net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation op) {
+        var inst = e.getAttribute(a);
+        if (inst == null) return;
+        var cur = inst.getModifier(id);
+        if (cur != null && cur.getAmount() >= v) return;
+        if (cur != null) inst.removeModifier(id);
+        inst.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(id, "ws_garrison_banner", v, op));
+    }
+
+    /** Aura de la Bannière : retirée à ceux qui en sont sortis (appelé chaque seconde). */
+    public static void sweepBannerAura(net.minecraft.server.MinecraftServer srv) {
+        if (BANNER_AURA.isEmpty()) return;
+        long gt = srv.overworld().getGameTime();
+        var it = BANNER_AURA.entrySet().iterator();
+        while (it.hasNext()) {
+            var en = it.next();
+            if (en.getValue() > gt) continue;
+            it.remove();
+            net.minecraft.world.entity.Entity e = srv.getPlayerList().getPlayer(en.getKey());
+            if (e == null) for (ServerLevel l : srv.getAllLevels()) { e = l.getEntity(en.getKey()); if (e != null) break; }
+            if (e instanceof net.minecraft.world.entity.LivingEntity le) {
+                var a = le.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR);
+                if (a != null) a.removeModifier(BANNER_ARMOR);
+                var b = le.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+                if (b != null) b.removeModifier(BANNER_DMG);
+            }
+        }
+    }
+
+    /** Petites lueurs des bâtiments de soutien et utilitaires. */
+    private static void ambient(Def d) {
+        if (level.getGameTime() % 40 != 0) return;
+        var p = d.kind == DefenseBlock.Kind.RECALL_BEACON ? ParticleTypes.END_ROD : d.kind == DefenseBlock.Kind.BLESSING_ALTAR ? ParticleTypes.ENCHANT : ParticleTypes.WAX_ON;
+        level.sendParticles(p, d.pos.getX() + 0.5, d.pos.getY() + 1.8, d.pos.getZ() + 0.5, 6, 0.3, 0.4, 0.3, 0.02);
+    }
+
+    /** Dernier rappel de chaque Cloche d'alarme (ticks de jeu) : 60 s de recharge. */
+    private static final Map<String, Long> BELL_RECALL = new HashMap<>();
+
+    /** Cloche d'alarme › clic : la garnison accourt à la cloche (recharge 60 s). */
+    private static void recallGarrison(ServerPlayer p, Def bell) {
+        String k = level.dimension().location() + "|" + bell.pos.asLong();
+        long gt = level.getGameTime();
+        Long last = BELL_RECALL.get(k);
+        boolean quick = "quick_recall".equals(bell.variant);
+        int cd = quick ? 400 : 1200;   // Rappel rapide : 20 s au lieu de 60
+        if (last != null && gt - last < cd) { p.displayClientMessage(WSLang.c("hearth.bell.wait", (cd - (gt - last)) / 20), true); return; }
+        BELL_RECALL.put(k, gt);
+        if ("tocsin".equals(bell.variant)) tocsin(level, bell.pos);
+        int n = 0;
+        for (Def d : kdefs()) {
+            if (d.kind != DefenseBlock.Kind.BARRACKS) continue;
+            for (UUID id : d.soldiers) {
+                if (level.getEntity(id) instanceof Mob s && s.isAlive()) {
+                    s.setTarget(null);
+                    if (quick || s.distanceToSqr(Vec3.atCenterOf(bell.pos)) > 64 * 64) s.teleportTo(bell.pos.getX() + 0.5, bell.pos.getY() + 1, bell.pos.getZ() + 0.5);
+                    else s.getNavigation().moveTo(bell.pos.getX() + 0.5, bell.pos.getY(), bell.pos.getZ() + 0.5, 1.3);
+                    n++;
+                }
+            }
+        }
+        level.playSound(null, bell.pos, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 2f, 1.2f);
+        p.displayClientMessage(WSLang.c("hearth.bell.recalled", n), true);
+    }
+
+    /**
+     * 6c — ALERTE (début d'un Assaut du Kingdom ou d'un assaut de foyer) : s'il y a une Cloche d'alarme, la garnison court au
+     * Cœur / Monolithe, les villageois proches se cachent, les joueurs de la zone ont Célérité I 30 s.
+     */
+    public static void onAlert(ServerLevel l, com.wavesurvivor.horde.build.BuildingOwner owner, BlockPos core, int radius) {
+        if (core == null) return;
+        Def bell = null;
+        boolean signal = false;
+        for (Def d : DEFS.values()) {
+            boolean mine = owner == null ? d.owner.isKingdom() && java.util.Objects.equals(d.dim, l.dimension()) : owner.equals(d.owner);
+            if (mine && d.kind == DefenseBlock.Kind.ALARM_BELL && bell == null) bell = d;
+            if (mine && d.kind == DefenseBlock.Kind.WATCHTOWER && "signal".equals(d.variant)) signal = true;
+        }
+        double r2a = (double) (radius + 8) * (radius + 8);
+        if (signal) {   // Tour de guet › Signal : Force I + Célérité I 30 s aux défenseurs (joueurs de la zone et soldats)
+            for (ServerPlayer p : l.players()) if (p.blockPosition().distSqr(core) <= r2a) {
+                p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 600, 0, false, true));
+                p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 600, 0, false, true));
+            }
+            for (com.wavesurvivor.entity.KingdomSoldier s : l.getEntitiesOfClass(com.wavesurvivor.entity.KingdomSoldier.class, new AABB(core).inflate(radius + 8)))
+                s.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 600, 0, false, true));
+            l.sendParticles(ParticleTypes.FIREWORK, core.getX() + 0.5, core.getY() + 6, core.getZ() + 0.5, 40, 1, 1, 1, 0.1);
+        }
+        if (bell == null) return;
+        if ("tocsin".equals(bell.variant)) {   // Tocsin : la cloche sonne maintenant, puis 10 s et 30 s plus tard (monstres arrivés entre-temps)
+            final BlockPos bp = bell.pos;
+            tocsin(l, bp);
+            com.wavesurvivor.horde.skill.DelayedActionScheduler.schedule(l.getServer(), 200, () -> tocsin(l, bp), "tocsin");
+            com.wavesurvivor.horde.skill.DelayedActionScheduler.schedule(l.getServer(), 600, () -> tocsin(l, bp), "tocsin");
+        }
+        if ("rally".equals(bell.variant)) {   // Ralliement : +8 PV max aux soldats pour 10 min, soignés à fond
+            for (Def d : DEFS.values()) {
+                boolean mine = owner == null ? d.owner.isKingdom() && java.util.Objects.equals(d.dim, l.dimension()) : owner.equals(d.owner);
+                if (!mine || d.kind != DefenseBlock.Kind.BARRACKS) continue;
+                for (UUID id : d.soldiers) if (l.getEntity(id) instanceof Mob s && s.isAlive()) {
+                    s.addEffect(new MobEffectInstance(MobEffects.HEALTH_BOOST, 12000, 1, false, true));
+                    s.setHealth(s.getMaxHealth());
+                }
+            }
+        }
+        l.playSound(null, bell.pos, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 3f, 0.9f);
+        for (Def d : DEFS.values()) {
+            boolean mine = owner == null ? d.owner.isKingdom() && java.util.Objects.equals(d.dim, l.dimension()) : owner.equals(d.owner);
+            if (!mine || d.kind != DefenseBlock.Kind.BARRACKS) continue;
+            for (UUID id : d.soldiers)
+                if (l.getEntity(id) instanceof Mob s && s.isAlive()) s.getNavigation().moveTo(core.getX() + 0.5, core.getY(), core.getZ() + 0.5, 1.3);
+        }
+        double r2 = (double) (radius + 8) * (radius + 8);
+        for (ServerPlayer p : l.players())
+            if (p.blockPosition().distSqr(core) <= r2) p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 600, 0, false, true));
+        long t = l.getGameTime();
+        for (net.minecraft.world.entity.npc.Villager v : l.getEntitiesOfClass(net.minecraft.world.entity.npc.Villager.class, new AABB(bell.pos).inflate(64), net.minecraft.world.entity.LivingEntity::isAlive))
+            v.getBrain().setMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.HEARD_BELL_TIME, t);
+    }
+
+    /** Cloche › Tocsin : les monstres à 24 blocs de la cloche sont ralentis (Lenteur II) et mis en surbrillance 5 s. */
+    private static void tocsin(ServerLevel l, BlockPos bell) {
+        if (!l.isLoaded(bell)) return;
+        for (Mob m : l.getEntitiesOfClass(Mob.class, new AABB(bell).inflate(24), TrapBlock::isHostile)) {
+            if (m.distanceToSqr(Vec3.atCenterOf(bell)) > 24 * 24) continue;
+            m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1, false, true));
+            m.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100, 0, false, false));
+        }
+        l.playSound(null, bell, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 3f, 0.6f);
+        l.sendParticles(ParticleTypes.NOTE, bell.getX() + 0.5, bell.getY() + 2.5, bell.getZ() + 0.5, 12, 1.2, 0.5, 1.2, 1);
+    }
+
+    /** Bâtiment d'un propriétaire avec cette spécialisation. */
+    public static boolean hasVariant(com.wavesurvivor.horde.build.BuildingOwner owner, DefenseBlock.Kind k, String v) {
+        for (Def d : DEFS.values()) if (owner.equals(d.owner) && d.kind == k && v.equals(d.variant)) return true;
+        return false;
+    }
+
+    /** Tour des défenses d'un foyer (chunks chargés seulement) : exactement le code du Kingdom, dans le contexte du foyer. */
+    public static void tickHearth(ServerLevel l, com.wavesurvivor.horde.build.BuildingOwner owner, long now, BlockPos core, int radius, int garrison) {
+        withCtx(l, owner, () -> {
+            CTX_CENTER = core;
+            CTX_RADIUS = radius;
+            CTX_SOLDIER_CAP = garrison;
+            boolean second = now % 20 == 0, twoSeconds = now % 40 == 0;
+            List<Def> mine = new ArrayList<>(kdefs());
+            if (mine.isEmpty()) return;
+            if (now % 20 == 10) {
+                for (Def d : mine) {
+                    if (d.kind == DefenseBlock.Kind.ARCHER && "fire".equals(d.variant) && l.isLoaded(d.pos)
+                            && l.getBlockState(d.pos).getBlock() instanceof DefenseBlock
+                            && !com.wavesurvivor.horde.hearth.HearthService.broken(l, d.owner, d.pos)) archer(d);
+                    if (d.kind == DefenseBlock.Kind.FLAME && l.isLoaded(d.pos) && l.getBlockState(d.pos).getBlock() instanceof DefenseBlock
+                            && !com.wavesurvivor.horde.hearth.HearthService.broken(l, d.owner, d.pos)) flame(d);
+                }
+            }
+            if (!second) return;
+            for (Def d : mine) {
+                if (!l.isLoaded(d.pos)) continue;   // chunk non chargé : la défense dort
+                if (!(l.getBlockState(d.pos).getBlock() instanceof DefenseBlock)) { unregisterHearth(l, d); continue; }
+                if (com.wavesurvivor.horde.hearth.HearthService.broken(l, d.owner, d.pos)) {   // 0 PV : hors service jusqu'à réparation
+                    if (twoSeconds) l.sendParticles(ParticleTypes.LARGE_SMOKE, d.pos.getX() + 0.5, d.pos.getY() + 1.5, d.pos.getZ() + 0.5, 3, 0.3, 0.4, 0.3, 0.01);
+                    continue;
+                }
+                switch (d.kind) {
+                    case ARCHER -> archer(d);
+                    case MAGE -> { if (twoSeconds) mage(d); }
+                    case SHRINE -> shrine(d);
+                    case COLLECTOR -> collector(d);
+                    case WORKSHOP -> KingdomWorkshop.tick(l, d.pos, d.level, d.variant, now);
+                    case BALLISTA -> ballista(d, now);
+                    case MORTAR -> mortar(d, now);
+                    case FLAME -> flame(d);
+                    case WATCHTOWER -> watchtower(d);
+                    case ARCANE -> arcane(d, now);
+                    case INFIRMARY -> infirmary(d);
+                    case GARRISON_BANNER -> banner(d);
+                    case ALARM_BELL, RECALL_BEACON, BLESSING_ALTAR -> ambient(d);
+                    default -> { }   // économie : production une fois par jour (HearthService)
+                    case BARRACKS -> barracks(d, now);   // 5c : garnison du foyer
+                }
+                if (twoSeconds || d.unstableAt >= 0) {
+                    if (checkStability(d, now)) continue;
+                }
+                if (twoSeconds) l.sendParticles(ParticleTypes.END_ROD, d.pos.getX() + 0.5, d.pos.getY() + 1.3, d.pos.getZ() + 0.5, d.level, 0.25, 0.2, 0.25, 0.01);
+            }
+        });
+    }
+
+    private static List<com.wavesurvivor.network.DefenseSheetPackets.Cost> sheetCostsFrom(com.wavesurvivor.horde.economy.Treasury t, List<KingdomCosts.Cost> l) {
+        List<com.wavesurvivor.network.DefenseSheetPackets.Cost> out = new ArrayList<>();
+        for (KingdomCosts.Cost c : l) out.add(new com.wavesurvivor.network.DefenseSheetPackets.Cost(c.res().ordinal(), c.count(), t.get(c.res())));
+        return out;
+    }
+
+    /** Fiche d'une défense de foyer : coûts au prix du foyer, payés avec sa réserve ; conditions = niveau du foyer. */
+    private static void hearthSheet(ServerPlayer p, Def d) {
+        var h = com.wavesurvivor.horde.hearth.HearthService.byOwner(p.getServer(), d.owner);
+        if (h == null) return;
+        if (!h.isMember(p.getUUID())) { p.displayClientMessage(WSLang.c("hearth.not_member"), true); return; }
+        double m = com.wavesurvivor.horde.build.BuildingCatalog.hearthMultiplier();
+        String id = KingdomCosts.id(d.kind);
+        List<com.wavesurvivor.network.DefenseSheetPackets.Cost> next = d.level == 1 ? sheetCostsFrom(h.reserve, KingdomCosts.upgrade(id, 0, m)) : List.of();
+        List<com.wavesurvivor.network.DefenseSheetPackets.Variant> vs = new ArrayList<>();
+        if (d.level == 2) for (String v : KingdomCosts.variants(d.kind))
+            vs.add(new com.wavesurvivor.network.DefenseSheetPackets.Variant(v, sheetCostsFrom(h.reserve, KingdomCosts.variantCost(d.kind, v, m))));
+        int refund = hearthRefund(d.kind, d.level, d.variant, com.wavesurvivor.horde.hearth.HearthConfig.get().dismantleRefundPct / 100.0)
+                .values().stream().mapToInt(Integer::intValue).sum();
+        float max = com.wavesurvivor.horde.hearth.HearthService.defenseMaxHp(d.kind, d.level);
+        float hp = com.wavesurvivor.horde.hearth.HearthService.defenseHp(h, d.pos, d.kind, d.level);
+        int smax = d.kind == DefenseBlock.Kind.BARRACKS ? 2 + d.level + ("paladins".equals(d.variant) ? 1 : 0) : 0;
+        com.wavesurvivor.network.NetworkHandler.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p),
+                new com.wavesurvivor.network.DefenseSheetPackets.Sheet(d.pos, d.kind.ordinal(), d.level, d.variant, hp, max, h.level,
+                        com.wavesurvivor.horde.hearth.HearthService.repairChunkCost(h), refund,
+                        next, vs, d.order, d.soldiers.size(), smax, true)
+                        .withInfo(com.wavesurvivor.horde.hearth.HearthService.sheetInfo(h, new HearthDef(d.pos, d.kind, d.level, d.variant, d.order))));
+    }
+
+    /** Action de la fiche d'une défense de foyer (revalidée ici). */
+    private static void hearthAction(ServerPlayer p, Def d, String action, String arg) {
+        if (!(p.level() instanceof ServerLevel l) || p.distanceToSqr(Vec3.atCenterOf(d.pos)) > 12 * 12) return;
+        var h = com.wavesurvivor.horde.hearth.HearthService.byOwner(p.getServer(), d.owner);
+        if (h == null || !h.isMember(p.getUUID())) return;
+        double m = com.wavesurvivor.horde.build.BuildingCatalog.hearthMultiplier();
+        String id = KingdomCosts.id(d.kind);
+        switch (action) {
+            case "upgrade" -> {
+                if (d.level != 1) break;
+                if (h.level < 2) { p.displayClientMessage(WSLang.c("hearth.need_level", 2), true); break; }
+                List<KingdomCosts.Cost> cost = KingdomCosts.upgrade(id, 0, m);
+                if (!com.wavesurvivor.horde.hearth.HearthService.pay(p, h, cost)) break;
+                withCtx(l, d.owner, () -> applyLevel(d, 2, ""));
+                p.displayClientMessage(WSLang.c("kingdom.defense_upgraded", d.level), true);
+            }
+            case "variant" -> {
+                if (d.level != 2 || arg == null || !java.util.Arrays.asList(KingdomCosts.variants(d.kind)).contains(arg)) break;
+                if (h.level < 3) { p.displayClientMessage(WSLang.c("hearth.need_level", 3), true); break; }
+                if (!com.wavesurvivor.horde.hearth.HearthService.pay(p, h, KingdomCosts.variantCost(d.kind, arg, m))) break;
+                withCtx(l, d.owner, () -> applyLevel(d, 3, arg));
+            }
+            case "open" -> { DefenseBlock.openStorage(p, d.pos); return; }
+            case "repair" -> com.wavesurvivor.horde.hearth.HearthService.repairOne(p, h, d.pos, d.kind, d.level);
+            case "special" -> {   // 6c : Cloche (rappel), Phare (Pierre de rappel), Autel (bénédiction), Marché (écran d'échange)
+                if (d.kind == DefenseBlock.Kind.ALARM_BELL) withCtx(l, d.owner, () -> recallGarrison(p, d));
+                else com.wavesurvivor.horde.hearth.HearthService.special(p, h, d.kind);
+                if (d.kind == DefenseBlock.Kind.MARKET) return;   // l'écran du Marché remplace la fiche : ne pas la renvoyer
+            }
+            case "order" -> setOrder(d, arg, p);
+            case "demolish" -> {
+                var refund = hearthRefund(d.kind, d.level, d.variant, com.wavesurvivor.horde.hearth.HearthConfig.get().dismantleRefundPct / 100.0);
+                refund.forEach((res, n) -> { if (n > 0) h.reserve.add(res, n); });
+                com.wavesurvivor.horde.hearth.HearthService.changed(p.getServer(), h);
+                int total = refund.values().stream().mapToInt(Integer::intValue).sum();
+                l.sendParticles(ParticleTypes.CLOUD, d.pos.getX() + 0.5, d.pos.getY() + 1, d.pos.getZ() + 0.5, 20, 0.8, 0.8, 0.8, 0.02);
+                demolishing = true;
+                try {
+                    l.removeBlock(d.pos, false);
+                } finally { demolishing = false; }
+                p.displayClientMessage(WSLang.c("kingdom.demolished", total), true);
+                p.closeContainer();
+                return;
+            }
+            default -> { }
+        }
+        hearthSheet(p, d);
+    }
+
     // ─── Corps physique (blocs de collision invisibles) ───
 
     /** Bloc de collision → défense propriétaire. */
     private static final Map<BlockPos, BlockPos> COLLIDERS = new HashMap<>();
 
     /** Volume solide de chaque défense (en plus du socle). */
-    private static List<BlockPos> colliderPositions(DefenseBlock.Kind k, BlockPos p) {
+    public static List<BlockPos> colliderPositions(DefenseBlock.Kind k, BlockPos p) {
         List<BlockPos> out = new ArrayList<>();
         switch (k) {
             case ARCHER -> { // tour 2×2 (empreinte +x/+z), 8 blocs de haut
@@ -242,6 +1040,21 @@ public final class KingdomDefenses {
             case MAGE -> { for (int y = 1; y <= 3; y++) out.add(p.above(y)); }
             case SHRINE, COLLECTOR -> { for (int y = 1; y <= 2; y++) out.add(p.above(y)); }
             case WORKSHOP -> out.add(p.east()); // atelier : 2 blocs de long (vers l'est), 1 de haut
+            case SAWMILL, MINE, MARKET -> box2(p, 2, out);   // 6c : 2×2, 2 de haut
+            case INFIRMARY -> {   // 3×3, 3 de haut
+                for (int dx = 0; dx <= 2; dx++) for (int dz = 0; dz <= 2; dz++) for (int dy = 0; dy <= 2; dy++)
+                    if (dx != 0 || dz != 0 || dy != 0) out.add(p.offset(dx, dy, dz));
+            }
+            case WAREHOUSE -> box2(p, 3, out);
+            case QUARRY -> box2(p, 1, out);
+            case ALARM_BELL, GARRISON_BANNER, BLESSING_ALTAR -> out.add(p.above());
+            case RECALL_BEACON -> { out.add(p.above()); out.add(p.above(2)); }
+            case BALLISTA, MORTAR, FLAME, WATCHTOWER, ARCANE -> {   // 6b : emprise 2×2 (+x/+z)
+                int h = switch (k) { case BALLISTA, MORTAR -> 2; case FLAME, ARCANE -> 3; default -> 7; };   // dessin posé au sol (2.3)
+                for (int dx = 0; dx <= 1; dx++) for (int dz = 0; dz <= 1; dz++) for (int dy = 0; dy < h; dy++) {
+                    if (dx != 0 || dz != 0 || dy != 0) out.add(p.offset(dx, dy, dz));
+                }
+            }
             case BARRACKS -> { // bâtiment 4×3 (x de -1 à +2, z de -1 à +1), 4 blocs de haut
                 for (int dx = -1; dx <= 2; dx++) for (int dz = -1; dz <= 1; dz++) for (int dy = 0; dy <= 3; dy++) {
                     if (dx != 0 || dz != 0 || dy != 0) out.add(p.offset(dx, dy, dz));
@@ -251,14 +1064,37 @@ public final class KingdomDefenses {
         return out;
     }
 
+    /** Emprise 2×2 (+x/+z) sur {@code h} blocs de haut, sans le socle. */
+    private static void box2(BlockPos p, int h, List<BlockPos> out) {
+        for (int dx = 0; dx <= 1; dx++) for (int dz = 0; dz <= 1; dz++) for (int dy = 0; dy < h; dy++) {
+            if (dx != 0 || dz != 0 || dy != 0) out.add(p.offset(dx, dy, dz));
+        }
+    }
+
     /** Défense propriétaire d'un bloc de collision (null sinon). */
     public static BlockPos parentOf(BlockPos pos) {
         return COLLIDERS.get(pos);
     }
 
+    /** 2.3 — Idem en tenant compte des défenses des foyers (dans n'importe quel monde). */
+    public static BlockPos parentOf(net.minecraft.world.level.Level l, BlockPos pos) {
+        BlockPos h = l != null ? HEARTH_COLLIDERS.get(ck(l, pos)) : null;
+        return h != null ? h : COLLIDERS.get(pos);
+    }
+
+    /** 2.3 — Bloc de collision disparu, dans un monde donné (défense d'un foyer, sinon le Kingdom). */
+    static void colliderBroken(net.minecraft.world.level.Level l, BlockPos pos) {
+        BlockPos parent = l != null ? HEARTH_COLLIDERS.remove(ck(l, pos)) : null;
+        if (parent != null) {
+            if (l.getBlockState(parent).getBlock() instanceof DefenseBlock) l.destroyBlock(parent, true);
+            return;
+        }
+        colliderBroken(pos);
+    }
+
     /** Blocs de collision d'une défense (vide si aucun). */
     static List<BlockPos> collidersOf(BlockPos parent) {
-        Def d = DEFS.get(parent);
+        Def d = DEFS.get(key(parent));
         return d == null ? List.of() : d.colliders;
     }
 
@@ -270,7 +1106,7 @@ public final class KingdomDefenses {
     }
 
     /** Vrai si une défense active est enregistrée à cette position. */
-    static boolean isDefense(BlockPos pos) { return DEFS.containsKey(pos); }
+    static boolean isDefense(BlockPos pos) { return DEFS.containsKey(key(pos)); }
 
     /** Vrai si cette position appartient à une porte de rempart active. */
     static boolean isGatePart(BlockPos pos) {
@@ -286,10 +1122,14 @@ public final class KingdomDefenses {
      * sont retrouvés par leur forme (toujours la même autour du socle) et retirés aussi.
      */
     static void unregister(net.minecraft.world.level.Level l, BlockPos pos, DefenseBlock.Kind kind) {
+        if (l != null) {   // 2.3 — défense d'un foyer
+            Def hd = DEFS.get(new DefKey(l.dimension(), pos));
+            if (hd != null && !hd.owner.isKingdom()) { unregisterHearth(l, hd); return; }
+        }
         RUINS.remove(pos);   // un vestige démonté à la pioche n'est plus réparable (une nouvelle ruine est recréée si c'est une défense détruite)
-        if (!DEFS.containsKey(pos) && l != null) {
+        if (!DEFS.containsKey(key(pos)) && l != null) {
             for (BlockPos c : colliderPositions(kind, pos)) {
-                if (COLLIDERS.containsKey(c)) continue; // appartient à une autre défense active
+                if (COLLIDERS.containsKey(c) || HEARTH_COLLIDERS.containsKey(ck(l, c))) continue; // appartient à une autre défense active
                 if (l.getBlockState(c).getBlock() instanceof ColliderBlock) l.removeBlock(c, false);
             }
         }
@@ -300,7 +1140,7 @@ public final class KingdomDefenses {
     private static boolean demolishing = false;
 
     static void unregister(BlockPos pos) {
-        Def d = DEFS.remove(pos);
+        Def d = DEFS.remove(key(pos));
         if (d != null && !demolishing && KingdomTreasury.active() && KingdomManager.isActive()) {
             double ruin = Voc.pct(KingdomRoles.Role.BUILDER, "builder.restorer.ruin_refund"); // talent Restaurateur : une ruine rend une part de son coût
             if (ruin > 0) refundOf(d, ruin).forEach((res, n) -> { if (n > 0) KingdomTreasury.refund(res, n); });
@@ -311,6 +1151,7 @@ public final class KingdomDefenses {
         }
         if (d != null) {
             discardSoldiers(d);
+            if (level != null) removeCaster(level, d);   // 6b : lanceur de la Tour arcanique
             for (BlockPos c : d.colliders) {
                 COLLIDERS.remove(c);   // retiré avant : pas de réaction en chaîne
                 KingdomClaim.untrack(c);
@@ -327,13 +1168,15 @@ public final class KingdomDefenses {
     static net.minecraft.nbt.CompoundTag saveState() {
         net.minecraft.nbt.CompoundTag t = new net.minecraft.nbt.CompoundTag();
         net.minecraft.nbt.ListTag defs = new net.minecraft.nbt.ListTag();
-        for (Def d : DEFS.values()) {
+        for (Def d : kdefs()) {
             net.minecraft.nbt.CompoundTag e = new net.minecraft.nbt.CompoundTag();
             e.putLong("pos", d.pos.asLong());
             e.putString("kind", d.kind.name());
             e.putInt("level", d.level);
             e.putString("variant", d.variant);
             e.putString("order", d.order);
+            e.putString("owner", d.owner.id());
+            if (d.dim != null) e.putString("dim", d.dim.location().toString());
             float[] hp = KingdomClaim.hpOf(d.pos);
             e.putFloat("hp", hp == null || hp[1] <= 0 ? 1f : Math.max(0.05f, hp[0] / hp[1]));
             defs.add(e);
@@ -379,6 +1222,8 @@ public final class KingdomDefenses {
         net.minecraft.nbt.ListTag defs = t.getList("defenses", net.minecraft.nbt.Tag.TAG_COMPOUND);
         for (int i = 0; i < defs.size(); i++) {
             net.minecraft.nbt.CompoundTag e = defs.getCompound(i);
+            // 2.3 — la reprise du Kingdom ne repose que les défenses du royaume (absent = sauvegarde d'avant : royaume)
+            if (!com.wavesurvivor.horde.build.BuildingOwner.parse(e.getString("owner")).isKingdom()) continue;
             BlockPos pos = BlockPos.of(e.getLong("pos"));
             DefenseBlock.Kind kind;
             try { kind = DefenseBlock.Kind.valueOf(e.getString("kind")); } catch (IllegalArgumentException ex) { continue; }
@@ -389,6 +1234,21 @@ public final class KingdomDefenses {
                 case BARRACKS -> com.wavesurvivor.registry.ModBlocks.KINGDOM_BARRACKS.get();
                 case COLLECTOR -> com.wavesurvivor.registry.ModBlocks.KINGDOM_COLLECTOR.get();
                 case WORKSHOP -> com.wavesurvivor.registry.ModBlocks.KINGDOM_WORKSHOP.get();
+                case BALLISTA -> com.wavesurvivor.registry.ModBlocks.KINGDOM_BALLISTA.get();
+                case MORTAR -> com.wavesurvivor.registry.ModBlocks.KINGDOM_MORTAR.get();
+                case FLAME -> com.wavesurvivor.registry.ModBlocks.KINGDOM_FLAME.get();
+                case WATCHTOWER -> com.wavesurvivor.registry.ModBlocks.KINGDOM_WATCHTOWER.get();
+                case ARCANE -> com.wavesurvivor.registry.ModBlocks.KINGDOM_ARCANE.get();
+                case INFIRMARY -> com.wavesurvivor.registry.ModBlocks.KINGDOM_INFIRMARY.get();
+                case ALARM_BELL -> com.wavesurvivor.registry.ModBlocks.KINGDOM_ALARM_BELL.get();
+                case GARRISON_BANNER -> com.wavesurvivor.registry.ModBlocks.KINGDOM_GARRISON_BANNER.get();
+                case SAWMILL -> com.wavesurvivor.registry.ModBlocks.KINGDOM_SAWMILL.get();
+                case QUARRY -> com.wavesurvivor.registry.ModBlocks.KINGDOM_QUARRY.get();
+                case MINE -> com.wavesurvivor.registry.ModBlocks.KINGDOM_MINE.get();
+                case WAREHOUSE -> com.wavesurvivor.registry.ModBlocks.KINGDOM_WAREHOUSE.get();
+                case MARKET -> com.wavesurvivor.registry.ModBlocks.KINGDOM_MARKET.get();
+                case RECALL_BEACON -> com.wavesurvivor.registry.ModBlocks.KINGDOM_RECALL_BEACON.get();
+                case BLESSING_ALTAR -> com.wavesurvivor.registry.ModBlocks.KINGDOM_BLESSING_ALTAR.get();
             };
             // Bloc déjà occupé par autre chose : on n'écrase pas (défense perdue, signalée dans le journal)
             var cur = l.getBlockState(pos);
@@ -398,7 +1258,7 @@ public final class KingdomDefenses {
             }
             l.setBlock(pos, block.defaultBlockState(), 3);
             register(l, pos, kind, null);
-            Def d = DEFS.get(pos);
+            Def d = DEFS.get(key(pos));
             if (d == null) continue;
             int lvl = Math.max(1, Math.min(3, e.getInt("level")));
             KingdomClaim.track(pos, l.getBlockState(pos));
@@ -432,7 +1292,7 @@ public final class KingdomDefenses {
             placeRuin(l, pos, r);
         }
         int gates = t.getInt("gates");
-        if (gates > 0 && KingdomTreasury.active()) KingdomTreasury.refund(KingdomTreasury.Res.MONEY, gates * GATE_COST);
+        if (gates > 0 && KingdomTreasury.active()) KingdomTreasury.refund(KingdomTreasury.Res.MONEY, gates * gateCost());
     }
 
     // ─── Faille (2.0) : ruines réparables ───
@@ -456,6 +1316,21 @@ public final class KingdomDefenses {
             case BARRACKS -> com.wavesurvivor.registry.ModBlocks.KINGDOM_BARRACKS.get();
             case COLLECTOR -> com.wavesurvivor.registry.ModBlocks.KINGDOM_COLLECTOR.get();
             case WORKSHOP -> com.wavesurvivor.registry.ModBlocks.KINGDOM_WORKSHOP.get();
+            case BALLISTA -> com.wavesurvivor.registry.ModBlocks.KINGDOM_BALLISTA.get();
+            case MORTAR -> com.wavesurvivor.registry.ModBlocks.KINGDOM_MORTAR.get();
+            case FLAME -> com.wavesurvivor.registry.ModBlocks.KINGDOM_FLAME.get();
+            case WATCHTOWER -> com.wavesurvivor.registry.ModBlocks.KINGDOM_WATCHTOWER.get();
+            case ARCANE -> com.wavesurvivor.registry.ModBlocks.KINGDOM_ARCANE.get();
+            case INFIRMARY -> com.wavesurvivor.registry.ModBlocks.KINGDOM_INFIRMARY.get();
+            case ALARM_BELL -> com.wavesurvivor.registry.ModBlocks.KINGDOM_ALARM_BELL.get();
+            case GARRISON_BANNER -> com.wavesurvivor.registry.ModBlocks.KINGDOM_GARRISON_BANNER.get();
+            case SAWMILL -> com.wavesurvivor.registry.ModBlocks.KINGDOM_SAWMILL.get();
+            case QUARRY -> com.wavesurvivor.registry.ModBlocks.KINGDOM_QUARRY.get();
+            case MINE -> com.wavesurvivor.registry.ModBlocks.KINGDOM_MINE.get();
+            case WAREHOUSE -> com.wavesurvivor.registry.ModBlocks.KINGDOM_WAREHOUSE.get();
+            case MARKET -> com.wavesurvivor.registry.ModBlocks.KINGDOM_MARKET.get();
+            case RECALL_BEACON -> com.wavesurvivor.registry.ModBlocks.KINGDOM_RECALL_BEACON.get();
+            case BLESSING_ALTAR -> com.wavesurvivor.registry.ModBlocks.KINGDOM_BLESSING_ALTAR.get();
         };
     }
 
@@ -512,7 +1387,7 @@ public final class KingdomDefenses {
         if (l.getBlockEntity(pos) instanceof DefenseBlockEntity be) be.setRuined(false);
         else l.setBlock(pos, blockFor(r.kind()).defaultBlockState(), 3);
         register(l, pos, r.kind(), null);
-        Def d = DEFS.get(pos);
+        Def d = DEFS.get(key(pos));
         if (d == null) return;   // pas de place : register() a déjà rendu la défense
         KingdomClaim.track(pos, l.getBlockState(pos));
         if (r.level() > 1) applyLevel(d, r.level(), r.level() >= 3 ? r.variant() : "");
@@ -534,7 +1409,7 @@ public final class KingdomDefenses {
         // Toujours dans le monde du royaume, même si les joueurs sont ailleurs (arène du boss final…)
         if (KingdomManager.level() != null) level = KingdomManager.level();
         if (level != null) {
-            for (Def d : new ArrayList<>(DEFS.values())) {
+            for (Def d : new ArrayList<>(kdefs())) {
                 discardSoldiers(d);
                 if (level.getBlockState(d.pos).getBlock() instanceof DefenseBlock) {
                     level.sendParticles(ParticleTypes.POOF, d.pos.getX() + 0.5, d.pos.getY() + 0.5, d.pos.getZ() + 0.5, 15, 0.4, 0.4, 0.4, 0.02);
@@ -558,7 +1433,7 @@ public final class KingdomDefenses {
         GATES.clear();
         TRAPS.clear();
         COLLIDERS.clear();
-        DEFS.clear();
+        DEFS.values().removeIf(d -> d.owner.isKingdom());
         level = null;
     }
 
@@ -588,7 +1463,7 @@ public final class KingdomDefenses {
 
     /** Vrai si cette position est dans l'emprise (3×3×3) d'un baraquement déjà posé. */
     static boolean insideBarracks(BlockPos pos) {
-        for (Def d : DEFS.values()) {
+        for (Def d : kdefs()) {
             if (d.kind != DefenseBlock.Kind.BARRACKS || d.pos.equals(pos)) continue;
             int dx = pos.getX() - d.pos.getX(), dy = pos.getY() - d.pos.getY(), dz = pos.getZ() - d.pos.getZ();
             if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1 && dy >= 0 && dy <= 2) return true;
@@ -604,36 +1479,221 @@ public final class KingdomDefenses {
             case BARRACKS -> new ItemStack(ModItems.KINGDOM_BARRACKS_ITEM.get());
             case COLLECTOR -> new ItemStack(ModItems.KINGDOM_COLLECTOR_ITEM.get());
             case WORKSHOP -> new ItemStack(ModItems.KINGDOM_WORKSHOP_ITEM.get());
+            default -> new ItemStack(blockFor(k).asItem());
         };
     }
 
     // ─── Achat (boutique du Monolithe) ───
+
+    /** 2.3 — Prix réel d'une défense pour ce joueur (Bâtisseur, Héritage) : le même que la boutique. */
+    public static int defensePriceFor(ServerPlayer p, DefenseBlock.Kind k) {
+        int cost = KingdomRoles.builderPrice(buyPrice(k.ordinal()), KingdomRoles.present(KingdomRoles.Role.BUILDER));
+        if (com.wavesurvivor.horde.renaissance.Heritage.anyone(p.server, com.wavesurvivor.horde.renaissance.Heritage.Branch.LORD, 2))
+            cost = Math.max(1, (int) Math.round(cost * 0.85));
+        return cost;
+    }
+
+    /** 2.3 — Prix réel d'un objet de la boutique (remparts, porte, pièges, Brasier, charge, boussole, engins), remises comprises. */
+    public static int itemPriceFor(ServerPlayer p, int type) {
+        int cost;
+        if (type >= 10 && type <= 15) cost = buyPrice(type - 10);
+        else if (type == 20) cost = rampartCost();
+        else if (type == 21) cost = gateCost();
+        else if (type >= 30 && type <= 34) cost = trapCost(type - 30);
+        else if (type == 25 || type == 26) cost = engineCost(type - 25);
+        else if (type == 22) cost = chargeCost();
+        else if (type == 23) cost = compassCost();
+        else if (type == 24) cost = brazierCost();
+        else return 0;
+        if (type != 22 && type != 23) cost = KingdomRoles.builderPrice(cost, KingdomRoles.present(KingdomRoles.Role.BUILDER));
+        if ((type == 20 || type == 21) && KingdomRoles.present(KingdomRoles.Role.BUILDER))
+            cost = Math.max(1, (int) Math.round(cost * (1.0 - Math.min(0.9, Voc.pct(KingdomRoles.Role.BUILDER, "builder.architect.wall_stone")))));
+        if (type != 22 && type != 23 && com.wavesurvivor.horde.renaissance.Heritage.anyone(p.server, com.wavesurvivor.horde.renaissance.Heritage.Branch.LORD, 2))
+            cost = Math.max(1, (int) Math.round(cost * 0.85));
+        return cost;
+    }
+
+    /** 2.3 — Écran Construire : réparer une défense du royaume ; devis de « Tout réparer » {défenses, coût}. */
+    public static void repairFromBuild(ServerPlayer p, BlockPos pos) { repair(p, pos); }
+
+    public static int[] kingdomRepairQuote(ServerPlayer p) { return repairQuote(p); }
+
+    public static int repairUnitFor(ServerPlayer p) { return repairCostFor(p); }
+
+    /** 2.3 (6b) — Verrou d'une défense au Kingdom (null = libre) : archers limités, une Tour de guet, Tour arcanique à la Mairie 4. */
+    public static String kingdomLock(DefenseBlock.Kind k) {
+        if (k == DefenseBlock.Kind.ARCHER && kingdomCount(k) >= archerLimit()) return "build.lock.max";
+        if (k == DefenseBlock.Kind.WATCHTOWER && kingdomCount(k) >= 1) return "build.lock.max";
+        if (k == DefenseBlock.Kind.ARCANE && KingdomTownHall.tier() < 4) return "build.lock.town";
+        if (k == DefenseBlock.Kind.ALARM_BELL && kingdomCount(k) >= 1) return "build.lock.max";
+        if (k == DefenseBlock.Kind.GARRISON_BANNER && kingdomCount(k) >= 2) return "build.lock.max";
+        if (hearthOnly(k)) return "build.lock.hearth_only";
+        return null;
+    }
+
+    /** 6c — Bâtiments réservés aux foyers (économie, infirmerie, phare, autel). */
+    public static boolean hearthOnly(DefenseBlock.Kind k) {
+        return switch (k) {
+            case INFIRMARY, SAWMILL, QUARRY, MINE, WAREHOUSE, MARKET, RECALL_BEACON, BLESSING_ALTAR -> true;
+            default -> false;
+        };
+    }
+
+    /** 2.3 (6b) — Prix au Kingdom : Monnaie seule (défenses historiques) ou catalogue complet (nouvelles), remises sur la Monnaie. */
+    public static List<KingdomCosts.Cost> kingdomCosts(ServerPlayer p, DefenseBlock.Kind k) {
+        if (k.ordinal() < DefenseBlock.Kind.BALLISTA.ordinal()) return List.of(new KingdomCosts.Cost(KingdomTreasury.Res.MONEY, defensePriceFor(p, k)));
+        List<KingdomCosts.Cost> out = new ArrayList<>();
+        for (KingdomCosts.Cost c : KingdomCosts.cost(KingdomCosts.id(k))) {
+            if (c.res() == KingdomTreasury.Res.MONEY) {
+                int m = KingdomRoles.builderPrice(c.count(), KingdomRoles.present(KingdomRoles.Role.BUILDER));
+                if (com.wavesurvivor.horde.renaissance.Heritage.anyone(p.server, com.wavesurvivor.horde.renaissance.Heritage.Branch.LORD, 2)) m = Math.max(1, (int) Math.round(m * 0.85));
+                out.add(new KingdomCosts.Cost(c.res(), m));
+            } else out.add(c);
+        }
+        return out;
+    }
+
+    /** 2.3 — Nombre de défenses de ce type dans le royaume. */
+    public static int kingdomCount(DefenseBlock.Kind k) {
+        int n = 0;
+        for (Def d : kdefs()) if (d.kind == k) n++;
+        return n;
+    }
+
+    /** 2.3 — Une défense posée (écran Construire, liste « Déjà construits »). */
+    public record Built(BlockPos pos, DefenseBlock.Kind kind, int level, String variant, float hp, float max) {}
+
+    public static List<Built> kingdomBuilt() {
+        List<Built> out = new ArrayList<>();
+        for (Def d : kdefs()) {
+            float[] hp = KingdomClaim.hpOf(d.pos);
+            out.add(new Built(d.pos, d.kind, d.level, d.variant, hp == null ? 1 : hp[0], hp == null ? 1 : hp[1]));
+        }
+        return out;
+    }
+
+    /** 2.3 — Défense « en main » (Déplacer) : on la repose avec son niveau, sa spécialisation et son ordre. */
+    public record Carried(DefenseBlock.Kind kind, int level, String variant, String order, BlockPos from) {}
+
+    /** Bloc d'une défense. */
+    public static net.minecraft.world.level.block.Block defenseBlock(DefenseBlock.Kind kind) { return blockFor(kind); }
+
+    /**
+     * 2.3 — ÉCRAN CONSTRUIRE (Kingdom) : pose une défense à cette position, payée maintenant (ou reposée si {@code carried}).
+     * Mêmes règles que la pose à la main : claim, fondations, place libre, limite d'archers. Renvoie null ou la clé du refus.
+     */
+    public static String kingdomPlace(ServerPlayer p, DefenseBlock.Kind kind, BlockPos pos, Carried carried) {
+        if (!KingdomManager.isActive() || KingdomManager.level() == null || p.level() != KingdomManager.level()) return "kingdom.defense_only_kingdom";
+        ServerLevel l = KingdomManager.level();
+        if (!KingdomClaim.canBuild(p, pos)) return "kingdom.claim_outside";
+        String why = footprintProblem(l, kind, pos);
+        if (why != null) return why;
+        if (carried == null && kingdomLock(kind) != null) return kingdomLock(kind);
+        if (carried == null) {
+            if (kind.ordinal() < DefenseBlock.Kind.BALLISTA.ordinal()) {
+                if (!AltarDefense.trySpend(p, defensePriceFor(p, kind))) return "build.err.money";
+            } else {   // 6b : plusieurs ressources du trésor
+                List<KingdomCosts.Cost> cost = kingdomCosts(p, kind);
+                net.minecraft.world.item.Item cur = AltarDefense.currencyItem();
+                if (!KingdomCosts.canAfford(p, cost, cur)) {
+                    p.sendSystemMessage(WSLang.c("kingdom.need").copy().append(KingdomCosts.missing(p, cost, cur)));
+                    return "";
+                }
+                KingdomCosts.take(p, cost, cur);
+            }
+        }
+        l.setBlock(pos, blockFor(kind).defaultBlockState(), 3);
+        register(l, pos, kind, p);
+        Def d = DEFS.get(key(pos));
+        if (d == null) return "kingdom.defense_space";
+        KingdomClaim.track(pos, l.getBlockState(pos));
+        if (carried != null) {
+            if (carried.level() > 1) applyLevel(d, carried.level(), carried.level() >= 3 ? carried.variant() : "");
+            d.order = carried.order() == null || carried.order().isEmpty() ? "hold" : carried.order();
+        } else {
+            com.wavesurvivor.horde.kingdom.vocation.VocationXp.award(p, KingdomRoles.Role.BUILDER, "build");
+        }
+        return null;
+    }
+
+    /** Emprise libre, fondations et accès (pose depuis l'écran Construire). */
+    public static String footprintProblem(net.minecraft.world.level.Level l, DefenseBlock.Kind kind, BlockPos pos) {
+        if (!l.getBlockState(pos).canBeReplaced()) return "build.err.blocked";
+        for (BlockPos c : colliderPositions(kind, pos)) if (!l.getBlockState(c).canBeReplaced()) return kind == DefenseBlock.Kind.BARRACKS ? "kingdom.barracks_space" : "kingdom.defense_space";
+        return foundationProblem(l, kind, pos, 2);
+    }
+
+    /** 2.3 — Déplacer (Kingdom, hors Assaut) : la défense est retirée sans remboursement et passe « en main ». */
+    public static Carried kingdomPickUp(ServerPlayer p, BlockPos pos) {
+        if (!KingdomManager.isActive() || KingdomManager.phase() == KingdomManager.Phase.ASSAULT) return null;
+        Def d = DEFS.get(key(pos));
+        if (d == null || level == null || p.level() != level) return null;
+        Carried c = new Carried(d.kind, d.level, d.variant, d.order, d.pos);
+        demolishing = true;
+        try {
+            level.removeBlock(d.pos, false);
+        } finally { demolishing = false; }
+        return c;
+    }
+
+    /** 2.3 — Déplacer (foyer, hors assaut) : idem pour une défense de foyer (son stockage tombe au sol). */
+    public static Carried hearthPickUp(ServerLevel l, BlockPos pos, com.wavesurvivor.horde.build.BuildingOwner owner) {
+        Def d = hearthDef(l, pos);
+        if (d == null || !owner.equals(d.owner)) return null;
+        Carried c = new Carried(d.kind, d.level, d.variant, d.order, d.pos);
+        demolishing = true;
+        try {
+            l.removeBlock(d.pos, false);
+        } finally { demolishing = false; }
+        if (DEFS.containsKey(d.key())) unregisterHearth(l, d);
+        return c;
+    }
+
+    /** 2.3 — Après {@link #registerHearth} : la défense reposée retrouve son niveau, sa spécialisation et son ordre. */
+    public static void hearthRestoreCarried(ServerLevel l, BlockPos pos, Carried c) {
+        Def d = hearthDef(l, pos);
+        if (d == null || c == null) return;
+        if (c.level() > 1) withCtx(l, d.owner, () -> applyLevel(d, c.level(), c.level() >= 3 ? c.variant() : ""));
+        d.order = c.order() == null || c.order().isEmpty() ? "hold" : c.order();
+    }
 
     public static void buy(ServerPlayer p, int type) {
         if (!KingdomManager.isActive()) {
             p.displayClientMessage(WSLang.c("kingdom.defense_only_kingdom"), true);
             return;
         }
+        if (type == 40 || type == 41) {   // 2.3 (6b) : Herse (×3) et Pieux, au prix du catalogue
+            String id = type == 40 ? "portcullis" : "stakes";
+            List<KingdomCosts.Cost> cost = KingdomCosts.cost(id);
+            net.minecraft.world.item.Item cur = AltarDefense.currencyItem();
+            if (!KingdomCosts.canAfford(p, cost, cur)) { p.sendSystemMessage(WSLang.c("kingdom.need").copy().append(KingdomCosts.missing(p, cost, cur))); return; }
+            KingdomCosts.take(p, cost, cur);
+            ItemStack it = new ItemStack(type == 40 ? ModItems.KINGDOM_PORTCULLIS_ITEM.get() : ModItems.KINGDOM_STAKES_ITEM.get(), KingdomCosts.count(id));
+            String name = it.getHoverName().getString();
+            if (!p.getInventory().add(it)) p.drop(it, false);
+            p.displayClientMessage(WSLang.c("kingdom.defense_bought", name), true);
+            return;
+        }
         int cost;
         ItemStack item;
         if (type >= 10 && type <= 15) {                       // défenses (15 = Atelier de Réparation)
-            cost = BUY[type - 10];
+            cost = buyPrice(type - 10);
             item = itemFor(DefenseBlock.Kind.values()[type - 10]);
         } else if (type == 20) {                              // blocs de rempart
-            cost = RAMPART_COST;
-            item = new ItemStack(ModItems.KINGDOM_RAMPART_ITEM.get(), RAMPART_COUNT);
+            cost = rampartCost();
+            item = new ItemStack(ModItems.KINGDOM_RAMPART_ITEM.get(), rampartCount());
         } else if (type == 21) {                              // porte de rempart
-            cost = GATE_COST;
+            cost = gateCost();
             item = new ItemStack(ModItems.KINGDOM_GATE_ITEM.get());
         } else if (type >= 30 && type <= 34) {                // pièges
-            cost = TRAP_COST[type - 30];
+            cost = trapCost(type - 30);
             item = new ItemStack(trapItem(type - 30));
         } else if (type == 25 || type == 26) {                // engins de siège de la Faille (catapulte / baliste céleste)
             if (!com.wavesurvivor.horde.rift.RiftManager.isActive()) {
                 p.displayClientMessage(WSLang.c("rift.engine.only_rift"), true);
                 return;
             }
-            cost = ENGINE_COST[type - 25];
+            cost = engineCost(type - 25);
             item = new ItemStack(type == 25 ? ModItems.SIEGE_CATAPULT_ITEM.get() : ModItems.SIEGE_BALLISTA_ITEM.get());
         } else if (type == 22) {                              // charge de démolition (Bâtisseur, 1 par vague)
             if (!KingdomRoles.has(p, KingdomRoles.Role.BUILDER)) {
@@ -644,13 +1704,13 @@ public final class KingdomDefenses {
                 p.displayClientMessage(WSLang.c("kingdom.charge.one_per_wave"), true);
                 return;
             }
-            cost = CHARGE_COST;
+            cost = chargeCost();
             item = new ItemStack(ModItems.DEMOLITION_CHARGE.get());
         } else if (type == 23) {                              // Boussole du Royaume (réglable depuis la carte)
-            cost = COMPASS_COST;
+            cost = compassCost();
             item = new ItemStack(ModItems.KINGDOM_COMPASS.get());
         } else if (type == 24) {                              // Brasier des Offrandes (+ bois et pierre du trésor)
-            cost = BRAZIER_COST;
+            cost = brazierCost();
             item = new ItemStack(ModItems.OFFERING_BRAZIER_ITEM.get());
         } else {
             return;
@@ -664,15 +1724,15 @@ public final class KingdomDefenses {
         if (type != 22 && type != 23 && com.wavesurvivor.horde.renaissance.Heritage.anyone(p.server, com.wavesurvivor.horde.renaissance.Heritage.Branch.LORD, 2)) {
             cost = Math.max(1, (int) Math.round(cost * 0.85));
         }
-        if (type == 24 && KingdomTreasury.active() && (!KingdomTreasury.has(KingdomTreasury.Res.WOOD, BRAZIER_WOOD)
-                || !KingdomTreasury.has(KingdomTreasury.Res.STONE, BRAZIER_STONE))) {
-            p.displayClientMessage(WSLang.c("kingdom.brazier.need_res", BRAZIER_WOOD, BRAZIER_STONE), true);
+        if (type == 24 && KingdomTreasury.active() && (!KingdomTreasury.has(KingdomTreasury.Res.WOOD, brazierWood())
+                || !KingdomTreasury.has(KingdomTreasury.Res.STONE, brazierStone()))) {
+            p.displayClientMessage(WSLang.c("kingdom.brazier.need_res", brazierWood(), brazierStone()), true);
             return;
         }
         if (!AltarDefense.trySpend(p, cost)) return;
         if (type == 24 && KingdomTreasury.active()) {
-            KingdomTreasury.spend(KingdomTreasury.Res.WOOD, BRAZIER_WOOD);
-            KingdomTreasury.spend(KingdomTreasury.Res.STONE, BRAZIER_STONE);
+            KingdomTreasury.spend(KingdomTreasury.Res.WOOD, brazierWood());
+            KingdomTreasury.spend(KingdomTreasury.Res.STONE, brazierStone());
         }
         if (type == 22) KingdomDemolition.markBought();
         String name = item.getHoverName().getString();
@@ -683,15 +1743,18 @@ public final class KingdomDefenses {
     }
 
     /** Prix : 16 blocs de rempart, une porte de rempart, les 5 pièges (PICS, FEU, GIVRE, EXPLOSIF, COLLET). */
-    /** Rempart : 8 segments (3 blocs de haut chacun) pour 10 — peu cher, on en pose beaucoup. */
-    public static final int RAMPART_COST = 10, RAMPART_COUNT = 8, GATE_COST = 30;
-    /** Charge de démolition du Bâtisseur. */
-    public static final int CHARGE_COST = 20;
-    /** Boussole du Royaume : prix fixe. */
-    public static final int COMPASS_COST = 64;
-    public static final int[] TRAP_COST = {10, 12, 14, 16, 12};
-    /** Faille : prix de la catapulte et de la baliste céleste. */
-    public static final int[] ENGINE_COST = {90, 70};
+    /** Rempart : 8 segments (3 blocs de haut chacun) pour 10 — peu cher, on en pose beaucoup (valeurs livrées). */
+    public static int rampartCost() { return KingdomCosts.price("rampart"); }
+    public static int rampartCount() { return KingdomCosts.count("rampart"); }
+    public static int gateCost() { return KingdomCosts.price("gate"); }
+    /** Charge de démolition du Bâtisseur (20). */
+    public static int chargeCost() { return KingdomCosts.price("demolition_charge"); }
+    /** Boussole du Royaume (64). */
+    public static int compassCost() { return KingdomCosts.price("kingdom_compass"); }
+    /** Pièges (10, 12, 14, 16, 12). */
+    public static int trapCost(int i) { return KingdomCosts.price(KingdomCosts.TRAP_IDS[i]); }
+    /** Faille : catapulte (90) et baliste céleste (70). */
+    public static int engineCost(int i) { return KingdomCosts.price(KingdomCosts.ENGINE_IDS[i]); }
     private static final float GATE_HP = 500f;
 
     private static net.minecraft.world.item.Item trapItem(int i) {
@@ -794,12 +1857,14 @@ public final class KingdomDefenses {
 
     // ─── Réparation (Maj + clic droit) ───
 
-    /** Coût d'une réparation (25 % des PV max). */
-    public static final int REPAIR_COST = 4;
+    /** Coût d'une réparation (25 % des PV max ; 4 livré). */
+    public static int repairBase() { return KingdomCosts.price("repair"); }
 
     static void repair(ServerPlayer p, BlockPos pos) {
+        Def hrep = hearthDef(p.level(), pos);
+        if (hrep != null) { hearthAction(p, hrep, "repair", ""); return; }
         float[] hp = KingdomClaim.hpOf(pos);
-        if (hp == null || !DEFS.containsKey(pos)) {
+        if (hp == null || !DEFS.containsKey(key(pos))) {
             p.displayClientMessage(WSLang.c("kingdom.defense_inactive"), true);
             return;
         }
@@ -808,7 +1873,7 @@ public final class KingdomDefenses {
             return;
         }
         // Contrepartie du Bâtisseur : réparations +25 %
-        int repairCost = KingdomRoles.present(KingdomRoles.Role.BUILDER) ? (int) Math.ceil(REPAIR_COST * 1.25 * (1.0 - Math.min(0.9, Voc.pct(KingdomRoles.Role.BUILDER, "builder.restorer.repair_discount")))) : REPAIR_COST;
+        int repairCost = KingdomRoles.present(KingdomRoles.Role.BUILDER) ? (int) Math.ceil(repairBase() * 1.25 * (1.0 - Math.min(0.9, Voc.pct(KingdomRoles.Role.BUILDER, "builder.restorer.repair_discount")))) : repairBase();
         // Pierre de Fondation (relique) : réparations −25 % (−37 / −50 % aux niveaux II / III)
         int fondation = com.wavesurvivor.item.RelicEffects.bestLevel(p.server, com.wavesurvivor.registry.ModItems.PIERRE_FONDATION.get());
         if (fondation > 0) {
@@ -835,7 +1900,7 @@ public final class KingdomDefenses {
     public static void repairAll(ServerPlayer p) {
         if (level == null) return;
         List<Def> hurt = new ArrayList<>();
-        for (Def d : DEFS.values()) {
+        for (Def d : kdefs()) {
             float[] hp = KingdomClaim.hpOf(d.pos);
             if (hp != null && hp[0] < hp[1] - 0.5f) hurt.add(d);
         }
@@ -887,7 +1952,7 @@ public final class KingdomDefenses {
     /** 2.1 — Tuto : devis de « Tout réparer » sans rien faire : {défenses abîmées, coût total}. */
     static int[] repairQuote(ServerPlayer p) {
         int n = 0, chunks = 0;
-        for (Def d : DEFS.values()) {
+        for (Def d : kdefs()) {
             float[] hp = KingdomClaim.hpOf(d.pos);
             if (hp == null || hp[0] >= hp[1] - 0.5f) continue;
             n++;
@@ -899,13 +1964,13 @@ public final class KingdomDefenses {
     /** 2.1 — Tuto : prix de la défense la moins chère. */
     static int cheapestBuy() {
         int m = Integer.MAX_VALUE;
-        for (int b : BUY) m = Math.min(m, b);
+        for (DefenseBlock.Kind k : DefenseBlock.Kind.values()) m = Math.min(m, KingdomCosts.buyPrice(k));
         return m;
     }
 
     /** Coût d'une réparation de 25 % pour ce joueur (Bâtisseur, Pierre de Fondation). */
     static int repairCostFor(ServerPlayer p) {
-        int c = KingdomRoles.present(KingdomRoles.Role.BUILDER) ? (int) Math.ceil(REPAIR_COST * 1.25 * (1.0 - Math.min(0.9, Voc.pct(KingdomRoles.Role.BUILDER, "builder.restorer.repair_discount")))) : REPAIR_COST;
+        int c = KingdomRoles.present(KingdomRoles.Role.BUILDER) ? (int) Math.ceil(repairBase() * 1.25 * (1.0 - Math.min(0.9, Voc.pct(KingdomRoles.Role.BUILDER, "builder.restorer.repair_discount")))) : repairBase();
         int f = com.wavesurvivor.item.RelicEffects.bestLevel(p.server, com.wavesurvivor.registry.ModItems.PIERRE_FONDATION.get());
         if (f > 0) c = Math.max(1, (int) Math.round(c * (1.0 - 0.25 * com.wavesurvivor.item.RelicEffects.mult(f))));
         c = Math.max(1, (int) Math.round(c * (1.0 - Math.min(0.9, Voc.pct(KingdomRoles.Role.QUARTERMASTER, "quartermaster.stewardship.supplies")))));
@@ -915,13 +1980,13 @@ public final class KingdomDefenses {
     /** Un soldat de baraquement au hasard (ultime Garde d'élite) ; null s'il n'y en a aucun. */
     public static Mob randomSoldier() {
         List<Mob> all = new ArrayList<>();
-        for (Def d : DEFS.values()) for (UUID id : d.soldiers) if (level != null && level.getEntity(id) instanceof Mob m && m.isAlive()) all.add(m);
+        for (Def d : kdefs()) for (UUID id : d.soldiers) if (level != null && level.getEntity(id) instanceof Mob m && m.isAlive()) all.add(m);
         return all.isEmpty() ? null : all.get(level.random.nextInt(all.size()));
     }
 
     /** Ultime Dernier carré : tous les baraquements reproduisent leurs soldats tombés sans attendre. */
     public static void reviveSoldiers() {
-        for (Def d : DEFS.values()) {
+        for (Def d : kdefs()) {
             if (d.kind != DefenseBlock.Kind.BARRACKS) continue;
             d.filled = false;
             d.nextSpawn = 0;
@@ -946,7 +2011,7 @@ public final class KingdomDefenses {
     /** Remboursement d'un bâtiment : {@code share} = part du coût rendue (0,5 au démontage ; talent Restaurateur : plus). */
     private static java.util.EnumMap<KingdomTreasury.Res, Integer> refundOf(Def d, double share) {
         java.util.EnumMap<KingdomTreasury.Res, Integer> r = new java.util.EnumMap<>(KingdomTreasury.Res.class);
-        r.merge(KingdomTreasury.Res.MONEY, BUY[Math.min(BUY.length - 1, d.kind.ordinal())], Integer::sum);
+        for (KingdomCosts.Cost c : KingdomCosts.cost(KingdomCosts.id(d.kind))) r.merge(c.res(), c.count(), Integer::sum);
         if (d.level >= 2) for (KingdomCosts.Cost c : KingdomCosts.upgradeToLevel2(d.kind)) r.merge(c.res(), c.count(), Integer::sum);
         if (d.level >= 3 && !d.variant.isEmpty()) for (KingdomCosts.Cost c : KingdomCosts.variantCost(d.kind, d.variant)) r.merge(c.res(), c.count(), Integer::sum);
         r.replaceAll((k, v) -> (int) (v * share));
@@ -962,7 +2027,9 @@ public final class KingdomDefenses {
 
     /** Ouvre (ou rafraîchit) la fiche de la défense pour ce joueur. */
     public static void sendSheet(ServerPlayer p, BlockPos pos) {
-        Def d = DEFS.get(pos);
+        Def hd = hearthDef(p.level(), pos);
+        if (hd != null) { hearthSheet(p, hd); return; }
+        Def d = DEFS.get(key(pos));
         if (d == null || level == null) {
             p.displayClientMessage(WSLang.c("kingdom.defense_inactive"), true);
             return;
@@ -985,7 +2052,9 @@ public final class KingdomDefenses {
 
     /** Action choisie dans la fiche (revalidée côté serveur), puis fiche rafraîchie. */
     public static void sheetAction(ServerPlayer p, BlockPos pos, String action, String arg) {
-        Def d = DEFS.get(pos);
+        Def hd = hearthDef(p.level(), pos);
+        if (hd != null) { hearthAction(p, hd, action, arg); return; }
+        Def d = DEFS.get(key(pos));
         if (d == null || level == null || p.level() != level || p.distanceToSqr(Vec3.atCenterOf(pos)) > 12 * 12) return;
         switch (action) {
             case "upgrade" -> upgrade(p, pos);
@@ -1008,6 +2077,7 @@ public final class KingdomDefenses {
                 }
             }
             case "open" -> { DefenseBlock.openStorage(p, pos); return; }
+            case "special" -> { if (d.kind == DefenseBlock.Kind.ALARM_BELL) recallGarrison(p, d); }
             case "demolish" -> {
                 var refund = refundOf(d);
                 if (KingdomTreasury.active()) refund.forEach((res, n) -> { if (n > 0) KingdomTreasury.refund(res, n); });
@@ -1028,7 +2098,7 @@ public final class KingdomDefenses {
     // ─── Amélioration (clic droit) ───
 
     static void upgrade(ServerPlayer p, BlockPos pos) {
-        Def d = DEFS.get(pos);
+        Def d = DEFS.get(key(pos));
         if (d == null) {
             p.displayClientMessage(WSLang.c("kingdom.defense_inactive"), true);
             return;
@@ -1086,7 +2156,9 @@ public final class KingdomDefenses {
 
     /** Clic sur une spécialisation (commande /wavesurvivor kvariant x y z v). */
     public static void chooseVariant(ServerPlayer p, BlockPos pos, String v) {
-        Def d = DEFS.get(pos);
+        Def hd = hearthDef(p.level(), pos);
+        if (hd != null) { hearthAction(p, hd, "variant", v); return; }
+        Def d = DEFS.get(key(pos));
         if (d == null || level == null || p.distanceToSqr(Vec3.atCenterOf(pos)) > 12 * 12) {
             p.displayClientMessage(WSLang.c("kingdom.defense_inactive"), true);
             return;
@@ -1166,7 +2238,7 @@ public final class KingdomDefenses {
     }
 
     private static void upgradeLegacyUnused(ServerPlayer p, BlockPos pos) {
-        Def d = DEFS.get(pos);
+        Def d = DEFS.get(key(pos));
         if (d == null) return;
         int cost = UPGRADE[d.level];
         if (!AltarDefense.trySpend(p, cost)) return;
@@ -1194,17 +2266,18 @@ public final class KingdomDefenses {
         if (level == null) return;
         tickRuins(now);
         if (now % 5 == 0 && !GATES.isEmpty()) tickGates();
-        if (DEFS.isEmpty()) return;
+        if (kdefs().isEmpty()) return;
         boolean second = now % 20 == 0, twoSeconds = now % 40 == 0;
         // Archers de Feu : une 2e salve à chaque demi-seconde (2 salves de 3 flèches par seconde)
         if (now % 20 == 10) {
-            for (Def d : new ArrayList<>(DEFS.values())) {
+            for (Def d : new ArrayList<>(kdefs())) {
                 if (d.kind == DefenseBlock.Kind.ARCHER && "fire".equals(d.variant)
                         && level.getBlockState(d.pos).getBlock() instanceof DefenseBlock) archer(d);
+                if (d.kind == DefenseBlock.Kind.FLAME && level.getBlockState(d.pos).getBlock() instanceof DefenseBlock) flame(d);   // 6b : 2 jets par seconde
             }
         }
         if (!second) return;
-        for (Def d : new ArrayList<>(DEFS.values())) {
+        for (Def d : new ArrayList<>(kdefs())) {
             if (!(level.getBlockState(d.pos).getBlock() instanceof DefenseBlock)) { unregister(d.pos); continue; }
             switch (d.kind) {
                 case ARCHER -> archer(d);
@@ -1213,6 +2286,15 @@ public final class KingdomDefenses {
                 case BARRACKS -> barracks(d, now);
                 case COLLECTOR -> collector(d);
                 case WORKSHOP -> KingdomWorkshop.tick(level, d.pos, d.level, d.variant, now);
+                case BALLISTA -> ballista(d, now);
+                case MORTAR -> mortar(d, now);
+                case FLAME -> flame(d);
+                case WATCHTOWER -> watchtower(d);
+                case ARCANE -> arcane(d, now);
+                case INFIRMARY -> infirmary(d);
+                case GARRISON_BANNER -> banner(d);
+                case ALARM_BELL, RECALL_BEACON, BLESSING_ALTAR -> ambient(d);
+                default -> { }   // économie : production une fois par jour (HearthService)
             }
             // Fondations creusées ou accès supprimé : la tour tremble 5 s puis s'effondre
             if (twoSeconds || d.unstableAt >= 0) {
@@ -1283,7 +2365,7 @@ public final class KingdomDefenses {
         double top = d.pos.getY() + 8.3;                            // sommet de la tour (8 blocs)
         int shots = "fire".equals(d.variant) ? 3 : d.level >= 3 ? 2 : 1;
         // Cibles VISIBLES depuis les créneaux, classées par menace (réévalué à chaque tir : jamais bloquée derrière un mur)
-        List<Mob> targets = towerTargets(d.pos, cx, top, cz, 24, shots);
+        List<Mob> targets = towerTargets(d.pos, cx, top, cz, 24 * rangeMult(d), shots);
         if (targets.isEmpty()) return;
         int volley = "fire".equals(d.variant) ? shots : targets.size(); // Feu : 3 flèches, réparties sur les cibles visibles
         for (int i = 0; i < volley; i++) {
@@ -1307,7 +2389,7 @@ public final class KingdomDefenses {
     }
 
     private static void mage(Def d) {
-        double r = (d.level >= 2 ? 14 : 10) + ("glacier".equals(d.variant) ? 2 : 0);
+        double r = ((d.level >= 2 ? 14 : 10) + ("glacier".equals(d.variant) ? 2 : 0)) * rangeMult(d);
         List<Mob> near = hordeMobsNear(d.pos, r);
         long gt = level.getGameTime();
         boolean nova = "glacier".equals(d.variant) && gt % 80 < 40;      // Glacier : nova de givre toutes les 4 s
@@ -1368,8 +2450,8 @@ public final class KingdomDefenses {
         });
         // Retour à la base : sans cible et sorti du royaume → il rentre (téléporté s'il est beaucoup trop loin)
         // Commandant : tant que sa bannière de ralliement est plantée, les soldats sans cible s'y rendent
-        BlockPos rally = KingdomRoleExtras.rallyPoint();
-        int home = Math.max(8, KingdomClaim.radius()) + 4;
+        BlockPos rally = CTX != null ? null : KingdomRoleExtras.rallyPoint();   // foyer : pas de bannière du Commandant
+        int home = Math.max(8, ctxRadius()) + 4;
         // Talent Champ de bataille : les soldats visent d'abord les unités de siège proches
         if (now % 10 == 0 && Voc.has(KingdomRoles.Role.COMMANDER, "commander.battlefield.siege_priority")) {
             for (UUID id : d.soldiers) {
@@ -1421,7 +2503,7 @@ public final class KingdomDefenses {
             }
             double dist = Math.sqrt(s.distanceToSqr(Vec3.atCenterOf(d.pos)));
             // Ordres du Baraquement (fiche de la défense) : Défendre le Monolithe / Patrouille / Tenir la position
-            BlockPos mono = KingdomManager.center();
+            BlockPos mono = ctxCenter();
             if ("monolith".equals(d.order) && mono != null) {
                 double dm = Math.sqrt(s.distanceToSqr(Vec3.atCenterOf(mono)));
                 if (dm > 64) s.teleportTo(mono.getX() + 0.5, mono.getY() + 1, mono.getZ() + 0.5);
@@ -1431,7 +2513,7 @@ public final class KingdomDefenses {
             }
             if ("patrol".equals(d.order) && mono != null) {
                 if (s.getNavigation().isDone() && level.random.nextInt(3) == 0) {
-                    int r = Math.max(6, KingdomClaim.radius() - 2);
+                    int r = Math.max(6, ctxRadius() - 2);
                     double a = level.random.nextDouble() * Math.PI * 2;
                     int px = mono.getX() + (int) Math.round(Math.cos(a) * r), pz = mono.getZ() + (int) Math.round(Math.sin(a) * r);
                     int py = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, px, pz);
@@ -1483,6 +2565,7 @@ public final class KingdomDefenses {
         }
         if (d.soldiers.size() >= max) { d.filled = true; return; }
         if (now < d.nextSpawn) return;
+        if (CTX != null && ctxSoldiers() >= CTX_SOLDIER_CAP) return;   // foyer : garnison pleine (selon son niveau)
 
         com.wavesurvivor.entity.KingdomSoldier s = com.wavesurvivor.registry.ModEntities.KINGDOM_SOLDIER.get().create(level);
         if (s == null) return;
@@ -1505,7 +2588,8 @@ public final class KingdomDefenses {
             level.sendParticles(ParticleTypes.CLOUD, s.getX(), s.getY() + 1, s.getZ(), 10, 0.3, 0.5, 0.3, 0.02);
             level.playSound(null, d.pos, SoundEvents.ARMOR_EQUIP_IRON, SoundSource.BLOCKS, 1f, 1f);
         }
-        d.nextSpawn = now + (d.filled ? Math.round((35 - 5L * d.level) * 20L * (1.0 - Math.min(0.9, Voc.pct(KingdomRoles.Role.COMMANDER, "commander.discipline.fast_respawn")))) : 20L);
+        d.nextSpawn = now + (d.filled ? Math.round((35 - 5L * d.level) * 20L * (1.0 - Math.min(0.9, Voc.pct(KingdomRoles.Role.COMMANDER, "commander.discipline.fast_respawn")))
+                * (1.0 - bannerRespawn(d))) : 20L);
     }
 
     /**
@@ -1580,8 +2664,41 @@ public final class KingdomDefenses {
             }
             // Spécialisations des flèches de tour : Givre (ralentit + gèle) et Explosif (souffle sur les monstres seulement)
             String variant = e.getProjectile().getPersistentData().getString("ws_tower_variant");
-            if (variant.isEmpty() || level == null) return;
+            if (variant.isEmpty() || !(e.getProjectile().level() instanceof ServerLevel level)) return;   // monde de la flèche (Kingdom ou foyer)
             Vec3 at = e.getRayTraceResult().getLocation();
+            // 6b — Baliste : carreaux enflammés (feu 4 s) ou à chaîne (rebond sur 3 cibles à 8 blocs, 60 % des dégâts)
+            if ("flaming".equals(variant) && e.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult bh
+                    && bh.getEntity() instanceof Mob bm && TrapBlock.isHostile(bm)) bm.setSecondsOnFire(4);
+            if ("chain".equals(variant) && e.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult ch
+                    && ch.getEntity() instanceof Mob cm && TrapBlock.isHostile(cm)) {
+                float dmg = e.getProjectile().getPersistentData().getFloat("ws_chain_dmg");
+                int n = 0;
+                for (Mob o : level.getEntitiesOfClass(Mob.class, cm.getBoundingBox().inflate(8), TrapBlock::isHostile)) {
+                    if (o == cm || n >= 3) continue;
+                    n++;
+                    o.invulnerableTime = 0;
+                    o.hurt(level.damageSources().magic(), dmg);
+                    Vec3 a0 = cm.position().add(0, 1, 0), a1 = o.position().add(0, 1, 0);
+                    for (int i = 0; i <= 8; i++) {
+                        Vec3 q = a0.lerp(a1, i / 8.0);
+                        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, q.x, q.y, q.z, 1, 0, 0, 0, 0);
+                    }
+                }
+            }
+            // 6b — Baliste perce-armure : +50 % de dégâts (magiques, ignorent l'armure) sur les boss et les unités de siège
+            if ("pierce".equals(variant) && e.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult ph
+                    && ph.getEntity() instanceof Mob pm && TrapBlock.isHostile(pm)
+                    && (com.wavesurvivor.item.RiftRelics.isBossOrTitan(pm) || !pm.getPersistentData().getString("ws_siege_role").isEmpty() || pm.getMaxHealth() >= 150)) {
+                final float extra = e.getProjectile().getPersistentData().getFloat("ws_pierce_dmg");
+                final ServerLevel pl = level;
+                // au tick suivant : sinon l'invulnérabilité de ce coup absorberait les dégâts du carreau lui-même
+                com.wavesurvivor.horde.skill.DelayedActionScheduler.schedule(level.getServer(), 1, () -> {
+                    if (!pm.isAlive()) return;
+                    pm.invulnerableTime = 0;
+                    pm.hurt(pl.damageSources().magic(), extra);
+                }, "ballista pierce");
+                level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 10, 0.2, 0.2, 0.2, 0.2);
+            }
             // Feu : la cible touchée brûle 5 s
             if ("fire".equals(variant) && e.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult fi
                     && fi.getEntity() instanceof Mob fm2 && TrapBlock.isHostile(fm2)) {
@@ -1771,7 +2888,7 @@ public final class KingdomDefenses {
      * Un Glaneur FILTRÉ qui accepte cet objet peut-il l'atteindre ? (Alors un Glaneur sans filtre le lui laisse.)
      */
     private static boolean claimedByFiltered(Def self, net.minecraft.world.entity.item.ItemEntity ie, ItemStack s) {
-        for (Def o : DEFS.values()) {
+        for (Def o : kdefs()) {
             if (o == self || o.kind != DefenseBlock.Kind.COLLECTOR) continue;
             if (!(level.getBlockEntity(o.pos) instanceof DefenseBlockEntity obe) || obe.getFilter() == 0) continue;
             if (!GleanerSort.accepts(obe.getFilter(), s)) continue;
@@ -1784,7 +2901,7 @@ public final class KingdomDefenses {
     /** Onglets des Glaneurs : ce Glaneur et les autres à moins de r blocs (8 au plus), dans un ordre stable. */
     public static List<BlockPos> nearbyCollectors(BlockPos from, int r) {
         List<BlockPos> l = new ArrayList<>();
-        DEFS.values().stream()
+        kdefs().stream()
                 .filter(o -> o.kind == DefenseBlock.Kind.COLLECTOR && !o.pos.equals(from) && o.pos.distSqr(from) <= (double) r * r)
                 .sorted(java.util.Comparator.comparingDouble(o -> o.pos.distSqr(from)))
                 .limit(7)
@@ -1805,11 +2922,12 @@ public final class KingdomDefenses {
     }
 
     private static void shrine(Def d) {
-        AltarDefense.healMonolith(d.level >= 2 ? 4f : 2f);
+        if (CTX != null) com.wavesurvivor.horde.hearth.HearthService.healCore(level.getServer(), CTX, d.level >= 2 ? 4f : 2f);   // 6c : le Cœur du foyer
+        else AltarDefense.healMonolith(d.level >= 2 ? 4f : 2f);
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, d.pos.getX() + 0.5, d.pos.getY() + 1.2, d.pos.getZ() + 0.5, 3, 0.3, 0.3, 0.3, 0);
         // Répare aussi les défenses proches (16 blocs) : +1 / +2 / +3 PV par seconde selon le niveau
         Vec3 c = Vec3.atCenterOf(d.pos);
-        for (Def o : DEFS.values()) {
+        for (Def o : kdefs()) {
             if (o == d || o.pos.distSqr(d.pos) > 16 * 16) continue;
             float[] hp = KingdomClaim.hpOf(o.pos);
             if (hp == null || hp[0] >= hp[1] - 0.5f) continue;

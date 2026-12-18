@@ -35,9 +35,11 @@ public class CarnetScreen extends Screen {
             {"pr", "minecraft:experience_bottle"}, {"grace", "wavesurvivor:grace_fragment"}, {"taint", "wavesurvivor:taint_fragment"},
             {"reagents", "minecraft:blaze_powder"}, {"mastery", "minecraft:enchanted_book"}, {"pouch", "wavesurvivor:key_pouch"}, {"vestige", "wavesurvivor:vestige_compass"},
             {"seals", "wavesurvivor:conquest_seal"}, {"banner_xp", "minecraft:white_banner"}};
-    private static final String[] TABS = {"start", "objectives", "resources", "codex"};
-    private static final int[] TAB_COLOR = {0x962828, 0x3C5A96, 0x6E3C96, 0xB48C28};
-    private static final String[] TAB_ICON = {"minecraft:book", "minecraft:writable_book", "minecraft:emerald", "minecraft:knowledge_book"};
+    private static final String[] TABS = {"start", "objectives", "resources", "villages", "codex"};
+    private static final int[] TAB_COLOR = {0x962828, 0x3C5A96, 0x6E3C96, 0x3C7A3C, 0xB48C28};
+    private static final String[] TAB_ICON = {"minecraft:book", "minecraft:writable_book", "minecraft:emerald", "minecraft:bell", "minecraft:knowledge_book"};
+    /** Onglet qui ouvre le Codex (pas une page du Carnet). */
+    private static final int CODEX_TAB = 4;
 
     private static final ResourceLocation PAPER = new ResourceLocation("wavesurvivor", "textures/gui/carnet/paper.png");
     private static final ResourceLocation LEATHER = new ResourceLocation("wavesurvivor", "textures/gui/carnet/leather.png");
@@ -50,20 +52,31 @@ public class CarnetScreen extends Screen {
     private static int lastTab = 0;
 
     private final List<CarnetPacket.Obj> objectives;
-    private int tab = lastTab == 3 ? 0 : lastTab, sel = 0, scroll = 0;
+    /** 2.3 — Villages connus (menace). */
+    private final List<CarnetPacket.Village> villages;
+    private int tab = lastTab == CODEX_TAB ? 0 : lastTab, sel = 0, scroll = 0;
     private int L, T, W, H;
     private List<FormattedCharSequence> lines = new ArrayList<>();
     /** Lignes du Démarrage : index de paragraphe de chaque ligne (puce sur la première). */
     private List<int[]> lineMeta = new ArrayList<>();
 
-    public CarnetScreen(List<CarnetPacket.Obj> objectives) {
+    public CarnetScreen(List<CarnetPacket.Obj> objectives) { this(objectives, List.of()); }
+
+    public CarnetScreen(List<CarnetPacket.Obj> objectives, List<CarnetPacket.Village> villages) {
         super(Component.literal(WSLang.t("carnet.title")));
         this.objectives = objectives;
+        this.villages = villages;
     }
 
-    public static void open(List<CarnetPacket.Obj> objectives) {
-        Minecraft.getInstance().setScreen(new CarnetScreen(objectives));
+    public static void open(List<CarnetPacket.Obj> objectives) { open(objectives, List.of()); }
+
+    public static void open(List<CarnetPacket.Obj> objectives, List<CarnetPacket.Village> villages) {
+        Minecraft.getInstance().setScreen(new CarnetScreen(objectives, villages));
     }
+
+    /** Onglets : pas et largeur (5 onglets dans la largeur du carnet). */
+    private int tabStep() { return (W - 48) / TABS.length; }
+    private int tabW() { return tabStep() - 8; }
 
     // ─── Encre ───
 
@@ -125,7 +138,7 @@ public class CarnetScreen extends Screen {
     }
 
     private void switchTab(int t) {
-        if (t == 3) {   // Codex : il s'ouvre directement, curseur dans la recherche
+        if (t == CODEX_TAB) {   // Codex : il s'ouvre directement, curseur dans la recherche
             CodexScreen.openSearch(this);
             return;
         }
@@ -182,8 +195,8 @@ public class CarnetScreen extends Screen {
     }
 
     private int maxScroll() {
-        int view = (tab == 1 ? PY() + PH() - 6 - (PY() + 28) : textBottom() - textTop());
-        int total = tab == 1 ? objectives.size() * 36 : textHeight();
+        int view = (tab == 1 || tab == 3 ? PY() + PH() - 6 - (PY() + 28) : textBottom() - textTop());
+        int total = tab == 1 ? objectives.size() * 36 : tab == 3 ? villages.size() * 30 : textHeight();
         return Math.max(0, total - view);
     }
 
@@ -193,8 +206,8 @@ public class CarnetScreen extends Screen {
     public boolean mouseClicked(double mx, double my, int btn) {
         if (btn != 0) return super.mouseClicked(mx, my, btn);
         for (int t = 0; t < TABS.length; t++) {
-            int tx = L + 24 + t * 104, th = t == tab ? 17 : 14;
-            if (UiKit.in(mx, my, tx, T - th, 96, th)) { switchTab(t); return true; }
+            int tx = L + 24 + t * tabStep(), th = t == tab ? 17 : 14;
+            if (UiKit.in(mx, my, tx, T - th, tabW(), th)) { switchTab(t); return true; }
         }
         if (tab == 0 || tab == 2) {
             int y0 = PY() + 28;
@@ -257,11 +270,13 @@ public class CarnetScreen extends Screen {
         renderBackground(g);
         // Rubans d'onglets (derrière la couverture : l'actif dépasse plus)
         for (int t = 0; t < TABS.length; t++) {
-            int tx = L + 24 + t * 104, th = t == tab ? 17 : 14, col = 0xFF000000 | TAB_COLOR[t];
-            g.fill(tx, T - th, tx + 96, T + 2, t == tab ? col : UiKit.dim(col, 0.8f));
-            g.fill(tx, T - th, tx + 96, T - th + 1, UiKit.dim(col, 1.25f) | 0xFF000000);
+            int tx = L + 24 + t * tabStep(), tw = tabW(), th = t == tab ? 17 : 14, col = 0xFF000000 | TAB_COLOR[t];
+            g.fill(tx, T - th, tx + tw, T + 2, t == tab ? col : UiKit.dim(col, 0.8f));
+            g.fill(tx, T - th, tx + tw, T - th + 1, UiKit.dim(col, 1.25f) | 0xFF000000);
             UiKit.item(g, TAB_ICON[t], tx + 4, T - th + 2, 12);
-            g.drawString(font, WSLang.t("carnet.tab." + TABS[t]), tx + 19, T - th + 4, 0xFFFFFFFF, true);
+            String tl = WSLang.t("carnet.tab." + TABS[t]);
+            if (font.width(tl) > tw - 21) tl = font.plainSubstrByWidth(tl, tw - 25) + "…";
+            g.drawString(font, tl, tx + 19, T - th + 4, 0xFFFFFFFF, true);
         }
         // Couverture en cuir + élastique
         tile(g, LEATHER, L, T, L + W, T + H, 32);
@@ -280,6 +295,7 @@ public class CarnetScreen extends Screen {
         switch (tab) {
             case 0 -> renderStart(g, mx, my);
             case 1 -> renderObjectives(g, mx, my);
+            case 3 -> renderVillages(g);
             default -> renderResources(g, mx, my);
         }
         super.render(g, mx, my, pt);
@@ -427,6 +443,43 @@ public class CarnetScreen extends Screen {
                 String p = Math.min(o.progress(), o.threshold()) + "/" + o.threshold();
                 g.drawString(font, ink("§8" + p), gx + 56 - font.width(p), gy + 6, 0xFFFFFFFF, false);
             }
+        }
+        g.disableScissor();
+    }
+
+    /** 2.3 — Villages connus : nom, distance, menace (jauge), rumeur / attaque due, invasions repoussées et perdues. */
+    private void renderVillages(GuiGraphics g) {
+        int px = PX(), py = PY(), pw = PW(), ph = PH();
+        for (int y = py + 26; y < py + ph - 4; y += 12) g.fill(px + 6, y, px + pw - 6, y + 1, 0xFFC8B896);
+        UiKit.cz(g, font, WSLang.t("carnet.tab.villages"), px + 12, py + 9, 11f, 0xFF000000 | INK_DARK, false);
+        if (villages.isEmpty()) {
+            int y = py + 34;
+            for (FormattedCharSequence l : font.split(ink("§7" + WSLang.t("carnet.villages.none")), pw - 24)) {
+                g.drawString(font, l, px + 12, y, 0xFFFFFFFF, false);
+                y += 11;
+            }
+            return;
+        }
+        int y0 = py + 28, bottom = py + ph - 6;
+        g.enableScissor(px + 4, y0, px + pw - 4, bottom);
+        for (int i = 0; i < villages.size(); i++) {
+            CarnetPacket.Village v = villages.get(i);
+            int y = y0 + i * 30 - scroll;
+            if (y + 30 < y0 || y > bottom) continue;
+            UiKit.item(g, "hearth".equals(v.kind()) ? "wavesurvivor:hearth_core" : "hearth_light".equals(v.kind()) ? "minecraft:red_bed" : "minecraft:bell", px + 12, y + 2, 12);
+            g.drawString(font, ink("§f" + v.name()), px + 30, y + 4, 0xFFFFFFFF, false);
+            String dist = v.distance() < 0 ? WSLang.t("carnet.villages.other_dim") : WSLang.t("carnet.villages.dist", v.distance());
+            String status = v.pending() ? "§c" + WSLang.t("carnet.villages.pending")
+                    : v.rumorDays() >= 0 ? "§6" + WSLang.t("carnet.villages.rumor", Math.max(1, v.rumorDays())) : "";
+            String line2 = "§8" + dist + "  ·  " + WSLang.t("carnet.villages.record", v.won(), v.lost()) + (status.isEmpty() ? "" : "  ·  " + status);
+            g.drawString(font, ink(line2), px + 30, y + 16, 0xFFFFFFFF, false);
+            // Jauge de menace à droite
+            int gw = 70, gx = px + pw - 14 - gw, gy = y + 5;
+            g.renderOutline(gx - 1, gy - 1, gw + 2, 6, 0xFF000000 | INK);
+            int col = v.threat() >= 75 ? INK_RED : v.threat() >= 40 ? INK_CMD : INK_GREEN;
+            g.fill(gx, gy, gx + gw * Math.min(100, v.threat()) / 100, gy + 4, 0xFF000000 | col);
+            String pc = v.threat() + " %";
+            g.drawString(font, ink("§8" + pc), gx - 6 - font.width(pc), y + 4, 0xFFFFFFFF, false);
         }
         g.disableScissor();
     }

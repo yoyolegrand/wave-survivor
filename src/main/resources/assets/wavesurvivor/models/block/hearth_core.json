@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "wavesurvivor:block/hearth_core_side",
+    "top": "wavesurvivor:block/hearth_core_top",
+    "bottom": "wavesurvivor:block/hearth_core_bottom"
+  }
+}

@@ -128,6 +128,8 @@ public final class ConquestManager {
     }
     /** Fermeture du serveur en cours : personne n'est payé, la sauvegarde est gardée. */
     private static boolean shuttingDown;
+    /** 2.3 — Partie reprise après la 1re forteresse : pas d'île de départ, on arrive au camp des survivants. */
+    private static boolean resumedOutpost;
     private static final java.util.Random RNG = new java.util.Random();
 
     private ConquestManager() {}
@@ -222,7 +224,7 @@ public final class ConquestManager {
     public static boolean firstFortress(MinecraftServer server, String themeId) {
         ServerLevel cd = server.getLevel(DIM);
         if (cd == null || current() != null || moving) return false;
-        ConquestFortress f = newFortress(1, null, themeId, ConquestMap.Type.COMBAT, null, null, null);
+        ConquestFortress f = newFortress(1, null, themeId, ConquestMap.Type.COMBAT, null, null, null, null);
         FORTS.add(f);
         moving = true;
         startLoading(server);
@@ -235,7 +237,8 @@ public final class ConquestManager {
 
     /** Plan d'une forteresse n, accrochée derrière {@code prev} (ou au bout de la plateforme d'attente pour la première). */
     private static ConquestFortress newFortress(int n, ConquestFortress prev, String themeId, ConquestMap.Type type,
-                                                Long seedIn, List<com.wavesurvivor.horde.conquest.gen.FortressGen.Objective> objIn, String curseIn) {
+                                                Long seedIn, List<com.wavesurvivor.horde.conquest.gen.FortressGen.Objective> objIn, String curseIn,
+                                                Boolean mountainIn) {
         java.util.List<com.wavesurvivor.horde.conquest.gen.FortressTheme> themes = com.wavesurvivor.horde.conquest.gen.FortressTheme.all();
         com.wavesurvivor.horde.conquest.gen.FortressTheme th = themeId != null ? com.wavesurvivor.horde.conquest.gen.FortressTheme.byId(themeId) : null;
         if (th == null) th = themes.get(RNG.nextInt(themes.size()));
@@ -243,7 +246,8 @@ public final class ConquestManager {
         long seed = seedIn != null ? seedIn : RNG.nextLong();
         List<com.wavesurvivor.horde.conquest.gen.FortressGen.Objective> objs = objIn != null && objIn.size() >= floors ? objIn : ConquestRules.objectives(floors, RNG);
         ConquestRooms.install();   // variants de salles (éditeur : Conquête › Salles)
-        var gen = new com.wavesurvivor.horde.conquest.gen.FortressGen(n, th, seed, objs, floors, type == ConquestMap.Type.BOSS);
+        boolean mountain = mountainIn != null ? mountainIn : ConquestRules.cfg().mountain;   // 2.3 : interrupteur global (éditeur)
+        var gen = new com.wavesurvivor.horde.conquest.gen.FortressGen(n, th, seed, objs, floors, type == ConquestMap.Type.BOSS, mountain);
         int ey = BRIDGE_Y - (gen.bridgeY - 1);   // les planches (y local G - 1) à la hauteur BRIDGE_Y
         BlockPos origin;
         if (prev == null) {
@@ -252,7 +256,7 @@ public final class ConquestManager {
         } else {
             // le pont arrive sur l'arrière de l'île précédente, dans l'axe de la forteresse précédente
             int px = prev.origin.getX() + com.wavesurvivor.horde.conquest.gen.FortressGen.MARGIN + prev.gen.gw * com.wavesurvivor.horde.conquest.gen.FortressGen.CELL / 2;
-            origin = new BlockPos(px - gen.bridgeX, ey, prev.origin.getZ() + 8 - gen.bridgeZ);
+            origin = new BlockPos(px - gen.bridgeX, ey, prev.min().getZ() + 8 - gen.bridgeZ);   // 2.3 : derrière l'emprise réelle (montagne comprise)
         }
         ConquestFortress f = new ConquestFortress(n, gen, origin);
         f.type = type;
@@ -294,7 +298,7 @@ public final class ConquestManager {
         ServerLevel cd = server.getLevel(DIM);
         ConquestFortress cur = current();
         if (!active() || cd == null || cur == null || moving) return false;
-        ConquestFortress f = newFortress(cur.n + 1, cur, themeId, type, null, null, null);
+        ConquestFortress f = newFortress(cur.n + 1, cur, themeId, type, null, null, null, null);
         FORTS.add(f);
         moving = true;
         startLoading(server);
@@ -353,7 +357,7 @@ public final class ConquestManager {
     private static void eraseOld(ServerLevel cd, ConquestFortress keep) {
         while (FORTS.size() > 1 && FORTS.get(0) != keep) {
             ConquestFortress old = FORTS.remove(0);
-            com.wavesurvivor.horde.conquest.gen.FortressBuilder.erase(cd, old.min(), old.max(), keep.bridgeCorridor(), null);
+            com.wavesurvivor.horde.conquest.gen.FortressBuilder.erase(cd, old.min(), old.max(), keep.bridgeCorridor(), keep::wants, null);
             WaveSurvivorMod.LOGGER.info("[Conquête] Forteresse {} effacée.", old.n);
         }
         eraseArrival(cd);
@@ -435,6 +439,7 @@ public final class ConquestManager {
         }
         if (team.isEmpty()) return;
         long ticks = Math.max(1, server.getTickCount() - runStart);
+        com.wavesurvivor.horde.stats.ModeRecords.end(team, hordeName, cashedOut, ticks, f.n, true);   // 2.3 : records de la fiche « Le mode »
         ConquestChronicle.freeze(server, cashedOut, f.n, conquered, ticks);   // 2.2 : chronique de fin de run
         ConquestNemesis.remember(server, PLAYERS);   // 2.2 : un Némésis pas abattu reviendra dans une prochaine partie
         int rank = ConquestRecords.get(server).submit(new ConquestRecords.Entry(names.toString(), f.n, conquered, ticks, cashedOut), ConquestRules.cfg().topSize);
@@ -483,14 +488,14 @@ public final class ConquestManager {
             if (p == null || !p.isAlive() || p.isSpectator() || !inDim(p)) continue;
             // sur la nouvelle forteresse = dans sa boîte, au-delà de la précédente
             ConquestFortress prev = FORTS.get(FORTS.size() - 2);
-            boolean on = cur.box().contains(p.position()) && p.getZ() < prev.origin.getZ();
+            boolean on = cur.box().contains(p.position()) && p.getZ() < prev.min().getZ();
             if (!on) return;
             all = true;
         }
         if (!all) return;
         while (FORTS.size() > 1) {
             ConquestFortress old = FORTS.remove(0);
-            com.wavesurvivor.horde.conquest.gen.FortressBuilder.erase(cd, old.min(), old.max(), cur.bridgeCorridor(), null);
+            com.wavesurvivor.horde.conquest.gen.FortressBuilder.erase(cd, old.min(), old.max(), null, cur::wants, null);   // 2.3 : seuls les blocs de la nouvelle forteresse restent
             WaveSurvivorMod.LOGGER.info("[Conquête] Forteresse {} effacée.", old.n);
         }
         eraseArrival(cd);
@@ -593,7 +598,7 @@ public final class ConquestManager {
         // Salle d'attente : la plateforme ; arrivé en cours de partie : au bout du pont de la forteresse actuelle (spectateur)
         ConquestFortress cur = current();
         BlockPos at = late && saved != null && ConquestRun.entrancePoint() != null ? ConquestRun.entrancePoint()
-                : late && cur != null && FORTS.size() > 1 ? cur.arrivalPoint() : arrival.above();
+                : late && cur != null && (FORTS.size() > 1 || resumedOutpost) ? cur.arrivalPoint() : arrival.above();
         p.teleportTo(cd, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180f, 0f);
         p.fallDistance = 0;
         com.wavesurvivor.compat.PmmoCompat.onEnter(p);   // 2.2 : PMMO ignore ses prérequis pendant la Conquête (si installé)
@@ -717,6 +722,8 @@ public final class ConquestManager {
             ses.clear();
         }
         resumeData = null;
+        resumedOutpost = false;
+        ConquestHall.reset();
         RESUMED.clear();
         ConquestRun.reset(server);
         ConquestLives.reset();
@@ -760,6 +767,7 @@ public final class ConquestManager {
         long now = server.getTickCount();
         loadingTick(server, now);
         if (now % 40 == 0) eraseBehind(server);
+        if (now % 40 == 20) ConquestHall.tick(server);   // 2.3 : cercle des étendards
         if (now % 600 == 0 && phase == Phase.RUN && !ending) captureSession(server);   // point de reprise toutes les 30 s
         if (now % 20 != 0) return;
         ServerLevel cd = server.getLevel(DIM);
@@ -936,6 +944,7 @@ public final class ConquestManager {
         CompoundTag bl = new CompoundTag();
         for (var en : com.wavesurvivor.horde.benediction.RogueUpgradeManager.levels(p).entrySet()) bl.putInt(en.getKey(), en.getValue());
         t.put("bless", bl);
+        t.put("camp", ConquestCampChest.raw(p));   // 2.3 : coffre du camp (avant : perdu à la fermeture du monde)
         if (active() && PLAYERS.contains(p.getUUID())) {
             t.putInt("lives", ConquestLives.lives(p.getUUID()));
             ConquestBanner b = ConquestStandards.bannerOf(p);
@@ -956,6 +965,7 @@ public final class ConquestManager {
         CompoundTag bl = t.getCompound("bless");
         for (String id : bl.getAllKeys()) com.wavesurvivor.horde.benediction.RogueUpgradeManager.setLevel(p, id, bl.getInt(id));
         com.wavesurvivor.horde.benediction.RogueUpgradeManager.reapplyAll(p);
+        if (t.contains("camp")) ConquestCampChest.setRaw(p, t.getList("camp", net.minecraft.nbt.Tag.TAG_COMPOUND));
         if (t.contains("banner")) ConquestProfile.choose(p, ConquestBanner.byId(t.getString("banner")));
         ConquestStandards.resumeState(p.getUUID(), t.getInt("relief"), t.getBoolean("survivor"), t.getInt("campaign"));
         p.getInventory().setChanged();
@@ -975,6 +985,7 @@ public final class ConquestManager {
         d.putString("type", f.type.name());
         d.putString("theme", f.gen.theme.id);
         d.putLong("seed", f.seed);
+        d.putBoolean("mountain", f.gen.model != null);   // 2.3 : rendu de la forteresse posée
         StringBuilder ob = new StringBuilder();
         if (f.objectives != null) for (var o : f.objectives) ob.append(ob.length() > 0 ? "," : "").append(o.name());
         d.putString("objectives", ob.toString());
@@ -1031,14 +1042,19 @@ public final class ConquestManager {
         FORTS.clear();
         moving = false;
         arrival = new BlockPos((RNG.nextInt(400) - 200) * 4096, BRIDGE_Y, 0);
-        buildArrival(cd);
         ConquestMap.Type type;
         try { type = ConquestMap.Type.valueOf(d.getString("type")); } catch (IllegalArgumentException ex) { type = ConquestMap.Type.COMBAT; }
         List<com.wavesurvivor.horde.conquest.gen.FortressGen.Objective> objs = new ArrayList<>();
         for (String o : d.getString("objectives").split(","))
             try { objs.add(com.wavesurvivor.horde.conquest.gen.FortressGen.Objective.valueOf(o)); } catch (IllegalArgumentException ignored) { }
-        ConquestFortress f = newFortress(Math.max(1, d.getInt("n")), null, d.getString("theme"), type, d.getLong("seed"), objs, d.getString("curse"));
+        // 2.3 : une partie sauvegardée avant la montagne garde l'ancien rendu jusqu'à la forteresse suivante
+        ConquestFortress f = newFortress(Math.max(1, d.getInt("n")), null, d.getString("theme"), type, d.getLong("seed"), objs, d.getString("curse"),
+                d.contains("mountain") && d.getBoolean("mountain"));
         FORTS.add(f);
+        // 2.3 : l'île de départ seulement à la 1re forteresse ; plus loin, le camp des survivants au bout du pont (comme en partie)
+        resumedOutpost = f.n > 1;
+        if (resumedOutpost) ConquestCamp.buildOutpost(cd, f.arrivalPoint());
+        else buildArrival(cd);
         if (!ConquestMap.load(d.getCompound("map"))) ConquestMap.start(f.gen.theme.id);
         com.wavesurvivor.horde.conquest.gen.FortressBuilder.build(cd, f.gen, f.origin, () -> f.built = true);
         runAt = server.getTickCount() + 200;   // 10 s pour que tout le monde arrive

@@ -144,6 +144,10 @@ public class HordeConfigMultiData {
         @SerializedName("stars")
         public int stars = 0;
 
+        /** 2.3 — Fiche « Le mode » : textes du créateur (chaque champ vide = calculé depuis la config). Voyage avec l'export. */
+        @SerializedName("info")
+        public ModeInfoBlock info;
+
         /** Niveaux de difficulté autorisés au lancement (« easy,normal,hard,nightmare » ; vide = tous). */
         @SerializedName("difficulties")
         public String difficulties = "";
@@ -232,6 +236,20 @@ public class HordeConfigMultiData {
 
         @SerializedName("dimension")
         public String dimension = "minecraft:overworld";
+    }
+
+    /**
+     * 2.3 — Bloc facultatif « Le mode » d'une horde : chaque champ vide (ou absent) est calculé depuis la config ; rempli, il remplace
+     * le texte automatique (texte tel quel, ou clé de langue). {@code tipsMode} : « replace » (seulement ces conseils) ou « append »
+     * (ces conseils d'abord, puis les automatiques).
+     */
+    public static class ModeInfoBlock {
+        @SerializedName("summary") public String summary;
+        @SerializedName("recommendedPlayers") public String recommendedPlayers;
+        @SerializedName("recommendedGear") public String recommendedGear;
+        @SerializedName("durationMinutes") public int durationMinutes = 0;
+        @SerializedName("tips") public List<String> tips;
+        @SerializedName("tipsMode") public String tipsMode = "replace";
     }
 
     public static class RewardsBundle {
@@ -394,6 +412,10 @@ public class HordeConfigMultiData {
     }
 
     public static class ConquestSettings {
+        /** 2.3 — Forteresses encastrées dans la montagne (false = ancien rendu, île et façades d'avant). */
+        @SerializedName("mountain") public boolean mountain = true;
+        /** 2.3 — Annexes de l'île (clairière du flanc est) : { id : poids } ; « garden » = jardin (1 par défaut), « none » = clairière nue (0). */
+        @SerializedName("annexes") public com.google.gson.JsonObject annexes;
         /** Vies en réserve par joueur (§6) et délai de réapparition (s). */
         @SerializedName("lives") public int lives = 2;
         @SerializedName("reviveSeconds") public int reviveSeconds = 5;
@@ -855,6 +877,9 @@ public class HordeConfigMultiData {
         @SerializedName("enabled") public boolean enabled = true;
         /** Poids dans la roulette du Mauvais présage (0 = jamais tirée au sort : lançable seulement par commande). */
         @SerializedName("weight") public int weight = 50;
+        /** 2.3 — Biomes où cette invasion peut être tirée (« #minecraft:is_badlands », « #forge:is_desert », « minecraft:plains »).
+         *  Liste vide = partout (par défaut, pour les biomes qu'aucune autre ne revendique). Absent = valeur livrée selon la horde. */
+        @SerializedName("biomes") public java.util.List<String> biomes = null;
         /** « vanilla » : composition des vagues du raid vanilla ; « horde » : monstres, vagues spéciales et boss de cette horde. */
         @SerializedName("composition") public String composition = "horde";
         /** Composition « vanilla » : multiplicateurs de PV et de dégâts des envahisseurs vanilla (1 = valeurs du jeu). */

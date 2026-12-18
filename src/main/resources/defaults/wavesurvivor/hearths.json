@@ -1,0 +1,192 @@
+{
+  "_doc": "Hearths. Copy into config/wavesurvivor/hearths.json only what you want to change (this file shows the shipped values). Resources: money, stone, logs, iron, essence.",
+  "enabled": true,
+  "lightHearths": true,
+  "maxPerTeam": 3,
+  "coreBaseHp": 500,
+  "coreHpPerLevel": 100,
+  "protectedVillageRadius": 32,
+  "villageTradeSharePct": 10,
+  "reserveBase": 300,
+  "reservePerLevel": 200,
+  "warehousePerLevel": 400,
+  "withdrawLossPct": 20,
+  "dismantleRefundPct": 50,
+  "defensesOutsideAssault": true,
+  "lightThreatMult": 0.5,
+  "lightReplaceRadius": 64,
+  "defenseThreatPerDay": 1.0,
+  "defenseThreatMaxPerDay": 3.0,
+  "truceDays": 3,
+  "truceCooldownDays": 7,
+  "gleanersMax": 2,
+  "assaultWaves": [
+    3,
+    3,
+    4,
+    5,
+    6
+  ],
+  "difficultyMult": [
+    0.75,
+    1.0,
+    1.5
+  ],
+  "prPerWave": 8,
+  "prLevelBonus": 0.1,
+  "xpPerWave": 100,
+  "moneyPerWave": 10,
+  "pillagePct": 25,
+  "pillageDefensePct": 50,
+  "coreAfterDefeatPct": 50,
+  "coreReach": 2.5,
+  "defenseHitMult": 0.5,
+  "lightMin": 5,
+  "lightMax": 12,
+  "lightPrPerKill": 2,
+  "lightPrMax": 20,
+  "lightGraceSeconds": 300,
+  "damageMode": "restore",
+  "restorePerTick": 4,
+  "siegeFromLevel": 3,
+  "sawmill": [
+    40,
+    60,
+    90
+  ],
+  "quarry": [
+    60,
+    80,
+    120
+  ],
+  "mine": [
+    8,
+    12,
+    18
+  ],
+  "market": [
+    12,
+    18,
+    25
+  ],
+  "veinEssence": 1,
+  "maxCatchUpDays": 30,
+  "economyThreatPerDay": 0.5,
+  "economyMax": 2,
+  "recallEssence": 2,
+  "recallCooldownSeconds": 600,
+  "altarChangeEssence": 2,
+  "levels": [
+    {
+      "xp": 0,
+      "cost": {},
+      "radius": 24,
+      "defenses": 2,
+      "garrison": 0
+    },
+    {
+      "xp": 500,
+      "cost": {
+        "money": 80,
+        "logs": 60,
+        "stone": 60
+      },
+      "radius": 32,
+      "defenses": 4,
+      "garrison": 2
+    },
+    {
+      "xp": 1500,
+      "cost": {
+        "money": 150,
+        "stone": 120,
+        "iron": 20
+      },
+      "radius": 40,
+      "defenses": 6,
+      "garrison": 4
+    },
+    {
+      "xp": 3000,
+      "cost": {
+        "money": 250,
+        "iron": 40,
+        "essence": 6
+      },
+      "radius": 48,
+      "defenses": 8,
+      "garrison": 6
+    },
+    {
+      "xp": 6000,
+      "cost": {
+        "money": 400,
+        "iron": 80,
+        "essence": 16
+      },
+      "radius": 64,
+      "defenses": 10,
+      "garrison": 8
+    }
+  ],
+  "deposit": [
+    {
+      "item": "minecraft:emerald",
+      "res": "money",
+      "amount": 1
+    },
+    {
+      "item": "minecraft:emerald_block",
+      "res": "money",
+      "amount": 9
+    },
+    {
+      "item": "#forge:cobblestone",
+      "res": "stone",
+      "amount": 1
+    },
+    {
+      "item": "#forge:stone",
+      "res": "stone",
+      "amount": 1
+    },
+    {
+      "item": "#minecraft:logs",
+      "res": "logs",
+      "amount": 1
+    },
+    {
+      "item": "#minecraft:planks",
+      "res": "logs",
+      "amount": 1,
+      "per": 4
+    },
+    {
+      "item": "minecraft:iron_ingot",
+      "res": "iron",
+      "amount": 1
+    },
+    {
+      "item": "minecraft:iron_block",
+      "res": "iron",
+      "amount": 9
+    },
+    {
+      "item": "minecraft:amethyst_shard",
+      "res": "essence",
+      "amount": 1
+    },
+    {
+      "item": "wavesurvivor:eclat_breche",
+      "res": "essence",
+      "amount": 1
+    }
+  ],
+  "withdraw": {
+    "money": "minecraft:emerald",
+    "stone": "minecraft:cobblestone",
+    "logs": "minecraft:oak_log",
+    "iron": "minecraft:iron_ingot",
+    "essence": "minecraft:amethyst_shard"
+  }
+}

@@ -55,6 +55,17 @@ public class PlayerStats extends SavedData {
         com.wavesurvivor.carnet.CarnetObjectives.check(p, snap);
     }
 
+    /** 2.3 — Garde le minimum (strictement positif) entre la valeur actuelle et {@code v} : meilleur temps. */
+    public static void min(ServerPlayer p, String key, long v) {
+        if (p == null || p.getServer() == null || v <= 0) return;
+        PlayerStats s = get(p.getServer());
+        Map<String, Long> m = s.data.computeIfAbsent(p.getUUID(), k -> new HashMap<>());
+        long cur = m.getOrDefault(key, 0L);
+        if (cur > 0 && cur <= v) return;
+        m.put(key, v);
+        s.setDirty();
+    }
+
     /** 2.1 — Efface les compteurs du joueur dont la clé vérifie {@code which} (tuto du Kingdom). @return nombre de clés effacées. */
     public static int removeKeys(ServerPlayer p, java.util.function.Predicate<String> which) {
         if (p == null || p.getServer() == null) return 0;

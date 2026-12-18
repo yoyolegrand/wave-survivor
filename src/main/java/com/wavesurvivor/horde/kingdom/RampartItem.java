@@ -72,6 +72,7 @@ public class RampartItem extends BlockItem {
         level.setBlock(base.above(), st.setValue(RampartBlock.PART, RampartBlock.Part.MIDDLE), Block.UPDATE_ALL);
         level.setBlock(base.above(2), st.setValue(RampartBlock.PART, RampartBlock.Part.TOP), Block.UPDATE_ALL);
         KingdomClaim.trackRampart(List.of(base, base.above(), base.above(2)));
+        for (int i = 0; i < 3; i++) com.wavesurvivor.horde.hearth.HearthRestore.onPlace(level, base.above(i));   // 2.3 : rempart d'un foyer
         level.playSound(null, base, SoundEvents.DEEPSLATE_BRICKS_PLACE, SoundSource.BLOCKS, 1f, 0.8f);
         if (player == null || !player.getAbilities().instabuild) ctx.getItemInHand().shrink(1);
         return InteractionResult.CONSUME;

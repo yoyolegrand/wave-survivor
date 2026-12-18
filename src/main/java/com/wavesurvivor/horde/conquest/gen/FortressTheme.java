@@ -32,6 +32,96 @@ public final class FortressTheme {
 
     public final String id, nameKey;
     public final Map<String, String> roles = new LinkedHashMap<>();
+    /** 2.3 — Poids des modèles de forteresse en montagne (terraces, cliff, pyramid) ; absent = valeur par défaut. */
+    public final Map<String, Integer> models = new LinkedHashMap<>();
+
+    /** 2.3 — Rôles de la montagne (fiche §6) : dessus, roche, roche 2, veine, route, couche d'usure, cascade, végétation, pics. */
+    public static final String[] MROLES = {"m_top", "m_rock", "m_rock2", "m_vein", "m_road", "m_layer", "m_fall", "m_tree", "m_spike"};
+
+    /**
+     * 2.3 — Rôles de l'habillage des façades en montagne (fiche §10.1) : socle, bas, mur courant, fissuré, accent, clés et claveaux,
+     * cordons, toit, toit 2. Vide = dérivé des rôles classiques du thème (thèmes perso).
+     */
+    public static final String[] FROLES = {"f_base", "f_low", "f_mid", "f_crack", "f_acc2", "f_light", "f_trim", "f_roof", "f_roof2"};
+
+    /** Rôle classique de repli d'un rôle d'habillage (thèmes perso). */
+    public static String fFallback(String role) {
+        return switch (role) {
+            case "f_mid" -> "wall";
+            case "f_crack" -> "cracked";
+            case "f_light" -> "pillar";
+            case "f_trim" -> "trim";
+            case "f_roof", "f_roof2" -> "roof";
+            default -> "wall2";
+        };
+    }
+
+    /** Valeur par défaut d'un rôle d'habillage pour un thème intégré (« » = repli sur le rôle classique). */
+    public static String fDefault(String themeId, String role) {
+        String[] v = switch (themeId) {
+            case "frost" -> new String[]{"cobbled_deepslate", "deepslate_bricks", "stone_bricks", "cracked_stone_bricks", "tuff", "calcite",
+                    "polished_deepslate", "deepslate_tiles", "cracked_deepslate_tiles"};
+            case "stone" -> new String[]{"cobbled_deepslate", "andesite", "stone_bricks", "cracked_stone_bricks", "cobblestone", "calcite",
+                    "polished_deepslate", "red_terracotta", "terracotta"};
+            case "nether" -> new String[]{"blackstone", "polished_blackstone_bricks", "nether_bricks", "cracked_nether_bricks", "basalt", "gold_block",
+                    "polished_blackstone_bricks", "nether_wart_block", "nether_bricks"};
+            case "desert" -> new String[]{"terracotta", "cut_sandstone", "sandstone", "sandstone", "smooth_sandstone", "smooth_sandstone",
+                    "cut_sandstone", "terracotta", "red_terracotta"};
+            case "ruins" -> new String[]{"mossy_cobblestone", "mossy_stone_bricks", "stone_bricks", "cracked_stone_bricks", "moss_block", "andesite",
+                    "mossy_cobblestone", "deepslate_tiles", "mossy_stone_bricks"};
+            case "rift" -> new String[]{"obsidian", "polished_blackstone_bricks", "polished_blackstone_bricks", "crying_obsidian", "purpur_block",
+                    "purpur_block", "obsidian", "purple_terracotta", "obsidian"};
+            default -> null;
+        };
+        if (v == null) return "";
+        for (int i = 0; i < FROLES.length; i++) if (FROLES[i].equals(role)) return "minecraft:" + v[i];
+        return "";
+    }
+
+    /** Végétation possible (rôle m_tree). */
+    public static final String[] TREES = {"spruce", "oak", "oak_vines", "crimson", "cactus", "chorus"};
+
+    /** Valeur par défaut d'un rôle de montagne pour un thème intégré (« » = dérivée du sol de l'île du thème). */
+    public static String mDefault(String themeId, String role) {
+        String[] v = switch (themeId) {
+            case "frost" -> new String[]{"minecraft:snow_block", "minecraft:stone", "minecraft:deepslate", "minecraft:packed_ice", "minecraft:packed_ice",
+                    "minecraft:snow", "minecraft:blue_ice", "spruce", "minecraft:packed_ice"};
+            case "stone" -> new String[]{"minecraft:grass_block", "minecraft:stone", "minecraft:andesite", "minecraft:cobblestone", "minecraft:cobblestone",
+                    "", "minecraft:water", "oak", "minecraft:stone"};
+            case "nether" -> new String[]{"minecraft:crimson_nylium", "minecraft:blackstone", "minecraft:basalt", "minecraft:magma_block", "minecraft:blackstone",
+                    "", "minecraft:lava", "crimson", "minecraft:basalt"};
+            case "desert" -> new String[]{"minecraft:sand", "minecraft:terracotta", "minecraft:terracotta", "minecraft:terracotta", "minecraft:cut_sandstone",
+                    "", "", "cactus", "minecraft:terracotta"};
+            case "ruins" -> new String[]{"minecraft:grass_block", "minecraft:stone", "minecraft:mossy_cobblestone", "minecraft:moss_block", "minecraft:mossy_cobblestone",
+                    "minecraft:moss_carpet", "minecraft:water", "oak_vines", "minecraft:mossy_cobblestone"};
+            case "rift" -> new String[]{"minecraft:end_stone", "minecraft:end_stone", "minecraft:obsidian", "minecraft:crying_obsidian", "minecraft:purpur_block",
+                    "", "", "chorus", "minecraft:obsidian"};
+            default -> new String[]{"", "", "", "", "minecraft:cobblestone", "", "", "oak", ""};
+        };
+        for (int i = 0; i < MROLES.length; i++) if (MROLES[i].equals(role)) return v[i];
+        return "";
+    }
+
+    /** Rôle de montagne : réglé, sinon la valeur par défaut du thème. */
+    public String mrole(String role) {
+        String v = roles.get(role);
+        return v != null && !v.isBlank() ? v.trim() : role.startsWith("f_") ? fDefault(id, role) : mDefault(id, role);
+    }
+
+    /** Modèles de bâtiment proposés (éditeur). */
+    public static final String[] MODELS = {"terraces", "cliff", "pyramid"};
+
+    /** Poids d'un modèle : réglé, sinon 1 (la pyramide : givre et nether seulement). */
+    public int modelWeight(String m) {
+        if ("pyramid".equals(m) && !FortressGen.pyramidAllowed(id)) return 0;
+        return Math.max(0, models.getOrDefault(m, 1));
+    }
+
+    private static void readModels(JsonObject o, FortressTheme t) {
+        if (o == null || !o.has("models") || !o.get("models").isJsonObject()) return;
+        for (var e : o.getAsJsonObject("models").entrySet())
+            try { t.models.put(e.getKey(), Math.max(0, e.getValue().getAsInt())); } catch (Exception ignored) { }
+    }
 
     private FortressTheme(String id, String... kv) {
         this.id = id;
@@ -119,7 +209,11 @@ public final class FortressTheme {
             if (w <= 0) continue;
             FortressTheme t = new FortressTheme(en.getKey());
             t.roles.putAll(en.getValue().roles);
+            t.models.putAll(en.getValue().models);
             if (o != null) for (String r : ROLES) if (o.has(r) && !o.get(r).getAsString().isBlank()) t.roles.put(r, o.get(r).getAsString().trim());
+            if (o != null) for (String r : MROLES) if (o.has(r) && !o.get(r).getAsString().isBlank()) t.roles.put(r, o.get(r).getAsString().trim());
+            if (o != null) for (String r : FROLES) if (o.has(r) && !o.get(r).getAsString().isBlank()) t.roles.put(r, o.get(r).getAsString().trim());
+            readModels(o, t);
             for (int i = 0; i < w; i++) out.add(t);
         }
         return out.isEmpty() ? base : out;
@@ -155,6 +249,9 @@ public final class FortressTheme {
                 FortressTheme t = new FortressTheme(id);
                 t.roles.putAll(base.roles);
                 for (String r : ROLES) if (o.has(r)) t.roles.put(r, o.get(r).getAsString());
+                for (String r : MROLES) if (o.has(r)) t.roles.put(r, o.get(r).getAsString());
+                for (String r : FROLES) if (o.has(r)) t.roles.put(r, o.get(r).getAsString());
+                readModels(o, t);
                 int w = o.has("weight") ? Math.max(0, o.get("weight").getAsInt()) : 1;
                 for (int i = 0; i < w; i++) out.add(t);
             }

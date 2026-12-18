@@ -212,6 +212,7 @@ public final class ConquestRun {
             allowBreak(cp.above(2));
         }
         ConquestGarden.begin(l, f);   // événement du jardin (esprit, gardiens, fontaine aux vœux)
+        ConquestLair.begin(f);        // 2.3 : Repaire (passage secret, mini-boss)
         // Blocs utilitaires du mod (statuettes du Séraphin, Forge de guerre) et tonneau de lapis de la salle d'enchantement
         for (int[] u : f.gen.utilities) {
             BlockPos p = f.world(u[0], u[1], u[2]);
@@ -272,6 +273,7 @@ public final class ConquestRun {
         arenaFirstAt = -1;
         ConquestArenas.releaseGame();
         ConquestGarden.clear();
+        ConquestLair.clear();
         ConquestChests.clear();
         ConquestStandards.clearCrusaderBanners();
         fort = null;
@@ -484,10 +486,44 @@ public final class ConquestRun {
             }
         }
         if (floor >= 0 && floor < floors() && !objDone) objective(l, team, now);
+        if (floor >= 0 && floor < floors() && now % 20 == 0) leash(l);
         if (floor == floors()) summit(l, team, now);
         ConquestGarden.tick(l, team);
+        ConquestLair.tick(l, team);
         if (now % 20 == 0) hud(server, l);
         minimap(l, team);
+    }
+
+    /**
+     * 2.3 — Laisse : avec la montagne, l'extérieur se parcourt à pied (cour, pentes, éboulis, toits en terrasse). Un monstre de
+     * l'étage en cours qui en sort (au-dessus de son plafond, sous son sol, hors de son emprise ; au rez-de-chaussée, la cour
+     * devant la porte reste permise) revient dans une salle de son étage. Couvre aussi un monstre apparu au mauvais endroit.
+     */
+    private static void leash(ServerLevel l) {
+        FortressGen.Floor fl = fort.gen.floors.get(floor);
+        if (fl.rooms.isEmpty()) return;
+        int[] fp = fort.gen.floorFootprint(floor);
+        int y0 = FortressGen.G + floor * FortressGen.FH, m = floor == 0 ? 12 : 1;
+        List<UUID> ids = new ArrayList<>(UNITS);
+        ids.addAll(ALTAR);
+        for (UUID id : ids) {
+            if (BOSS.contains(id) || !(l.getEntity(id) instanceof LivingEntity e) || !e.isAlive() || e.isPassenger()) continue;
+            int x = e.getBlockX() - fort.origin.getX(), y = e.getBlockY() - fort.origin.getY(), z = e.getBlockZ() - fort.origin.getZ();
+            boolean out = y > y0 + FortressGen.FH + 1 || y < y0 - 4 || x < fp[0] - m || x > fp[1] + m || z < fp[2] - m || z > fp[3] + m;
+            if (!out) continue;
+            BlockPos to = null;
+            for (int i = 0; i < 4 && to == null; i++) {
+                FortressGen.Room r = fl.rooms.get(RNG.nextInt(fl.rooms.size()));
+                if (r.kind != FortressGen.Kind.TRAP) to = spot(r, false);
+            }
+            if (to == null) continue;
+            l.sendParticles(ParticleTypes.PORTAL, e.getX(), e.getY() + 1, e.getZ(), 20, 0.3, 0.6, 0.3, 0.2);
+            e.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            e.fallDistance = 0;
+            e.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
+            e.hurtMarked = true;
+            l.sendParticles(ParticleTypes.REVERSE_PORTAL, to.getX() + 0.5, to.getY() + 1, to.getZ() + 0.5, 20, 0.3, 0.6, 0.3, 0.05);
+        }
     }
 
     private static List<ServerPlayer> team(MinecraftServer server) {
@@ -697,7 +733,7 @@ public final class ConquestRun {
     }
 
     /** {@code count} compétences tirées sans remise dans {@code pool}, en plus de celles que le monstre a déjà (introuvables : ignorées). */
-    private static void giveSkills(LivingEntity le, List<String> pool, int count) {
+    static void giveSkills(LivingEntity le, List<String> pool, int count) {
         if (pool == null || pool.isEmpty() || count <= 0) return;
         List<String> p = new ArrayList<>(pool);
         java.util.Collections.shuffle(p, RNG);
@@ -710,7 +746,7 @@ public final class ConquestRun {
     }
 
     /** Compétences d'un élite : un nombre, puis un autre à partir d'une forteresse (éditeur : Monstres › Élites). */
-    private static int eliteSkillCount() {
+    static int eliteSkillCount() {
         var c = ConquestRules.cfg();
         return Math.max(0, fort.n >= c.eliteSkillLateFrom ? c.eliteSkillCountLate : c.eliteSkillCount);
     }
@@ -1041,7 +1077,15 @@ public final class ConquestRun {
             }
         }
         if (promotedBar != null) for (ServerPlayer p : l.players()) promotedBar.addPlayer(p);
-        if (!alive) bossKilled(l);
+        if (!alive) {
+            // 2.3 — Garde-fou : un gardien introuvable sans être mort (chunk déchargé, despawn…) valide quand même le sommet
+            for (UUID id : BOSS)
+                if (l.getEntity(id) == null && !com.wavesurvivor.horde.watchdog.PhaseWatchdog.diedRecently(id)) {
+                    com.wavesurvivor.horde.watchdog.PhaseWatchdog.record("conquest", "summit " + fort.n, "boss_absent " + id, "validated");
+                    break;
+                }
+            bossKilled(l);
+        }
     }
 
     // ─── 2.2 — Arène de boss (structure d'un mod, posée à part et reliée par un portail) ───

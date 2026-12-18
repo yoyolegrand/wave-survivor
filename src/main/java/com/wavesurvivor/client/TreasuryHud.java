@@ -20,11 +20,25 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = WaveSurvivorMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class TreasuryHud {
 
+    // 2.3 — Icônes et couleurs communes à tous les écrans (ResourceStyle)
     private static final ItemStack[] ICONS = {
-            new ItemStack(Items.EMERALD), new ItemStack(Items.COBBLESTONE), new ItemStack(Items.OAK_LOG),
-            new ItemStack(Items.IRON_INGOT), new ItemStack(Items.AMETHYST_SHARD)};
+            UiKit.stack(ResourceStyle.icon(0)), UiKit.stack(ResourceStyle.icon(1)), UiKit.stack(ResourceStyle.icon(2)),
+            UiKit.stack(ResourceStyle.icon(3)), UiKit.stack(ResourceStyle.icon(4))};
     private static final String[] KEYS = {"money", "stone", "logs", "iron", "essence"};
-    private static final int[] COLORS = {0xFF55FF55, 0xFFBBBBBB, 0xFFD9A066, 0xFFE8E8E8, 0xFFD58CFF};
+    private static final int[] COLORS = {ResourceStyle.color(0), ResourceStyle.color(1), ResourceStyle.color(2), ResourceStyle.color(3), ResourceStyle.color(4)};
+
+    /** 2.3 — Réserve du foyer où se trouve le joueur (membre) : affichée tant que le serveur la renvoie (chaque seconde). */
+    private static String hearthName = "";
+    private static int[] hearthVals = new int[KingdomTreasury.N];
+    private static int hearthCap = 0;
+    private static long hearthUntil = 0;
+
+    public static void showHearth(String name, int[] vals, int cap) {
+        hearthName = name;
+        hearthVals = vals;
+        hearthCap = cap;
+        hearthUntil = System.currentTimeMillis() + 2500;
+    }
 
     /** Dernières valeurs affichées : un gain fait briller la ligne un court instant. */
     private static final int[] LAST = new int[KingdomTreasury.N];
@@ -79,7 +93,9 @@ public class TreasuryHud {
 
     private static void render(GuiGraphics g, int w, int h) {
         Minecraft mc = Minecraft.getInstance();
-        if (!KingdomTreasury.clientOn || mc.player == null || mc.options.hideGui || mc.options.renderDebug) return;
+        boolean hearth = !KingdomTreasury.clientOn && hearthUntil > System.currentTimeMillis();   // 2.3 : réserve du foyer
+        if ((!KingdomTreasury.clientOn && !hearth) || mc.player == null || mc.options.hideGui || mc.options.renderDebug) return;
+        int[] vals = hearth ? hearthVals : KingdomTreasury.CLIENT;
         Font font = mc.font;
         long now = mc.level != null ? mc.level.getGameTime() : 0;
         int rowH = 13;
@@ -91,10 +107,12 @@ public class TreasuryHud {
 
         g.fill(x, y, x + panelW, y + panelH, 0x90000000);
         g.fill(x, y, x + panelW, y + 1, 0xFFE0B040);
-        g.drawString(font, WSLang.t("kingdom.treasury.title"), x + 4, y + 3, 0xFFE0B040, false);
+        String title = hearth ? hearthName : WSLang.t("kingdom.treasury.title");
+        if (font.width(title) > panelW - 8) title = font.plainSubstrByWidth(title, panelW - 12) + "…";
+        g.drawString(font, title, x + 4, y + 3, 0xFFE0B040, false);
 
         for (int i = 0; i < n; i++) {
-            int v = KingdomTreasury.CLIENT[i];
+            int v = i < vals.length ? vals[i] : 0;
             if (v > LAST[i]) FLASH[i] = now + 15;
             LAST[i] = v;
             int ry = y + 14 + i * rowH;

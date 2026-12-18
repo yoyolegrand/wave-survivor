@@ -116,6 +116,7 @@ public final class ConquestCamp {
         for (int x = 1; x <= 3; x++) for (int z = -1; z <= 1; z++) k.set(x, 0, z, Blocks.COBBLESTONE);
         k.set(2, 1, 0, Blocks.CAMPFIRE);
         addFire(l, c.offset(2, 1, 0));
+        BlockPos hallFire = c.offset(2, 1, 0);
         k.log(2, 1, 2, Direction.Axis.X);
         k.log(2, 1, -2, Direction.Axis.X);
         // Atelier couvert à l'ouest : plancher, poteaux, toit de dalles, lanternes
@@ -143,6 +144,7 @@ public final class ConquestCamp {
         }
         // Établis regroupés en U dans l'atelier, tournés vers le centre
         stationsU(l, c, new int[][]{{-7, -3, 0}, {-7, -1, 0}, {-7, 1, 0}, {-7, 3, 0}, {-6, -4, 1}, {-4, -4, 1}, {-6, 4, 2}, {-4, 4, 2}, {-5, 0, 0}});
+        ConquestHall.at(l, hallFire);   // 2.3 : cercle des étendards autour du feu
     }
 
     /** Pose les établis aux places données {x, z, sens (0 est, 1 sud, 2 nord, 3 ouest)}, au-dessus du plancher. */
@@ -217,6 +219,7 @@ public final class ConquestCamp {
         c.set(0, 0, 5, Blocks.MOSSY_COBBLESTONE);
         c.set(0, 1, 5, Blocks.CAMPFIRE);
         addFire(l, a.offset(0, 1, 5));
+        BlockPos hallFire = a.offset(0, 1, 5);
         c.log(-3, 1, 5, Direction.Axis.Z); c.log(-3, 1, 4, Direction.Axis.Z);
         c.log(3, 1, 5, Direction.Axis.Z); c.log(3, 1, 6, Direction.Axis.Z);
         c.log(0, 1, 8, Direction.Axis.X); c.log(-1, 1, 8, Direction.Axis.X);
@@ -266,6 +269,7 @@ public final class ConquestCamp {
             String[] xyz = e[0].split(",");
             placeState(l, a.offset(Integer.parseInt(xyz[0]), 1, Integer.parseInt(xyz[1])), e[1]);
         }
+        ConquestHall.at(l, hallFire);   // 2.3 : cercle des étendards autour du feu
     }
 
     /** Atelier du campement de départ : {« x,z », état du bloc}. */

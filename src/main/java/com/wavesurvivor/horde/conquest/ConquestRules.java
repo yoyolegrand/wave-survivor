@@ -343,13 +343,34 @@ public final class ConquestRules {
         return passiveDefaults(b, idx)[t];
     }
 
+    /** Jeton de kit : fiole d'acide. */
+    public static final String ACID_VIAL = "wavesurvivor:acid_vial";
+    /** Jeton de kit : fiole de Conquête, suivi de « #<type 0-4> ». */
+    public static final String CONQUEST_FLASK_PREFIX = "wavesurvivor:conquest_flask#";
+
+    /**
+     * 2.3 — Tous les jetons spéciaux de la Conquête : ils s'écrivent comme des identifiants d'objets dans la config mais ne sont pas
+     * des objets enregistrés (interprétés par {@link #kitStack} et {@link ConquestLoot}). {@code /ws doctor} les ignore.
+     * Tout nouveau jeton doit être ajouté ici.
+     */
+    public static final java.util.Set<String> SPECIAL_ITEM_TOKENS = java.util.Set.of(ACID_VIAL, ConquestLoot.INK_BY_TIER);
+    public static final java.util.List<String> SPECIAL_ITEM_PREFIXES = java.util.List.of(CONQUEST_FLASK_PREFIX);
+
+    public static boolean isSpecialItemToken(String id) {
+        if (id == null) return false;
+        String s = id.trim();
+        if (SPECIAL_ITEM_TOKENS.contains(s)) return true;
+        for (String p : SPECIAL_ITEM_PREFIXES) if (s.startsWith(p)) return true;
+        return false;
+    }
+
     /** Objet d'une fiche de kit (même écriture que les tables de butin : « id », « id{nbt} », « minecraft:potion#minecraft:healing »). */
     public static net.minecraft.world.item.ItemStack kitStack(String id, int n) {
         if (id == null || id.isBlank()) return net.minecraft.world.item.ItemStack.EMPTY;
         String s = id.trim();
-        // 2.2 — jetons propres aux kits : « wavesurvivor:acid_vial » (fiole d'acide) et « wavesurvivor:conquest_flask#<type 0-4> »
-        if (s.equals("wavesurvivor:acid_vial")) return ConquestBanner.acidVial(Math.max(1, n));
-        if (s.startsWith("wavesurvivor:conquest_flask#")) {
+        // 2.2 — jetons propres aux kits : fiole d'acide et fiole de Conquête (voir SPECIAL_ITEM_TOKENS)
+        if (s.equals(ACID_VIAL)) return ConquestBanner.acidVial(Math.max(1, n));
+        if (s.startsWith(CONQUEST_FLASK_PREFIX)) {
             int t = 0;
             try { t = Integer.parseInt(s.substring(s.indexOf('#') + 1).trim()); } catch (NumberFormatException ignored) { }
             var st = com.wavesurvivor.horde.kingdom.KingdomAlchemy.conquestFlask(t);

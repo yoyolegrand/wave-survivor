@@ -267,6 +267,12 @@ public class HordeManager {
         boolean defeat = com.wavesurvivor.horde.renaissance.RenaissanceRewards.consumeDefeat();
         if (defeat && activeHorde != null) {
             com.wavesurvivor.horde.renaissance.RenaissanceRewards.payout(server, activeHorde, false);
+            // 2.3 — Records : partie perdue (durée et vague atteinte comptées ; un arrêt manuel ne compte pas)
+            if (server != null && !com.wavesurvivor.horde.bossrush.BossRush.active() && !com.wavesurvivor.horde.rift.RiftManager.isActive())
+                com.wavesurvivor.horde.stats.ModeRecords.endForAll(server, activeHorde.hordeName, false, startedAtTick > 0 ? server.getTickCount() - startedAtTick : 0, recordWave(), false);
+            // 2.3 — Représailles : horde ou Kingdom perdu près d'un village connu (pas la Faille ni le Boss Rush)
+            if (!com.wavesurvivor.horde.bossrush.BossRush.active() && !com.wavesurvivor.horde.rift.RiftManager.isActive())
+                com.wavesurvivor.horde.threat.ThreatService.onHordeLost(server, altarDim(), altarPos());
         }
         // 1.7 — Mode sans fin : score (vagues terminées) enregistré au classement
         com.wavesurvivor.horde.endless.Endless.onEnd(server, activeHorde != null ? activeHorde.hordeName : "?", wavesCleared(), defeat);
@@ -531,6 +537,9 @@ public class HordeManager {
                 com.wavesurvivor.horde.stats.PlayerStats.addForAll(srv, com.wavesurvivor.horde.stats.PlayerStats.WON_PREFIX + activeHorde.hordeName, 1);
             }
         }
+        // 2.3 — Records par horde (fiche « Le mode ») : temps, vague / Assaut atteint, durée moyenne
+        if (!riftMid && activeHorde != null && !com.wavesurvivor.horde.bossrush.BossRush.active() && !com.wavesurvivor.horde.rift.RiftManager.isActive())
+            com.wavesurvivor.horde.stats.ModeRecords.endForAll(srv, activeHorde.hordeName, true, startedAtTick > 0 ? srv.getTickCount() - startedAtTick : 0, recordWave(), false);
         // Progression : horde terminée (au niveau de difficulté en cours) pour les joueurs connectés
         // Le Boss Rush ne compte pas comme avoir terminé la horde (déblocages, première victoire)
         if (!riftMid && activeHorde != null && !com.wavesurvivor.horde.bossrush.BossRush.active()) com.wavesurvivor.horde.difficulty.HordeProgress.recordWin(srv, activeHorde.hordeName);
@@ -1198,6 +1207,11 @@ public class HordeManager {
     /** Vagues terminées (la vague en cours ne compte pas tant qu'elle n'est pas nettoyée). */
     public int wavesCleared() { return state == State.RUNNING ? Math.max(0, currentWave - 1) : Math.max(0, currentWave); }
     public long getStartedAtTick() { return startedAtTick; }
+
+    /** 2.3 — Vague atteinte pour les records : Assaut en Kingdom, vague sinon. */
+    private int recordWave() {
+        return com.wavesurvivor.horde.kingdom.KingdomManager.isActive() ? com.wavesurvivor.horde.kingdom.KingdomManager.cycle() : currentWave;
+    }
     /** Prolonge la pause en cours jusqu'à ce tick (palier du mode Sans fin : laisser le temps de choisir). */
     public void extendPause(long untilTick, long now) {
         if (state != State.WAITING_NEXT_WAVE && state != State.PAUSED) return;

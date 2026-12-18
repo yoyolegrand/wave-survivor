@@ -56,12 +56,12 @@ public class MutatorEffects {
         if (server == null) return;
         GameRules rules = server.getGameRules();
         if (HordeMutators.on(Mutator.FRAGILE)) {
-            prevRegen = rules.getBoolean(GameRules.RULE_NATURAL_REGENERATION);
-            rules.getRule(GameRules.RULE_NATURAL_REGENERATION).set(false, server);
+            prevRegen = true;
+            com.wavesurvivor.horde.GameRuleGuard.set(server, GameRules.RULE_NATURAL_REGENERATION, false);
         }
         if (HordeMutators.on(Mutator.ETERNAL_NIGHT) && !kingdom) { // le Kingdom gère son propre jour / nuit
-            prevDaylight = rules.getBoolean(GameRules.RULE_DAYLIGHT);
-            rules.getRule(GameRules.RULE_DAYLIGHT).set(false, server);
+            prevDaylight = true;
+            com.wavesurvivor.horde.GameRuleGuard.set(server, GameRules.RULE_DAYLIGHT, false);   // valeur d'origine gardée dans le monde
             ServerLevel ow = server.overworld();
             long t = ow.getDayTime();
             ow.setDayTime(t + Math.floorMod(18000 - Math.floorMod(t, 24000L), 24000L));
@@ -72,8 +72,8 @@ public class MutatorEffects {
     static void onEnd(MinecraftServer server) {
         if (server != null) {
             GameRules rules = server.getGameRules();
-            if (prevRegen != null) rules.getRule(GameRules.RULE_NATURAL_REGENERATION).set(prevRegen, server);
-            if (prevDaylight != null) rules.getRule(GameRules.RULE_DAYLIGHT).set(prevDaylight, server);
+            if (prevRegen != null) com.wavesurvivor.horde.GameRuleGuard.restore(server, GameRules.RULE_NATURAL_REGENERATION);
+            if (prevDaylight != null) com.wavesurvivor.horde.GameRuleGuard.restore(server, GameRules.RULE_DAYLIGHT);
             for (UUID id : FALLEN) {
                 ServerPlayer p = server.getPlayerList().getPlayer(id);
                 if (p != null && p.isSpectator()) p.setGameMode(GameType.SURVIVAL);

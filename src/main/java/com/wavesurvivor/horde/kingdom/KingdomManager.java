@@ -261,6 +261,18 @@ public final class KingdomManager {
     /** Position du Monolithe (centre du royaume). */
     public static BlockPos center() { return center; }
 
+    /** 2.3 — Garde-fou : nom de la phase en cours (« assault » / « calm », préfixé « siege- » pendant le Siège de la Faille). */
+    static String watchPhase() { return watchPhase(phase == Phase.ASSAULT); }
+
+    private static String watchPhase(boolean assault) {
+        return (com.wavesurvivor.horde.rift.RiftManager.kingdomSiege() ? "siege-" : "") + (assault ? "assault" : "calm");
+    }
+
+    /** 2.3 — Nombre d'assauts prévus (Siège de la Faille) ; 0 = sans limite (Kingdom : la partie finit par son boss final). */
+    private static int plannedAssaults() {
+        return com.wavesurvivor.horde.rift.RiftManager.kingdomSiege() ? com.wavesurvivor.horde.rift.RiftManager.siegePlanned() : 0;
+    }
+
     /** Phase en cours (Assaut / Calme). */
     public static Phase phase() { return phase; }
 
@@ -540,14 +552,14 @@ public final class KingdomManager {
         // Mairie (le Monolithe) : niveau 1, claim de base
         KingdomTownHall.start(lvl, c, cfg.claimRadius);
         // Cycle jour / nuit : Calme = jour, Assaut = nuit (le cycle naturel est suspendu pendant la partie)
-        var daylight = lvl.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT);
-        prevDaylight = daylight.get();
-        daylight.set(false, server);
+        // valeur d'origine enregistrée dans le monde (rendue même si le jeu est quitté en pleine partie)
+        com.wavesurvivor.horde.GameRuleGuard.set(server, net.minecraft.world.level.GameRules.RULE_DAYLIGHT, false);
+        prevDaylight = true;
         // Mort pendant le royaume : on garde son équipement (keepInventory activé seulement s'il ne l'était pas déjà)
         var keepInv = lvl.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY);
         if (!keepInv.get()) {
             prevKeepInv = false;
-            keepInv.set(true, server);
+            com.wavesurvivor.horde.GameRuleGuard.set(server, net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY, true);
             Component kmsg = WSLang.c("kingdom.keep_inventory");
             for (ServerPlayer sp : server.getPlayerList().getPlayers()) sp.sendSystemMessage(kmsg);
         } else {
@@ -658,6 +670,9 @@ public final class KingdomManager {
     private static void startAssault(long now) {
         boolean rush = com.wavesurvivor.horde.bossrush.BossRush.active(); // Boss Rush : chaque Assaut est un boss (pas de monstres)
         cycle = rush ? com.wavesurvivor.horde.bossrush.BossRush.nextWave(cycle, 1_000_000) : cycle + 1;
+        com.wavesurvivor.horde.watchdog.PhaseWatchdog.phase("kingdom", watchPhase(true), cycle, plannedAssaults(), () -> { if (level != null) skipPhase(level.getServer()); });
+        if (level != null) PortcullisBlock.setMany(level, KingdomClaim.placedPositions(), false);   // 6b : herses fermées à l'alerte
+        if (level != null) KingdomDefenses.onAlert(level, null, center, KingdomClaim.radius());        // 6c : Cloche d'alarme
         if (rush) com.wavesurvivor.horde.bossrush.BossRush.onStageStart(level.getServer(), cycle);
         targetTime = 18000; // l'Assaut tombe à la nuit
         // Boss final en attente / vivant / dans son arène : la limite de sécurité ne coupe pas le dernier combat
@@ -714,6 +729,8 @@ public final class KingdomManager {
 
     private static void startCalm(long now) {
         phase = Phase.CALM;
+        com.wavesurvivor.horde.watchdog.PhaseWatchdog.phase("kingdom", watchPhase(false), cycle, plannedAssaults(), null);   // 2.3 : le Calme a son minuteur
+        if (level != null) PortcullisBlock.setMany(level, KingdomClaim.placedPositions(), true);   // 6b : herses rouvertes
         if (!resuming) {
             KingdomReport.finish(level); // bilan de l'Assaut qui vient de se terminer
             com.wavesurvivor.horde.renaissance.RenaissanceRewards.onWaveCleared(); // PR : Assaut survécu
@@ -869,6 +886,7 @@ public final class KingdomManager {
             if (com.wavesurvivor.horde.WaveCleanup.tick(level.getServer(), now, spent, horde.configData.forceEndSeconds)) alive = 0;
             // 2.2 — Filet de sécurité : quelques unités / boss bloqués loin de tout → attirés au Monolithe, puis Assaut clos
             if (spent && alive > 0 && now % 20 == 0 && KingdomStuckGuard.tick(level, center, cfg.engageRadius)) alive = 0;
+            if (now % 20 == 0) com.wavesurvivor.horde.watchdog.PhaseWatchdog.count("kingdom", alive);   // 2.3 : un kill = la phase n'est pas figée
             // Boss Rush : l'Assaut dure tant que son boss vit ; le dernier boss vaincu = victoire
             boolean rushBossAlive = com.wavesurvivor.horde.bossrush.BossRush.active() && com.wavesurvivor.horde.boss.BossManager.activeBossCount() > 0;
             if (spent && alive == 0 && !rushBossAlive) {
@@ -907,7 +925,9 @@ public final class KingdomManager {
             if (now >= phaseEndTick) {
                 // 2.2 — Faille : le Siège a déjà fait toutes ses vagues (reprise de partie, passage forcé…) → Contre-offensive,
                 // jamais d'Assaut en plus
-                if (com.wavesurvivor.horde.rift.RiftManager.siegeAssaultsDone(cycle)) {
+                if (com.wavesurvivor.horde.rift.RiftManager.siegeAssaultsDone(cycle)
+                        || !com.wavesurvivor.horde.watchdog.PhaseWatchdog.allowLaunch("kingdom", watchPhase(), cycle + 1, plannedAssaults())) {
+                    com.wavesurvivor.horde.watchdog.PhaseWatchdog.record("kingdom", watchPhase(), "extra_assault " + (cycle + 1) + "/" + plannedAssaults(), "counter_offensive");
                     HordeManager.get().clearKingdomMobs();
                     enterHold();
                     com.wavesurvivor.horde.rift.RiftManager.siegeCleared();
@@ -1156,6 +1176,7 @@ public final class KingdomManager {
             if (w.gate > 0) for (Portal p : open) if (p.num == w.gate) { from = p; break; }
             if (com.wavesurvivor.horde.boss.BossManager.spawnBoss(level, w, from.pos, 6, level.getServer())) {
                 BOSS_DONE.add(w.waveNumber);
+                trackAssaultBoss(w, from.pos);   // 2.3 : garde-fou (chunk chargé, réapparition s'il est perdu)
                 broadcastImportant(WSLang.c("kingdom.assault_boss", WSLang.t(w.bossName), WSLang.t("kingdom.dir." + from.dir)));
                 // Présage « Chasse royale » : un second boss surgit d'une autre Porte
                 if (KingdomOmens.is(KingdomOmens.Omen.ROYAL_HUNT)) {
@@ -1166,6 +1187,14 @@ public final class KingdomManager {
                 }
             }
         }
+    }
+
+    /** 2.3 — Boss d'assaut suivi par le garde-fou : s'il est perdu (ni mort ni présent), il réapparaît à sa Porte. */
+    private static void trackAssaultBoss(com.wavesurvivor.horde.model.BossWave w, BlockPos at) {
+        ServerLevel l = level;
+        com.wavesurvivor.horde.watchdog.PhaseWatchdog.trackBoss("kingdom", l, com.wavesurvivor.horde.boss.BossManager.lastSpawnedId(),
+                () -> com.wavesurvivor.horde.boss.BossManager.spawnBoss(l, w, at, 6, l.getServer())
+                        ? com.wavesurvivor.horde.boss.BossManager.lastSpawnedId() : null);
     }
 
     /** Fait apparaître 1 unité de la horde SANS la compter dans l'Assaut (Gardiens, escorte du Catalyseur). */
@@ -1861,6 +1890,7 @@ public final class KingdomManager {
             }
             // 2.2 — Faille : toutes les vagues du Siège sont faites → Contre-offensive, pas d'Assaut en plus
             if (com.wavesurvivor.horde.rift.RiftManager.siegeAssaultsDone(cycle)) {
+                com.wavesurvivor.horde.watchdog.PhaseWatchdog.record("kingdom", watchPhase(), "extra_assault " + (cycle + 1) + "/" + plannedAssaults(), "counter_offensive");
                 HordeManager.get().clearKingdomMobs();
                 enterHold();
                 com.wavesurvivor.horde.rift.RiftManager.siegeCleared();
@@ -1875,6 +1905,7 @@ public final class KingdomManager {
 
     /** Arrêt complet (fin de partie, /ws stop, défaite) : portails retirés, barre masquée. */
     public static void stop(MinecraftServer server) {
+        com.wavesurvivor.horde.watchdog.PhaseWatchdog.end("kingdom");   // 2.3 : garde-fou de phase
         KingdomTuto.onEnd(server, cycle);   // 2.1 — tuto : « déjà fait » posé après au moins un Assaut
         RaidManager.stop(); // joueurs de l'arène renvoyés chez eux avant de tout restaurer
         raidAwait = false;
@@ -1895,13 +1926,9 @@ public final class KingdomManager {
         releaseChunks();
         KILLED.clear();
         KingdomTownHall.stop();
-        if (level != null && prevDaylight != null) {
-            level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(prevDaylight, server);
-        }
+        if (prevDaylight != null) com.wavesurvivor.horde.GameRuleGuard.restore(server, net.minecraft.world.level.GameRules.RULE_DAYLIGHT);
         prevDaylight = null;
-        if (prevKeepInv != null) {
-            server.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY).set(prevKeepInv, server);
-        }
+        if (prevKeepInv != null) com.wavesurvivor.horde.GameRuleGuard.restore(server, net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY);
         prevKeepInv = null;
         STRUCT.clear();
         PORTALS.clear();

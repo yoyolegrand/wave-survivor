@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "EFE",
+    " B "
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:bell"
+    },
+    "E": {
+      "item": "minecraft:emerald"
+    },
+    "F": {
+      "item": "minecraft:iron_block"
+    },
+    "B": {
+      "tag": "minecraft:beds"
+    }
+  },
+  "result": {
+    "item": "wavesurvivor:hearth_core",
+    "count": 1
+  }
+}

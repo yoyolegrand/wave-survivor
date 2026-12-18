@@ -50,6 +50,14 @@ public final class ConquestCampChest {
         return out;
     }
 
+    /** 2.3 — Contenu brut (sauvegarde de reprise). */
+    public static ListTag raw(Player p) { return pers(p).getList(KEY, Tag.TAG_COMPOUND).copy(); }
+
+    /** 2.3 — Remet la réserve telle qu'elle était (reprise après une fermeture du monde). */
+    public static void setRaw(Player p, ListTag l) {
+        if (l == null || l.isEmpty()) pers(p).remove(KEY); else pers(p).put(KEY, l.copy());
+    }
+
     /** Vide la réserve (fin de partie, après conversion en PR). */
     public static void clear(Player p) { pers(p).remove(KEY); }
 

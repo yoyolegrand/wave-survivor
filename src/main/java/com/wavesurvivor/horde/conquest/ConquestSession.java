@@ -129,6 +129,7 @@ public class ConquestSession extends SavedData {
         double v = 0;
         for (Tag t : pl.getList("inv", Tag.TAG_COMPOUND)) v += ConquestLoot.value(ItemStack.of((CompoundTag) t));
         for (Tag t : pl.getList("relics", Tag.TAG_COMPOUND)) v += ConquestLoot.value(ItemStack.of((CompoundTag) t));
+        for (Tag t : pl.getList("camp", Tag.TAG_COMPOUND)) v += ConquestLoot.value(ItemStack.of((CompoundTag) t));   // 2.3 : coffre du camp
         return (int) Math.max(0, Math.floor((v * ConquestLoot.prRatio() * mult + flat) * Math.max(0, pct) / 100.0));
     }
 

@@ -48,7 +48,11 @@ public class RampartBlock extends Block {
     /** PV d'un segment, et gain de l'amélioration (× multiplicateur des PV des murs). */
     public static final float HP = 400f, UPGRADE_HP = 400f;
     /** Coût de l'amélioration (monnaie du royaume) : peu cher, on en pose beaucoup. */
-    public static final int UPGRADE_COST = 4;
+    /** Prix du renfort (catalogue : rampart.upgrades[0], 4 livré). */
+    public static int upgradeCost() {
+        for (KingdomCosts.Cost c : KingdomCosts.upgrade("rampart", 0)) if (c.res() == KingdomTreasury.Res.MONEY) return c.count();
+        return 0;
+    }
 
     public RampartBlock(Properties props) {
         super(props);
@@ -100,7 +104,7 @@ public class RampartBlock extends Block {
             sp.displayClientMessage(WSLang.c("kingdom.rampart.only_kingdom"), true);
             return;
         }
-        if (!com.wavesurvivor.altar.AltarDefense.trySpend(sp, UPGRADE_COST)) return;
+        if (!com.wavesurvivor.altar.AltarDefense.trySpend(sp, upgradeCost())) return;
         for (int i = 0; i < 3; i++) {
             BlockPos q = base.above(i);
             BlockState s = level.getBlockState(q);

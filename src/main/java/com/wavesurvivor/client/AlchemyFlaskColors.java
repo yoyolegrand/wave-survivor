@@ -16,6 +16,7 @@ public final class AlchemyFlaskColors {
 
     @SubscribeEvent
     public static void alchemyFlaskColors(RegisterColorHandlersEvent.Item e) {
-        e.register((stack, layer) -> layer > 0 ? -1 : PotionUtils.getColor(stack), ModItems.ALCHEMY_FLASK.get());
+        // 2.3 : base (verre, bouchon) non teintée, calque du liquide (index 1, niveaux de gris) teinté
+        e.register((stack, layer) -> layer == 1 ? PotionUtils.getColor(stack) : -1, ModItems.ALCHEMY_FLASK.get());
     }
 }

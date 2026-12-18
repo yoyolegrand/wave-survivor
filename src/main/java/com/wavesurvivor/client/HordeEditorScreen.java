@@ -795,7 +795,9 @@ public class HordeEditorScreen extends Screen {
         toggle(x + 280, y, 190, t("ui.block_natural_spawns"), cd, "blockNaturalSpawns", false);
         y += 20;
         label(x, y + 3, com.wavesurvivor.i18n.WSLang.t("ui.description"));
-        text(x + 70, y, W - 90, HordeJson.str(horde, "hordeDescription", ""), s -> horde.addProperty("hordeDescription", s));
+        text(x + 70, y, W - 90 - 116, HordeJson.str(horde, "hordeDescription", ""), s -> horde.addProperty("hordeDescription", s));
+        // 2.3 — Fiche « Le mode » (textes du créateur, ou générés depuis la config)
+        button(x + W - 132, y, 112, "📖 " + t("info.edit.button"), () -> { if (minecraft != null) minecraft.setScreen(new ModeInfoEditScreen(this, horde, this::changed)); });
         y += 24;
         // Difficulté affichée (étoiles) + niveaux de difficulté autorisés au lancement
         flow(x, y);
@@ -3085,6 +3087,9 @@ public class HordeEditorScreen extends Screen {
         return HordeJson.str(o, "entity_type", "") + "|" + th;
     }
 
+    /** 2.3 — Grille des rôles du thème : montagne (false) ou habillage des façades (true). */
+    private static boolean conqFaceRoles;
+
     private void conqThemes(JsonObject c, int x, int y) {
         var builtIn = com.wavesurvivor.horde.conquest.gen.FortressTheme.builtIn();
         conqTheme = Math.floorMod(conqTheme, builtIn.size());
@@ -3112,7 +3117,57 @@ public class HordeEditorScreen extends Screen {
             e.setHint(Component.literal("§8" + fitText(def.startsWith("minecraft:") ? def.substring(10) : def, fw - 8)));
             e.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(t("ui.conq.role." + r) + "\n§7" + t("ui.conq.theme_default") + " §f" + def)));
         }
-        hint(x, y + 5 * 22 + 4, t("ui.conq.hint_themes"));
+        // 2.3 — Montagne : interrupteur global (toute la horde) et poids des modèles de bâtiment pour ce thème
+        int my = y + 5 * 22 + 2;
+        boolean mt = HordeJson.bool(c, "mountain", true);
+        button(x, my, 110, t("ui.conq.mountain") + (mt ? t("ui.oui_f7a6") : t("ui.non_0835")), () -> { c.addProperty("mountain", !mt); changed(); init(); })
+                .setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(t("ui.conq.mountain_tip"))));
+        label(x + 118, my + 5, "§7" + t("ui.conq.models"));
+        JsonObject mo = HordeJson.obj(o, "models");
+        int mx = x + 122 + font.width(t("ui.conq.models"));
+        for (String m : com.wavesurvivor.horde.conquest.gen.FortressTheme.MODELS) {
+            if ("pyramid".equals(m) && !com.wavesurvivor.horde.conquest.gen.FortressGen.pyramidAllowed(base.id)) continue;
+            label(mx, my + 5, "§f" + t("ui.conq.model." + m));
+            mx += font.width(t("ui.conq.model." + m)) + 4;
+            intBox(mx, my, 24, HordeJson.num(mo, m, 1), v -> { mo.addProperty(m, Math.max(0, Math.min(100, v))); changed(); });
+            mx += 32;
+        }
+        // 2.3 — Rôles de la montagne ou de l'habillage des façades (même grille 3 × 3, bouton pour basculer) et annexes
+        int ry0 = my + 24;
+        boolean fset = conqFaceRoles;
+        label(x, ry0 + 2, "§6" + t(fset ? "ui.conq.froles" : "ui.conq.mroles"));
+        button(x + 8 + font.width(t(fset ? "ui.conq.froles" : "ui.conq.mroles")), ry0 - 3, 110, "⇄ " + t(fset ? "ui.conq.mroles" : "ui.conq.froles"),
+                () -> { conqFaceRoles = !conqFaceRoles; init(); });
+        ry0 += 12;
+        String[] mroles = fset ? com.wavesurvivor.horde.conquest.gen.FortressTheme.FROLES : com.wavesurvivor.horde.conquest.gen.FortressTheme.MROLES;
+        for (int i = 0; i < mroles.length; i++) {
+            String r = mroles[i];
+            int cx = x + (i / 3) * (colW + 4), ry = ry0 + (i % 3) * 22;
+            label(cx, ry + 5, "§7" + fitText(t("ui.conq.role." + r), lw - 4));
+            String def0 = fset ? com.wavesurvivor.horde.conquest.gen.FortressTheme.fDefault(base.id, r) : com.wavesurvivor.horde.conquest.gen.FortressTheme.mDefault(base.id, r);
+            String def = def0.isEmpty() ? (fset ? "→ " + com.wavesurvivor.horde.conquest.gen.FortressTheme.fFallback(r) : "—") : def0;
+            String val = HordeJson.str(o, r, "");
+            String shown = val.isBlank() ? def0 : val;
+            if (shown.startsWith("minecraft:")) itemIcon(cx + lw, ry, shown);
+            int fw = colW - lw - 22;
+            EditBox e = text(cx + lw + 19, ry + 1, fw, val, v -> { if (v.isBlank()) o.remove(r); else o.addProperty(r, v.trim()); });
+            e.setHint(Component.literal("§8" + fitText(def.startsWith("minecraft:") ? def.substring(10) : def, fw - 8)));
+            e.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(t("ui.conq.role." + r) + "\n§7" + t("ui.conq.theme_default") + " §f"
+                    + def + ("m_tree".equals(r) ? "\n§7" + t("ui.conq.tree_tip") : ""))));
+        }
+        int ay = ry0 + 3 * 22 + 2;
+        label(x, ay + 5, "§7" + t("ui.conq.annexes"));
+        JsonObject an = HordeJson.obj(c, "annexes");
+        int ax = x + 4 + font.width(t("ui.conq.annexes"));
+        java.util.List<String> aids = new java.util.ArrayList<>(com.wavesurvivor.horde.conquest.gen.FortressGen.ANNEXES.keySet());
+        aids.add("none");
+        for (String id : aids) {
+            label(ax, ay + 5, "§f" + t("ui.conq.annex." + id));
+            ax += font.width(t("ui.conq.annex." + id)) + 4;
+            intBox(ax, ay, 24, HordeJson.num(an, id, "garden".equals(id) ? 1 : 0), v -> { an.addProperty(id, Math.max(0, Math.min(1000, v))); changed(); });
+            ax += 32;
+        }
+        hint(x, ay + 26, t("ui.conq.hint_themes") + " " + t("ui.conq.models_tip") + " " + t("ui.conq.annexes_tip"));
     }
 
     // ─── Bénédictions en Conquête ───
@@ -4520,6 +4575,18 @@ public class HordeEditorScreen extends Screen {
         y += 22;
         toggle(x, y, half, t("ui.inv.doors_open"), inv, "openDoors", true);
         toggle(x + half + 4, y, half, t("ui.inv.doors_break"), inv, "breakDoors", true);
+        y += 22;
+        // 2.3 — Biomes : l'invasion n'est tirée que pour les villages de ces biomes (vide = partout)
+        label(x, y + 3, t("ui.inv.biomes"));
+        java.util.List<String> curB = new java.util.ArrayList<>();
+        if (inv.has("biomes") && inv.get("biomes").isJsonArray()) for (var e : inv.getAsJsonArray("biomes")) curB.add(e.getAsString());
+        else curB.addAll(com.wavesurvivor.horde.invasion.InvasionBiomes.defaults(HordeJson.str(horde, "hordeName", "")));
+        tip(text(x + 60, y, Math.min(330, W - 90), String.join(", ", curB), v -> {
+            com.google.gson.JsonArray arr = new com.google.gson.JsonArray();
+            for (String part : v.split(",")) if (!part.isBlank()) arr.add(part.trim());
+            inv.add("biomes", arr);
+            changed();
+        }), "ui.inv.biomes_tip");
         y += 22;
         if (vanilla) {
             flow(x, y);

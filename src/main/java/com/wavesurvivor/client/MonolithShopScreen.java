@@ -95,8 +95,8 @@ public class MonolithShopScreen extends Screen {
 
     private static String markerName(com.wavesurvivor.network.KingdomMapPackets.Marker m) {
         if (m.type() == 1) {
-            return WSLang.t("ui.shop.map.def." + switch (m.extra()) {
-                case 0 -> "archer"; case 1 -> "mage"; case 2 -> "shrine"; case 3 -> "barracks"; case 4 -> "collector"; default -> "workshop"; });
+            var kinds = com.wavesurvivor.horde.kingdom.DefenseBlock.Kind.values();   // 2.3 (6b) : tous les types
+            return WSLang.t("ui.shop.map.def." + kinds[Math.max(0, Math.min(kinds.length - 1, m.extra()))].name().toLowerCase(java.util.Locale.ROOT));
         }
         return WSLang.t("ui.shop.map.m" + m.type());
     }
@@ -247,14 +247,18 @@ public class MonolithShopScreen extends Screen {
         // Onglets (Défense regroupe Tours, Murs et Pièges ; l'ancien onglet 2 « Remparts » n'est plus affiché)
         String[] tabs = {"ui.shop.tab_upgrades", "ui.shop.tab_defense", "ui.shop.tab_town", "ui.shop.tab_roles"};
         int[] tabIds = {0, 1, 3, 4};
-        if (tab == 2) { tab = 1; defSub = 1; }
+        if (tab == 2 || tab == 1) tab = 0;   // 2.3 : l'onglet Défense ouvre l'écran Construire
         int nTabs = state.townTier > 0 ? 4 : 1;   // horde classique : seulement les améliorations du Monolithe
         if (state.townTier <= 0) tab = 0;
         int tw = (PANEL_W - 16 - (nTabs - 1) * 4) / nTabs;
         for (int i = 0; nTabs > 1 && i < nTabs; i++) {
             final int t = tabIds[i];
             addRenderableWidget(Button.builder(Component.literal((tab == t ? "§e§l" : "§7") + WSLang.t(tabs[i])),
-                    b -> { tab = t; init(); }).bounds(left + 8 + i * (tw + 4), top + 42, tw, 18).build());
+                    b -> {
+                        if (t == 1) { NetworkHandler.CHANNEL.sendToServer(new com.wavesurvivor.network.BuildPackets.Open("kingdom")); return; }
+                        tab = t;
+                        init();
+                    }).bounds(left + 8 + i * (tw + 4), top + 42, tw, 18).build());
         }
 
         int y0 = top + 66;
@@ -290,23 +294,23 @@ public class MonolithShopScreen extends Screen {
             int yd = y0 + 20;
             if (defSub == 0) {
                 for (int i = 0; i < DEF_IDS.length; i++) {
-                    buyButton(left + PANEL_W - 92, yd + i * TOWER_ROW + 2, 82, KingdomDefenses.BUY[i], 10 + i,
+                    buyButton(left + PANEL_W - 92, yd + i * TOWER_ROW + 2, 82, KingdomDefenses.buyPrice(i), 10 + i,
                             WSLang.c("kingdom.defense.desc." + DEF_IDS[i]), have);
                 }
                 // Brasier des Offrandes (+ 20 Bois et 20 Pierre du trésor)
-                buyButton(left + PANEL_W - 92, yd + DEF_IDS.length * TOWER_ROW + 2, 82, KingdomDefenses.BRAZIER_COST, 24,
-                        WSLang.c("kingdom.brazier.shop_tip", KingdomDefenses.BRAZIER_WOOD, KingdomDefenses.BRAZIER_STONE), have);
+                buyButton(left + PANEL_W - 92, yd + DEF_IDS.length * TOWER_ROW + 2, 82, KingdomDefenses.brazierCost(), 24,
+                        WSLang.c("kingdom.brazier.shop_tip", KingdomDefenses.brazierWood(), KingdomDefenses.brazierStone()), have);
             } else if (defSub == 1) {
-                buyButton(left + PANEL_W - 92, yd + 4, 82, KingdomDefenses.RAMPART_COST, 20, WSLang.c("kingdom.rampart.desc"), have);
-                buyButton(left + PANEL_W - 92, yd + DEF_ROW + 4, 82, KingdomDefenses.GATE_COST, 21, WSLang.c("kingdom.gate.desc"), have);
+                buyButton(left + PANEL_W - 92, yd + 4, 82, KingdomDefenses.rampartCost(), 20, WSLang.c("kingdom.rampart.desc"), have);
+                buyButton(left + PANEL_W - 92, yd + DEF_ROW + 4, 82, KingdomDefenses.gateCost(), 21, WSLang.c("kingdom.gate.desc"), have);
                 // Bâtisseur : charge de démolition (1 par vague)
                 if (amBuilder()) {
-                    buyButton(left + PANEL_W - 92, yd + 2 * DEF_ROW + 4, 82, KingdomDefenses.CHARGE_COST, 22,
+                    buyButton(left + PANEL_W - 92, yd + 2 * DEF_ROW + 4, 82, KingdomDefenses.chargeCost(), 22,
                             WSLang.c("kingdom.charge.tooltip"), have);
                 }
             } else if (defSub == 3) {
                 for (int i = 0; i < 2; i++) {
-                    buyButton(left + PANEL_W - 92, yd + i * DEF_ROW + 4, 82, KingdomDefenses.ENGINE_COST[i], 25 + i,
+                    buyButton(left + PANEL_W - 92, yd + i * DEF_ROW + 4, 82, KingdomDefenses.engineCost(i), 25 + i,
                             WSLang.c(i == 0 ? "rift.engine.desc.catapult" : "rift.engine.desc.ballista"), have);
                 }
                 // 2.1 : pont vers l'île minière (bois + pierre du trésor, pas d'émeraudes)
@@ -329,7 +333,7 @@ public class MonolithShopScreen extends Screen {
                 addRenderableWidget(bm);
             } else {
                 for (int i = 0; i < 5; i++) {
-                    buyButton(left + PANEL_W - 92, yd + i * DEF_ROW + 4, 82, KingdomDefenses.TRAP_COST[i], 30 + i,
+                    buyButton(left + PANEL_W - 92, yd + i * DEF_ROW + 4, 82, KingdomDefenses.trapCost(i), 30 + i,
                             WSLang.c("kingdom.trap.desc." + TRAP_IDS[i]), have);
                 }
             }
@@ -351,7 +355,7 @@ public class MonolithShopScreen extends Screen {
                 out.active = mapZoom < 2;
                 in.active = mapZoom > 0;
                 // Boussole du Royaume (64 ◆, prix fixe)
-                buyButton(left + 250, top + PANEL_H - 50, 80, KingdomDefenses.COMPASS_COST, 23, WSLang.c("compass.shop_tip"), have);
+                buyButton(left + 250, top + PANEL_H - 50, 80, KingdomDefenses.compassCost(), 23, WSLang.c("compass.shop_tip"), have);
             } else {
             // Mairie : bouton d'amélioration (actif si toutes les ressources sont là)
             boolean maxed = state.townTier >= com.wavesurvivor.horde.kingdom.KingdomCosts.TOWN_MAX;
@@ -500,7 +504,7 @@ public class MonolithShopScreen extends Screen {
                 itemRow(g, yd + DEF_IDS.length * TOWER_ROW, TOWER_ROW, br, "§f§l" + br.getHoverName().getString(), WSLang.t("kingdom.defense.desc.brazier"));
             } else if (defSub == 1) {
                 ItemStack ramp = new ItemStack(ModItems.KINGDOM_RAMPART_ITEM.get());
-                itemRow(g, yd, DEF_ROW, ramp, "§f§l" + ramp.getHoverName().getString() + " §7×" + KingdomDefenses.RAMPART_COUNT,
+                itemRow(g, yd, DEF_ROW, ramp, "§f§l" + ramp.getHoverName().getString() + " §7×" + KingdomDefenses.rampartCount(),
                         WSLang.t("kingdom.rampart.desc"));
                 ItemStack gate = new ItemStack(ModItems.KINGDOM_GATE_ITEM.get());
                 itemRow(g, yd + DEF_ROW, DEF_ROW, gate, "§f§l" + gate.getHoverName().getString(), WSLang.t("kingdom.gate.desc"));
@@ -867,7 +871,7 @@ public class MonolithShopScreen extends Screen {
         int y = y0 + 52;
         for (com.wavesurvivor.horde.kingdom.KingdomCosts.Cost c : com.wavesurvivor.horde.kingdom.KingdomCosts.townHall(t + 1)) {
             int have = p == null ? 0 : com.wavesurvivor.horde.kingdom.KingdomCosts.have(p, c, cur);
-            ItemStack icon = new ItemStack(c.isCurrency() ? cur : c.icon());
+            ItemStack icon = UiKit.stack(ResourceStyle.icon(c.res().ordinal()));   // 2.3 : style commun des ressources
             g.fill(left + 12, y - 2, left + PANEL_W - 12, y + 18, 0x30FFFFFF);
             g.renderItem(icon, left + 16, y);
             String name = c.label().getString();

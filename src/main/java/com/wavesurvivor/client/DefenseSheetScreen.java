@@ -99,6 +99,12 @@ public class DefenseSheetScreen extends Screen {
             addRenderableWidget(Button.builder(Component.literal(WSLang.t(kind() == DefenseBlock.Kind.WORKSHOP ? "sheet.open_workshop" : "sheet.open_storage")),
                     bt -> act("open", "")).bounds(left + 8, top + H - 48, W - 16, 16).build());
         }
+        // 2.3 (6c) — action spéciale : Cloche (rappel de la garnison), Phare (Pierre de rappel), Autel (bénédiction)
+        if (kind() == DefenseBlock.Kind.ALARM_BELL || kind() == DefenseBlock.Kind.RECALL_BEACON || kind() == DefenseBlock.Kind.BLESSING_ALTAR
+                || kind() == DefenseBlock.Kind.MARKET) {   // Marché : ouvre l'écran d'échange
+            addRenderableWidget(Button.builder(Component.literal(WSLang.t("sheet.special." + kindId())), bt -> act("special", ""))
+                    .bounds(left + 8, top + H - 48, W - 16, 16).build());
+        }
         // Réparer · Démonter · Fermer
         int by = top + H - 26;
         Button rep = addRenderableWidget(Button.builder(Component.literal(WSLang.t("sheet.repair", s.repairCost)), bt -> act("repair", ""))
@@ -117,7 +123,7 @@ public class DefenseSheetScreen extends Screen {
         int cx = x;
         for (DefenseSheetPackets.Cost c : l) {
             var res = KingdomTreasury.Res.values()[Math.max(0, Math.min(KingdomTreasury.Res.values().length - 1, c.res()))];
-            ItemStack icon = new ItemStack(new KingdomCosts.Cost(res, c.count()).icon());
+            ItemStack icon = UiKit.stack(ResourceStyle.icon(res.ordinal()));   // 2.3 : style commun des ressources
             g.pose().pushPose();
             g.pose().translate(cx, y, 0);
             g.pose().scale(0.75f, 0.75f, 1f);
@@ -162,9 +168,9 @@ public class DefenseSheetScreen extends Screen {
         if (s.level == 1) {
             g.drawString(font, "§e" + WSLang.t("sheet.next_level"), left + 10, uy + 2, 0xFFFFFFFF);
             costLine(g, s.next, left + 10, uy + 14, W - 110);
-            if (s.townTier < 2) g.drawString(font, "§c" + WSLang.t("sheet.need_town", 2), left + 10, uy + 30, 0xFFFFFFFF);
+            if (s.townTier < 2) g.drawString(font, "§c" + WSLang.t(s.hearth ? "hearth.need_level" : "sheet.need_town", 2), left + 10, uy + 30, 0xFFFFFFFF);
         } else if (s.level == 2) {
-            g.drawString(font, "§e" + WSLang.t("sheet.pick_variant") + (s.townTier < 3 ? " §c" + WSLang.t("sheet.need_town", 3) : ""), left + 10, uy + 2, 0xFFFFFFFF);
+            g.drawString(font, "§e" + WSLang.t("sheet.pick_variant") + (s.townTier < 3 ? " §c" + WSLang.t(s.hearth ? "hearth.need_level" : "sheet.need_town", 3) : ""), left + 10, uy + 2, 0xFFFFFFFF);
             int cw = (W - 24) / 3;
             for (int i = 0; i < s.variants.size(); i++) {
                 var v = s.variants.get(i);
@@ -199,8 +205,11 @@ public class DefenseSheetScreen extends Screen {
 
     /** Lignes de description (8 au plus). */
     private List<FormattedCharSequence> descLines() {
-        List<FormattedCharSequence> l = font.split(Component.literal(WSLang.t("kingdom.defense.desc." + kindId()).replaceAll("§.", "")), W - 20);
-        return l.size() > 8 ? l.subList(0, 8) : l;
+        List<FormattedCharSequence> l = new java.util.ArrayList<>(font.split(Component.literal(WSLang.t("kingdom.defense.desc." + kindId()).replaceAll("§.", "")), W - 20));
+        if (l.size() > 6) l = new java.util.ArrayList<>(l.subList(0, 6));
+        if (s.info != null && !s.info.isEmpty()) for (String line : s.info.split("\n"))   // infos du serveur (production…)
+            l.addAll(font.split(Component.literal(line), W - 20));
+        return l.size() > 10 ? l.subList(0, 10) : l;
     }
 
     /** Lignes de l'effet de la spécialisation (3 au plus). */

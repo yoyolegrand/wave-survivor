@@ -101,6 +101,10 @@ public final class FortressBuilder {
                 if (i >= blocks.size() && j >= connect.size() && !finished) {
                     finished = true;
                     WaveSurvivorMod.LOGGER.info("[Conquête] Forteresse {} posée ({} blocs).", gen.n, blocks.size());
+                    // 2.3 : sources de lumière revérifiées une fois tout posé (sinon des lanternes restaient sombres sous la montagne)
+                    var light = level.getChunkSource().getLightEngine();
+                    for (int k = 0; k < blocks.size(); k++)
+                        if (states.get(k).getLightEmission() > 0) light.checkBlock(BlockPos.of(blocks.get(k)[0]));
                     if (onDone != null) onDone.run();
                 }
                 return n;
@@ -154,6 +158,11 @@ public final class FortressBuilder {
 
     /** Vide la boîte [min, max] (blocs et entités sauf joueurs), sauf ce qui est dans {@code keep} (pont de la forteresse suivante). */
     public static void erase(ServerLevel level, BlockPos min, BlockPos max, AABB keep, Runnable onDone) {
+        erase(level, min, max, keep, null, onDone);
+    }
+
+    /** Idem, sans toucher aux blocs que {@code keepFn} veut garder (la forteresse suivante, montagne comprise, là où les deux se touchent). */
+    public static void erase(ServerLevel level, BlockPos min, BlockPos max, AABB keep, java.util.function.Predicate<BlockPos> keepFn, Runnable onDone) {
         TASKS.addLast(new Task() {
             int x = min.getX(), y = max.getY(), z = min.getZ();   // du haut vers le bas (rien ne tombe)
             boolean finished, entitiesDone;
@@ -171,7 +180,7 @@ public final class FortressBuilder {
                 // Un bloc déjà vide ne coûte presque rien : 16 cases vides comptent pour 1 dans le budget
                 while (n < budget && y >= min.getY()) {
                     p.set(x, y, z);
-                    boolean kept = keep != null && keep.contains(x + 0.5, y + 0.5, z + 0.5);
+                    boolean kept = (keep != null && keep.contains(x + 0.5, y + 0.5, z + 0.5)) || (keepFn != null && keepFn.test(p));
                     if (!kept && !level.getBlockState(p).isAir()) {
                         if (level.getBlockEntity(p) instanceof com.wavesurvivor.warforge.WarForgeBlockEntity wf) wf.returnToOwner(level);   // objet oublié sur la forge : rendu
                         if (level.getBlockEntity(p) instanceof net.minecraft.world.Container c) c.clearContent();   // un coffre ne lâche rien

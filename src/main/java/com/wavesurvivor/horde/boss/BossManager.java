@@ -109,6 +109,7 @@ public class BossManager {
             bar.addPlayer(p);
         }
         ACTIVE_BARS.put(spawned.getUUID(), bar);
+        lastSpawned = spawned.getUUID();
 
         // Difficulté « Boss 2.0 » : mise à l'échelle, phases, anti-exploitation, bouclier, plafond de dégâts, affixes
         BossDirector.register(spawned, boss);
@@ -224,6 +225,11 @@ public class BossManager {
     public static boolean isBoss(UUID uuid) {
         return ACTIVE_BARS.containsKey(uuid);
     }
+
+    private static UUID lastSpawned;
+
+    /** 2.3 — Identifiant du dernier boss apparu par {@link #spawnBoss} (garde-fou de phase : suivi et réapparition). */
+    public static UUID lastSpawnedId() { return lastSpawned; }
 
     /** 2.2 — Boss vivants qui ont une barre (boss d'assaut du Kingdom / Siège compris : ils ne sont pas dans MobRegistry). */
     public static java.util.Set<UUID> activeBossIds() {

@@ -76,6 +76,8 @@ public final class RiftManager {
     private static boolean skyWon = false;
     private static String skyForced = null;
     private static long startAt = -1, endAt = -1;
+    /** 2.3 — Début de la Faille (records : durée de la partie). */
+    private static long runStartTick = -1;
     private static int lastWave;
     /** Joueurs inscrits au départ de la Horde (les autres, arrivés en cours de route, attendent la vague suivante). */
     private static final Set<UUID> registered = new HashSet<>();
@@ -342,6 +344,9 @@ public final class RiftManager {
 
     /** Ferme la Faille : renvoie tout le monde chez soi, vide l'île et libère les chunks. */
     public static void stop(MinecraftServer server) {
+        com.wavesurvivor.horde.watchdog.PhaseWatchdog.end("rift");   // 2.3
+        watched = Phase.NONE;
+        runStartTick = -1;
         riftBosses = 0;
         com.wavesurvivor.horde.renaissance.RiftLegacy.resetRun();
         com.wavesurvivor.item.RiftRelics.resetRun();   // marques du Trophée du Titan
@@ -790,6 +795,7 @@ public final class RiftManager {
     private static void flow(MinecraftServer server, long now) {
         ServerLevel rd = server.getLevel(RIFT_DIM);
         if (rd == null) return;
+        watch(now);   // 2.3 : garde-fou de phase
         // Retours après une mort
         if (!reviveAt.isEmpty() && now % 10 == 0) {
             for (UUID id : new ArrayList<>(reviveAt.keySet())) {
@@ -911,6 +917,7 @@ public final class RiftManager {
             return;
         }
         phase = Phase.HORDE;
+        if (runStartTick < 0) runStartTick = server.getTickCount();
         if (resuming != null) {   // la vague sauvegardée redémarre dans 5 s ; Monolithe et compteurs retrouvés
             RiftSession s = resuming;
             resuming = null;
@@ -927,6 +934,7 @@ public final class RiftManager {
     private static void defeat(MinecraftServer server, ServerLevel rd) {
         WaveSurvivorMod.LOGGER.info("[Faille] Défaite : plus aucun joueur debout.");
         tellAll(rd, WSLang.t("rift.defeat"));
+        recordEnd(server, false);   // 2.3
         riftPayout(server, rd, false);   // PR des phases acquises (la Faille paie elle-même : pas de double versement)
         com.wavesurvivor.horde.renaissance.RenaissanceRewards.consumeDefeat();
         toEnding(server, rd, false);
@@ -1152,6 +1160,30 @@ public final class RiftManager {
         tellAll(rd, WSLang.t("rift.next_counter"));
         phase = Phase.INTERLUDE;
         interludeAt = server.getTickCount() + Math.max(3, settings().interludeSeconds) * 20L;
+    }
+
+    /** 2.3 — Records de la fiche « Le mode » (joueurs inscrits encore connectés). */
+    private static void recordEnd(MinecraftServer server, boolean won) {
+        if (horde == null || server == null) return;
+        List<ServerPlayer> ps = new ArrayList<>();
+        for (UUID id : registered) { ServerPlayer p = server.getPlayerList().getPlayer(id); if (p != null) ps.add(p); }
+        com.wavesurvivor.horde.stats.ModeRecords.end(ps, horde.hordeName, won, runStartTick > 0 ? server.getTickCount() - runStartTick : 0, 0, true);
+        runStartTick = -1;
+    }
+
+    /** 2.3 — Nombre d'assauts prévus pour le Siège (garde-fou de phase). */
+    public static int siegePlanned() { return Math.max(1, settings().siegeAssaults); }
+
+    /** 2.3 — Dernière phase vue par le garde-fou. */
+    private static Phase watched = Phase.NONE;
+
+    /** 2.3 — Garde-fou : l'intermède (seule phase de la Faille sans fin garantie par les joueurs) est surveillé ; il peut être abrégé. */
+    private static void watch(long now) {
+        if (phase == watched) return;
+        watched = phase;
+        if (phase == Phase.INTERLUDE)
+            com.wavesurvivor.horde.watchdog.PhaseWatchdog.phase("rift", "interlude>" + nextPhase.name().toLowerCase(java.util.Locale.ROOT), 0, 0, () -> interludeAt = 0);
+        else com.wavesurvivor.horde.watchdog.PhaseWatchdog.end("rift");
     }
 
     /** Vrai pendant le Siège sur le moteur du Kingdom (Porte invulnérable, pas de Catalyseur, présages à plusieurs Portes retirés). */
@@ -1456,6 +1488,7 @@ public final class RiftManager {
 
     private static void finalVictory(MinecraftServer server, ServerLevel rd) {
         tellAll(rd, WSLang.t("rift.victory"));
+        recordEnd(server, true);   // 2.3
         double[] titanAt = RiftTitan.deathPos();   // avant que le Titan soit retiré
         finalRewards(server, rd);
         toEnding(server, rd, true);

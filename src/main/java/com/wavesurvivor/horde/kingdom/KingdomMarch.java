@@ -55,13 +55,7 @@ final class KingdomMarch {
         Vec3 lastPos;
         int stillTicks;
         int unstuckTries;
-        /** 2.2 — Meilleure distance au Monolithe atteinte, et temps passé sans s'en rapprocher (unité qui bouge sans avancer). */
-        double bestDist = Double.MAX_VALUE;
-        int noProgress;
     }
-
-    /** 2.2 — Sans se rapprocher du Monolithe pendant ce temps (ticks) : téléportée en avant sur son chemin. */
-    private static final int NO_PROGRESS_TP = 20 * 20;
 
     private static final List<List<BlockPos>> LANES = new ArrayList<>();
     private static final Map<UUID, UnitState> UNITS = new HashMap<>();
@@ -338,26 +332,19 @@ final class KingdomMarch {
                 }
             }
 
-            // 2.2 — Bouge sans avancer (IA de boss d'un autre mod, sauts des slimes…) : 20 s sans se rapprocher du Monolithe
-            // → téléportée au point suivant de son chemin, avec particules d'apparition
-            double dc = Math.sqrt(m.distanceToSqr(c));
-            if (dc < st.bestDist - 1.5) { st.bestDist = dc; st.noProgress = 0; }
-            else st.noProgress += 10;
-            if (st.noProgress >= NO_PROGRESS_TP) {
-                st.noProgress = 0;
-                int next = Math.min(s.wp + 1, lane.size() - 1);
-                BlockPos to = lane.get(next);
-                if (to.distSqr(center) < m.blockPosition().distSqr(center)) {
-                    int ty = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, to.getX(), to.getZ());
-                    level.sendParticles(ParticleTypes.PORTAL, m.getX(), m.getY() + 1, m.getZ(), 30, 0.4, 0.8, 0.4, 0.3);
-                    m.teleportTo(to.getX() + 0.5, ty, to.getZ() + 0.5);
-                    m.getNavigation().stop();
-                    level.sendParticles(ParticleTypes.REVERSE_PORTAL, to.getX() + 0.5, ty + 1, to.getZ() + 0.5, 40, 0.4, 0.9, 0.4, 0.05);
-                    level.playSound(null, to.getX(), ty, to.getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 0.7f, 1.1f);
-                    if (id.equals(s.leader)) { s.wp = next; s.wpSince = level.getGameTime(); }
-                    st.bestDist = Math.sqrt(m.distanceToSqr(c));
-                    st.lastPos = m.position();
-                }
+            // 2.3 — Bouge sans avancer (IA de boss d'un autre mod, sauts des slimes…) : garde-fou de phase, avertissements gradués
+            // (1 : point suivant du chemin ; 2 : copie de l'unité / boss téléporté ; 3 : unité retirée / boss amené au Monolithe)
+            int next = Math.min(s.wp + 1, lane.size() - 1);
+            BlockPos to = lane.get(next);
+            if (to.distSqr(center) >= m.blockPosition().distSqr(center)) to = center;   // jamais en arrière
+            if (com.wavesurvivor.horde.watchdog.StuckTracker.check("kingdom", KingdomManager.watchPhase(), level, m, c,
+                    new Vec3(to.getX() + 0.5, to.getY(), to.getZ() + 0.5), engage, 10)) {
+                drop(id, st);   // remplacée ou retirée : la copie éventuelle est reprise comme une nouvelle unité
+                continue;
+            }
+            if (id.equals(s.leader) && m.position().distanceToSqr(Vec3.atBottomCenterOf(to)) < 9 && s.wp < next) {
+                s.wp = next;   // téléportée sur le point suivant : le chef continue de là
+                s.wpSince = level.getGameTime();
             }
         }
 

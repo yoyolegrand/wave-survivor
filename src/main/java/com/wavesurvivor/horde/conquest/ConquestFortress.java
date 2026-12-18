@@ -30,9 +30,10 @@ public final class ConquestFortress {
 
     public BlockPos world(int x, int y, int z) { return origin.offset(x, y, z); }
 
-    public BlockPos min() { return origin; }
+    /** Coin bas de l'emprise réelle (2.3 : la montagne déborde de la grille, coordonnées locales négatives). */
+    public BlockPos min() { int[] b = gen.bounds(); return origin.offset(b[0], b[1], b[2]); }
 
-    public BlockPos max() { return origin.offset(gen.sizeX - 1, gen.sizeY - 1, gen.sizeZ - 1); }
+    public BlockPos max() { int[] b = gen.bounds(); return origin.offset(b[3], b[4], b[5]); }
 
     /** Bout extérieur du pont (là où arrive l'équipe), sur les planches. */
     public BlockPos bridgeEnd() { return world(gen.bridgeX, gen.bridgeY, gen.bridgeZ); }
@@ -42,6 +43,11 @@ public final class ConquestFortress {
 
     /** Centre du sommet (dalle de runes du Monolithe), au niveau du sol de l'arène. */
     public BlockPos summit() { return world(gen.summitX, gen.summitY, gen.summitZ); }
+
+    /** 2.3 — Vrai si cette forteresse pose un bloc à cette position (à ne pas effacer avec la précédente). */
+    public boolean wants(BlockPos p) {
+        return gen.getAny(p.getX() - origin.getX(), p.getY() - origin.getY(), p.getZ() - origin.getZ()) != null;
+    }
 
     public AABB box() {
         BlockPos a = min(), b = max();

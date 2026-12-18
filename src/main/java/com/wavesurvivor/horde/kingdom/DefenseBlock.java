@@ -27,7 +27,10 @@ import java.util.List;
  */
 public class DefenseBlock extends Block implements net.minecraft.world.level.block.EntityBlock {
 
-    public enum Kind { ARCHER, MAGE, SHRINE, BARRACKS, COLLECTOR, WORKSHOP }
+    /** 2.3 (6b) : Baliste, Mortier, Tour de flammes, Tour de guet, Tour arcanique ajoutés à la suite (l'ordre sert d'identifiant réseau). */
+    public enum Kind { ARCHER, MAGE, SHRINE, BARRACKS, COLLECTOR, WORKSHOP, BALLISTA, MORTAR, FLAME, WATCHTOWER, ARCANE,
+        // 2.3 (6c) : soutien, économie, utilitaires
+        INFIRMARY, ALARM_BELL, GARRISON_BANNER, SAWMILL, QUARRY, MINE, WAREHOUSE, MARKET, RECALL_BEACON, BLESSING_ALTAR }
 
     private final Kind kind;
 
@@ -63,6 +66,8 @@ public class DefenseBlock extends Block implements net.minecraft.world.level.blo
                 }
                 return;
             }
+            // 2.3 — Défense posée dans la zone d'un foyer (hors claim du Kingdom) : elle appartient au foyer
+            if (com.wavesurvivor.horde.hearth.HearthService.placeDefense(sl, pos, kind, placer, stack)) return;
             KingdomDefenses.register(sl, pos, kind, placer);
         }
     }

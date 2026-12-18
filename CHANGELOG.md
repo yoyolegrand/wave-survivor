@@ -1,5 +1,99 @@
 # Changelog
 
+## 2.3.0 — Hearths & Mountains
+
+### 🛡 Stability
+- ⏱ **Phase watchdog**: every mode with phases (Kingdom, Rift Siege, Rift interludes, Invasions, Conquest) is now watched. A unit that stops making progress is moved forward on its path, then replaced by an identical copy, then removed; a boss is moved forward, then brought to its target, and is never replaced or removed. A phase that runs far too long with nothing happening moves on, an extra assault or wave is never launched, and a lost boss (gone without dying) comes back at its spawn point, never twice. Settings in `config/wavesurvivor/watchdog.json`; every action is logged as `[WS-Watchdog]` and listed by `/ws watchdog`.
+- 🩺 **`/ws doctor`** (op): checks required mods (from the IDs each horde uses), config files, unknown fields and out-of-range values, unknown entities and items, shipped Conquest rooms hidden by an old copy, stuck or saved games and watchdog interventions. Report in the chat and in `logs/wavesurvivor-doctor-<date>.txt`.
+
+### 📖 The mode sheet
+- 📖 **New "The mode" tab** at the altar and the Chained Islet: difficulty, recommended players, estimated duration, recommended gear and required mods, your record, how it works, a timeline of the game (waves and bosses, Calms and Assaults, Rift phases, Conquest steps, invasion steps), what you get and 3 tips. Everything is computed from the horde's config, including hordes made in the editor or imported.
+- 💡 **Generated tips** from the monsters (Desecrators, flyers, explosives, sappers, summoners…), the bosses' skills (with their name), chaos events, difficulty and mode.
+- 🏆 **Records per horde**: wins, best time, best wave / Assault / fortress and real average duration, which replaces the estimate once you have played.
+- ✍ **Editor**: a "The mode…" button to write your own summary, players, gear, duration and tips (or generate them from the config, then edit). Travels with exported hordes.
+- 📚 **Codex**: a new "Mode sheets" page listing every horde; invasions post a clickable link to their sheet; `/ws modeinfo <horde>`.
+
+### 🔥 Hearths (part 1: your base lives)
+- 🔥 **Hearth Core** (bell, 2 emeralds, iron block, bed): place it to found a hearth with its own zone (24 to 64 blocks), a **reserve** of Kingdom resources, defense slots and a tracked threat. Up to 3 hearths per player, guests can be invited.
+- 🏰 **Kingdom defenses at home**: buy archer and mage towers, shrines, gleaners and workshops from the Core, place them in the zone and they shoot hostile monsters around your base. Levels and specializations are paid from the reserve.
+- 📦 **Reserve**: deposit emeralds, stone, logs, iron and amethyst; withdraw them as items (−20%).
+- ⬆ **Hearth levels 1 to 5**: bigger zone, more defense slots.
+- 🕊 **Truce**: 3 days without threat, once a week. Defenses slow the threat down.
+- 🛏 **Light hearth**: your bed is tracked too, with half the threat.
+- 🏘 **Protected village**: a Core near a bell gets 10% of the emeralds spent with its villagers.
+- ⚔ **Hearth assaults**: when the threat is full, a rumor runs out or a Challenge Letter is used on the Core, an assault comes at nightfall if a member is around (otherwise it waits). After the alarm and 30 s to get ready, 3 to 6 waves (by hearth level, Easy / Normal / Hard) come through 2 or 3 entrances on the edge of the zone and march on the Core, hitting it and damaging the defenses they brush past.
+- 🏆 Repel them for RP, hearth XP and Coins in the reserve. If the Core falls the hearth is **plundered** (−25% of the reserve, defenses damaged) until you use **Repair all**; it's never destroyed. Doors open but never break.
+- 🛏 Your bed gets small groups of marauders hunting you (never right after you log in, never while you sleep).
+- 🏘 A protected village's defenses fight its invaders.
+- 🐏 **Siege units** from hearth level 3: rams batter walls, defenses and the Core, sappers blow up against walls, climbers scale them. Only blocks you placed since founding the hearth can be broken, never the terrain, and **everything is restored block by block after the assault**, chest contents included (even after a restart). `damageMode` in `hearths.json`: restore, none or real.
+- 🛡 **Garrison** (hearth level 2): barracks with 2 to 8 soldiers depending on the level, with orders (hold, defend the Core, patrol, follow you) from the new Garrison tab.
+- 🤝 **FTB Teams**: when installed, the owner's team shares the hearth.
+- 🏅 4 new achievements: found a hearth, repel an assault, repel 10, repel one without the Core losing any HP.
+- Settings in `config/wavesurvivor/hearths.json`; `/ws hearth` (op) to test.
+
+### 🏗 New Build screen
+- 🧱 **One Build screen for the Kingdom and your hearths**: categories (Defense, Walls & traps, Support, Economy, Utilities), building cards with their real cost (in red if you can't pay), how many you have and why one is locked, a detail panel with the level table and specializations, and the list of what you already built with HP bars, Repair, Move and Repair all. In the Kingdom it replaces the Defense tab of the Monolith shop.
+- 👻 **Place with a hologram**: the building's outline follows your aim with its range circle, green when it fits (room, foundations, access, zone) and red with the reason otherwise. Right-click to place (you pay then), left-click or Esc to cancel.
+- ⇄ **Move a building** and keep its level and specialization.
+- 🏹 **5 new defenses**, for the Kingdom and your hearths:
+  - **Ballista**: a heavy bolt that pierces 3 to 6 monsters in a line, 40+ blocks (flaming, chain or armor-piercing bolts).
+  - **Mortar**: lobbed shells on the tightest group, area damage, a ground marker 1 s before impact, breaks no blocks (incendiary, shrapnel or seismic).
+  - **Flame Tower**: a short cone of fire twice a second (blue flame, napalm pools or a long-range flamethrower).
+  - **Watchtower**: doesn't shoot; +10 to +20% range for nearby towers, monsters highlighted, and at a hearth the rumor comes earlier and the coming assault is revealed (Lookout: its entrances on the map; Signal: Strength and Speed for defenders on alarm; Hawk eye: +30% range).
+  - **Arcane Tower** (level 4): casts its chosen spell with Iron's Spells (fireball, lightning, icicle), or a magic ray without it.
+- 🚧 **Portcullis**: closes by itself on alarm and opens when the assault ends; right-click to open or close it. **Stakes**: a 3×3 patch that slows and hurts monsters, never players.
+- 🏥 **Support**: **Infirmary** (members who die in the zone respawn there, Regeneration around it), **Alarm Bell** (on alarm the garrison runs to the Core or Monolith, villagers take cover, Speed for defenders; call the garrison from its sheet) and **Garrison Banner** (the garrison's rally point: armor, damage and Speed for soldiers, and nearby Barracks send soldiers back faster).
+- 🪵 **Economy (hearths)**: **Sawmill**, **Quarry** and **Mine** produce Wood, Stone and Iron every game day, even while you're away (stopped during assaults and while plundered); the **Warehouse** enlarges the reserve (300 + 200 per hearth level, +400 per Warehouse level); the **Market** opens a trading screen (pick what you give and get, see the exact price) plus 1 to 3 **daily offers** drawn from villager trade tables (modded trades included, no villager needed), and earns Coins in a protected village. The more you produce, the more attacks you draw.
+- ✨ **Utilities (hearths)**: **Recall Beacon** and its **Recall Stone** (hold 5 s to go home with a progress bar, 2 Essence, 10 min cooldown) and **Blessing Altar** (members get the chosen blessing during the hearth's assaults: Common, then Rare, Epic with Fervor). At a hearth, shrines now heal the Core.
+- ⭐ **3 specializations for every new building** at level 3, e.g. Infirmary (Hospital, Apothecary, Triage), Alarm Bell (Tocsin, Rally, Quick recall), Mine (Vein, Deep tunnels, Smeltery), Warehouse (Silo, Vault, Logistics), Market (Trading post, Caravan, Brokerage), Recall Beacon (Swift beacon, Portal, Escort), Blessing Altar (Fervor, Double grace, Persistence).
+- 🏛 **Every level shows**: each new building gains real pieces as it levels up (parapets, banners, cranes, water wheels, gilding, glowing crowns…), and the Ballista, Infirmary (now 3×3), Alarm Bell (a true belfry) and Market were redrawn. Every new building now stands right on the ground. A building's sheet shows everything it produces per day.
+- 🎨 **New textures**: icons for every new building and item (Recall Stone, Challenge Letter, Rally Horn, Path Wand, Alchemist's Flask, Demolition Charge, Kingdom Compass), the Hearth Core, portcullis and stakes, plus dedicated textures on the buildings themselves (striped awning, red cross sign, roof tiles, bronze bell, sandbags, garrison banners in four colors, glowing rune stones…).
+- 🗺 **Hearth Core map**: zoom ×1 / ×2 / ×4, and only area buildings show their range. **Hearth resources** show at the top right of the screen while you're in your hearth's zone, like the Kingdom treasury.
+- 🚪 Portcullises face you when placed like doors, line up with their neighbors, and a stacked portcullis only has its beam on top.
+- 🪤 Ramparts and traps at your hearth; triggered traps stay in place and can be **rearmed** for a bit of Stone (or automatically after each assault).
+
+- 🌙 **Fixed**: quitting the game during a Kingdom or an Eternal Night horde could leave the day/night cycle off for good (time frozen, sleeping no longer skipped the night, hearths no longer produced). The original game rules are now saved in the world and restored on the next start.
+
+### 🔔 Invasions 2: village threat
+- 📈 **Village threat**: stay about thirty seconds near a village bell and the village becomes known. Its threat rises every day (faster with your Renaissance rank) and shows in a bar when you walk in. At 75%, a **rumor** warns that an attack is likely within 1 to 3 days; at 100% or when that delay runs out, the invasion comes **at nightfall** if a player is within 64 blocks, otherwise it **waits for you**. Repel it and the threat drops to 0%.
+- ☠ **Retaliation**: razing a pillager outpost (+60%), losing a horde or a Kingdom nearby (+40%) or completing a Tainted Altar ritual (+50%) makes the nearest known village a target. Killing patrol captains (−20%) and clearing outposts (−40% for the other villages) brings it down.
+- ✉ **Challenge Letter** (paper, feather, emerald and an illager banner, or from the Wandering Trader): right-click a village bell to see the invasion's mode sheet, confirm, and it comes at nightfall. One per village per day.
+- 🏜 **Invasions match the biome**: Sand Raid in deserts and badlands, Snow Pack in snowy biomes, Pillager Invasion elsewhere, also for Bad Omen. A new "Biomes" field in the editor sets it for any invasion.
+- 📒 **Notebook › Villages**: every known village with its distance, threat, rumor and invasions repelled or lost.
+- ⚙ Everything is in `invasions.json` (`threat`, `retaliation`, `challengeLetter`, `biomeSelection`, `frequencyMultiplier`), each part can be turned off. Never on Peaceful, never during another game mode, one invasion at a time, nothing runs when nobody is online. `/ws threat` (op) to test.
+
+### ⛰ Conquest: fortresses carved into the mountain
+- 🏔 **Every Conquest fortress now sits inside a mountain** built around it: a big peak behind, ridges on the sides, scree that has fallen onto the terraces, and never a sheer 20-block drop (no slope steeper than about one block per block). Same seed, same rooms: only the outside and the furnishing change.
+- 🏛 **3 building models**, drawn per fortress (weights per theme in the editor): **Tight terraces** (one façade per floor, stepping back 8 blocks, round towers), **Arcaded cliff** (a single wall with balconies and arcades, great towers, the mountain falling down its sides) and, for frost and Nether, the **Pyramid** (narrowing levels, a square keep in a notch at the top, windows cut into the rock, a frozen or magma waterfall).
+- 🔭 **Façade galleries**: behind each visible façade runs a corridor with barred arrow slits, linked to the nearest room. You see outside, nobody gets in: the lower gate stays the only way in, floor after floor.
+- 🕯 **Living corridors**: flat arches, braziers in alcoves, walled-up doors, rubble, snow or sand blown in through the slits, icicles, chains or vines, veins in the walls and themed floors. Façades weather too (snow, icicles, vines).
+- 🏠 **Rooms with a purpose**: armory, storeroom, barracks, kitchen, chapel with a stained-glass window, throne room, library and prison, each a complete set of furniture against the walls.
+- 🧱 **Dressed façades**: no more flat single-block walls. Walls fade from a dark plinth to cracked lower courses and clean stone above, with a palette per theme (editable in the editor, next to the mountain blocks). Every visible façade has three depths: plinth, buttresses every 6 blocks, string courses at each floor, recessed bays with sills, lintels and keystones (lit or dark glass, shutters on most themes), arrow slits on the ground floor, machicolations, cornice and crenellated parapet.
+- 🗼 **Towers and gate**: towers get a battered base, ring courses, arrow slits, machicolations, a flared two-tone conical roof and a spire with a lightning rod (a chain in the Nether and the Rift). The gate becomes a projecting gatehouse: arch with light voussoirs, raised portcullis, a lit bay above, banners, lanterns on chains, a pitched roof with a smoking chimney and two corner turrets.
+- ❄ **Weathering everywhere**: snow on every ledge, sill, cornice and roof in frost (ash in the Nether, moss in the ruins, sand at the foot of desert walls), icicles, vines or chains hanging under cornices and roofs, missing tiles on ruined roofs.
+- 🌷 **Themed gardens**: the garden is now the default annex, with a common layout for all 6 themes: two terraces linked by a central stair, a low wall with lantern pillars, crossing paths, 8 hedged flower beds, a two-basin octagonal fountain, a 28-block pergola, a domed gazebo, a pond, a statue and themed trees. Each theme has its own palette and touches: a lava fountain with soul braziers and embers in the Nether, sail-covered pergola, palms and an oasis in the desert, collapsed walls and a broken fountain in the ruins, chorus hedges, glowing pools and purple fireflies in the Rift.
+- 🏜 **No gravity in the Conquest**: sand, gravel and other falling blocks of the mountains and fortresses stay in place (desert islands no longer crumble into a rain of sand).
+- 🧭 **Floor monsters stay on their floor**: a monster that climbs the mountain or the roofs towards the upper floors or the summit is sent back to its floor.
+- 🏮 **Bridges**: discreet lanterns on the posts and theme banners hanging under the deck.
+- 🪙 **Every garden now hides a buried chest**, one shovel stroke under a flower bed, with sparkles rising from the ground until it is dug up.
+- 🕳 **The Lair**: about one mountain fortress in three hides a secret passage. Find the crack at the foot of a slope (a draught of dust gives it away), follow the tunnel to a domed cave… and the way closes behind you. Beat the Lair Keeper, a reinforced elite, for a blessing roulette (rare or better) for the whole team and a loot chest.
+- ⚑ **Circle of standards**: every player's custom standard now stands around the campfire of the starting island and of each survivors' camp, facing the fire (no player limit: the circle grows ring by ring).
+- 💾 **Resuming a run**: the camp chest keeps its content after quitting the world, and a run resumed past the first fortress starts at the survivors' camp instead of the starting island.
+- 🌿 **Island annex**: a clearing on the east flank whose content is drawn from a weighted list (the garden by default, more to come).
+- ⚙ A global **Mountain** switch in the editor brings back the previous look; runs saved before keep their fortress as it was until the next one. `/ws conquest gencheck all` checks every combination (same layout, slopes, no holes, single entrance).
+
+### 🏗 Building catalog
+- 💰 **Every Kingdom building price is now in `config/wavesurvivor/buildings.json`**: purchase, level 2, level 3 per specialization, Town Hall levels, ramparts, gates, traps, Offering Brazier, Rift siege engines and repairs. The file starts empty: put in it only what you want to change (shipped values in `buildings.defaults.json`), with a global `kingdomCostMultiplier`. Reloaded by `/ws reload`, and the Monolith shop shows the server's prices. A missing or invalid value keeps the shipped price, never zero. Shipped prices are exactly the same as before.
+
+### 🎨 Visuals
+- 🛡 **Rift Armor redesign**: sharper textures in the Seraph style, a third pauldron blade at tier III and a Rift tabard at every tier; new icons for all 20 pieces.
+
+### 🔧 Fixes
+- 🩺 **`/ws doctor` no longer reports false errors on the shipped Conquest horde**: the Conquest's special kit and loot entries (acid vial, ink by tier, Conquest flasks) are recognized instead of being listed as unknown items.
+- 🧭 **Hearth assaults no longer freeze on a stuck unit**: a unit counts as "arrived" only when it can actually hit the Core (not when it is stuck underground nearby), so a unit that cannot reach it is moved, then replaced, then removed within about 40 seconds. A player only holds this back when they are really fighting the unit (it targets them or they hit it recently); creative and spectator players no longer count. Units breaking the Core or a defense are never treated as stuck. Village invasions get the same fix for invaders stuck under or above the village, and a hearth wave with nothing happening moves on sooner.
+
+---
+
 ## 2.2.1 — Fixes
 
 ### 🛠 Fixes

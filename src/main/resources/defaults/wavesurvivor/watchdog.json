@@ -1,0 +1,61 @@
+{
+  "enabled": true,
+  "durationMultiplier": 2.0,
+  "frozenSeconds": 60,
+  "stuckSeconds": 20,
+  "stuckMinProgress": 1.5,
+  "bossLostSeconds": 10,
+  "modes": {
+    "kingdom": {
+      "enabled": true,
+      "expectedPhaseSeconds": 450,
+      "skipFrozenPhase": true,
+      "unstuckUnits": true,
+      "replaceUnits": true,
+      "removeUnits": true,
+      "respawnLostBoss": true,
+      "blockExtraLaunch": true
+    },
+    "rift": {
+      "enabled": true,
+      "expectedPhaseSeconds": 150,
+      "skipFrozenPhase": true,
+      "unstuckUnits": true,
+      "replaceUnits": true,
+      "removeUnits": true,
+      "respawnLostBoss": true,
+      "blockExtraLaunch": true
+    },
+    "invasion": {
+      "enabled": true,
+      "expectedPhaseSeconds": 360,
+      "skipFrozenPhase": true,
+      "unstuckUnits": true,
+      "replaceUnits": true,
+      "removeUnits": true,
+      "respawnLostBoss": true,
+      "blockExtraLaunch": true
+    },
+    "hearth": {
+      "enabled": true,
+      "expectedPhaseSeconds": 120,
+      "stuckSeconds": 13,
+      "skipFrozenPhase": true,
+      "unstuckUnits": true,
+      "replaceUnits": true,
+      "removeUnits": true,
+      "respawnLostBoss": true,
+      "blockExtraLaunch": true
+    },
+    "conquest": {
+      "enabled": true,
+      "expectedPhaseSeconds": 0,
+      "skipFrozenPhase": false,
+      "unstuckUnits": false,
+      "replaceUnits": false,
+      "removeUnits": false,
+      "respawnLostBoss": false,
+      "blockExtraLaunch": true
+    }
+  }
+}

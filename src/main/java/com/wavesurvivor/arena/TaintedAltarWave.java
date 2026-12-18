@@ -139,5 +139,6 @@ public class TaintedAltarWave {
         }
         level.playSound(null, p.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1.5f, 0.7f);
         p.displayClientMessage(Component.literal(WSLang.t(open ? "ruin.altar.done_open" : "ruin.altar.done")), true);
+        com.wavesurvivor.horde.threat.ThreatService.onTaintedAltar(level, p.blockPosition());   // 2.3 : représailles
     }
 }

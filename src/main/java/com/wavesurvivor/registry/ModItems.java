@@ -57,6 +57,44 @@ public class ModItems {
             () -> new BlockItem(ModBlocks.KINGDOM_COLLECTOR.get(), new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> KINGDOM_WORKSHOP_ITEM = ITEMS.register("kingdom_workshop",
             () -> new BlockItem(ModBlocks.KINGDOM_WORKSHOP.get(), new Item.Properties().stacksTo(16)));
+    // 2.3 (6b) : nouvelles défenses, Herse, Pieux
+    public static final RegistryObject<Item> KINGDOM_BALLISTA_ITEM = ITEMS.register("kingdom_ballista",
+            () -> new BlockItem(ModBlocks.KINGDOM_BALLISTA.get(), new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> KINGDOM_MORTAR_ITEM = ITEMS.register("kingdom_mortar",
+            () -> new BlockItem(ModBlocks.KINGDOM_MORTAR.get(), new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> KINGDOM_FLAME_ITEM = ITEMS.register("kingdom_flame_tower",
+            () -> new BlockItem(ModBlocks.KINGDOM_FLAME.get(), new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> KINGDOM_WATCHTOWER_ITEM = ITEMS.register("kingdom_watchtower",
+            () -> new BlockItem(ModBlocks.KINGDOM_WATCHTOWER.get(), new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> KINGDOM_ARCANE_ITEM = ITEMS.register("kingdom_arcane_tower",
+            () -> new BlockItem(ModBlocks.KINGDOM_ARCANE.get(), new Item.Properties().stacksTo(16)));
+    // 2.3 (6c) : soutien, économie, utilitaires ; Pierre de rappel
+    public static final RegistryObject<Item> KINGDOM_INFIRMARY_ITEM = ITEMS.register("kingdom_infirmary",
+            () -> new BlockItem(ModBlocks.KINGDOM_INFIRMARY.get(), new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> KINGDOM_ALARM_BELL_ITEM = ITEMS.register("kingdom_alarm_bell",
+            () -> new BlockItem(ModBlocks.KINGDOM_ALARM_BELL.get(), new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> KINGDOM_GARRISON_BANNER_ITEM = ITEMS.register("kingdom_garrison_banner",
+            () -> new BlockItem(ModBlocks.KINGDOM_GARRISON_BANNER.get(), new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> KINGDOM_SAWMILL_ITEM = ITEMS.register("kingdom_sawmill",
+            () -> new BlockItem(ModBlocks.KINGDOM_SAWMILL.get(), new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> KINGDOM_QUARRY_ITEM = ITEMS.register("kingdom_quarry",
+            () -> new BlockItem(ModBlocks.KINGDOM_QUARRY.get(), new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> KINGDOM_MINE_ITEM = ITEMS.register("kingdom_mine",
+            () -> new BlockItem(ModBlocks.KINGDOM_MINE.get(), new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> KINGDOM_WAREHOUSE_ITEM = ITEMS.register("kingdom_warehouse",
+            () -> new BlockItem(ModBlocks.KINGDOM_WAREHOUSE.get(), new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> KINGDOM_MARKET_ITEM = ITEMS.register("kingdom_market",
+            () -> new BlockItem(ModBlocks.KINGDOM_MARKET.get(), new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> KINGDOM_RECALL_BEACON_ITEM = ITEMS.register("kingdom_recall_beacon",
+            () -> new BlockItem(ModBlocks.KINGDOM_RECALL_BEACON.get(), new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> KINGDOM_BLESSING_ALTAR_ITEM = ITEMS.register("kingdom_blessing_altar",
+            () -> new BlockItem(ModBlocks.KINGDOM_BLESSING_ALTAR.get(), new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> RECALL_STONE = ITEMS.register("recall_stone",
+            () -> new com.wavesurvivor.horde.hearth.RecallStoneItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> KINGDOM_PORTCULLIS_ITEM = ITEMS.register("kingdom_portcullis",
+            () -> new BlockItem(ModBlocks.KINGDOM_PORTCULLIS.get(), new Item.Properties().stacksTo(64)));
+    public static final RegistryObject<Item> KINGDOM_STAKES_ITEM = ITEMS.register("kingdom_stakes",
+            () -> new com.wavesurvivor.horde.kingdom.StakesItem(ModBlocks.KINGDOM_STAKES.get(), new Item.Properties().stacksTo(16)));
     /** Kingdom : Brasier des Offrandes. */
     public static final RegistryObject<Item> OFFERING_BRAZIER_ITEM = ITEMS.register("offering_brazier",
             () -> new BlockItem(ModBlocks.OFFERING_BRAZIER.get(), new Item.Properties().stacksTo(16)));
@@ -278,6 +316,13 @@ public class ModItems {
             () -> new com.wavesurvivor.item.RiftShardItem(new Item.Properties()));
     public static final RegistryObject<Item> RELIQUAIRE_SCELLE = ITEMS.register("reliquaire_scelle",
             () -> new com.wavesurvivor.item.RelicCacheItem(new Item.Properties()));
+    /** 2.3 — Cœur du foyer (bloc). */
+    public static final RegistryObject<Item> HEARTH_CORE_ITEM = ITEMS.register("hearth_core",
+            () -> new BlockItem(ModBlocks.HEARTH_CORE.get(), new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE)));
+    /** 2.3 — Lettre de défi : clic droit sur la cloche d'un village → invasion à la tombée de la nuit. */
+    public static final RegistryObject<Item> CHALLENGE_LETTER = ITEMS.register("challenge_letter",
+            () -> new com.wavesurvivor.horde.threat.ChallengeLetterItem(new Item.Properties().stacksTo(16)
+                    .rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     /** Kingdom : Boussole du Royaume (réglée depuis la carte de la Mairie). */
     public static final RegistryObject<Item> KINGDOM_COMPASS = ITEMS.register("kingdom_compass",
             () -> new com.wavesurvivor.horde.kingdom.KingdomCompassItem(new Item.Properties().stacksTo(1)
@@ -584,6 +629,8 @@ public class ModItems {
                         output.accept(RIFT_LEGGINGS.get());
                         output.accept(RIFT_BOOTS.get());
                         output.accept(KINGDOM_COMPASS.get());
+                        output.accept(CHALLENGE_LETTER.get());
+                        output.accept(HEARTH_CORE_ITEM.get());
                         output.accept(RIFT_SHARD.get());
                         output.accept(FIOLE_NEANT.get());
                         output.accept(ELIXIR_RESISTANCE.get());
@@ -724,6 +771,23 @@ public class ModItems {
                         output.accept(KINGDOM_BARRACKS_ITEM.get());
                         output.accept(KINGDOM_COLLECTOR_ITEM.get());
                         output.accept(KINGDOM_WORKSHOP_ITEM.get());
+                        output.accept(KINGDOM_BALLISTA_ITEM.get());
+                        output.accept(KINGDOM_MORTAR_ITEM.get());
+                        output.accept(KINGDOM_FLAME_ITEM.get());
+                        output.accept(KINGDOM_WATCHTOWER_ITEM.get());
+                        output.accept(KINGDOM_ARCANE_ITEM.get());
+                        output.accept(KINGDOM_INFIRMARY_ITEM.get());
+                        output.accept(KINGDOM_ALARM_BELL_ITEM.get());
+                        output.accept(KINGDOM_GARRISON_BANNER_ITEM.get());
+                        output.accept(KINGDOM_SAWMILL_ITEM.get());
+                        output.accept(KINGDOM_QUARRY_ITEM.get());
+                        output.accept(KINGDOM_MINE_ITEM.get());
+                        output.accept(KINGDOM_WAREHOUSE_ITEM.get());
+                        output.accept(KINGDOM_MARKET_ITEM.get());
+                        output.accept(KINGDOM_RECALL_BEACON_ITEM.get());
+                        output.accept(KINGDOM_BLESSING_ALTAR_ITEM.get());
+                        output.accept(KINGDOM_PORTCULLIS_ITEM.get());
+                        output.accept(KINGDOM_STAKES_ITEM.get());
                         output.accept(OFFERING_BRAZIER_ITEM.get());
                         output.accept(SERAPH_SHRINE_ITEM.get());
                         output.accept(FUSION_ASTROLABE_ITEM.get());

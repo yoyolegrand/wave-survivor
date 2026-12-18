@@ -47,7 +47,7 @@ public class ColliderBlock extends Block {
     @SuppressWarnings("deprecation")
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.isClientSide) return InteractionResult.SUCCESS;
-        BlockPos parent = KingdomDefenses.parentOf(pos);
+        BlockPos parent = KingdomDefenses.parentOf(level, pos);   // 2.3 : aussi les défenses des foyers
         if (parent == null) parent = OfferingBrazier.parentOf(pos); // partie du Brasier des Offrandes
         if (parent == null) return InteractionResult.PASS;
         BlockState ps = level.getBlockState(parent);
@@ -59,7 +59,7 @@ public class ColliderBlock extends Block {
     @SuppressWarnings("deprecation")
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!state.is(newState.getBlock()) && !level.isClientSide) {
-            KingdomDefenses.colliderBroken(pos);
+            KingdomDefenses.colliderBroken(level, pos);   // 2.3 : aussi les défenses des foyers
             if (level instanceof net.minecraft.server.level.ServerLevel sl) OfferingBrazier.colliderBroken(sl, pos);
         }
         super.onRemove(state, level, pos, newState, moved);

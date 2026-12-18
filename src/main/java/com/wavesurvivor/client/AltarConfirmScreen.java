@@ -33,6 +33,23 @@ public class AltarConfirmScreen extends Screen {
     static String MODE = "";
     /** Mode sans fin (1.7) choisi, gardé d'un lancement à l'autre pendant la session (exclusif avec le Boss Rush). */
     static boolean ENDLESS = false;
+    /** 2.3 — Onglet affiché : 0 = Lancer, 1 = Le mode (gardé pendant la session). */
+    static int TAB = 0;
+    /** 2.3 — Fiche « Le mode » en cache (recalculée si la horde ou la difficulté change). */
+    private com.wavesurvivor.horde.info.ModeInfo info;
+    private String infoKey = "";
+
+    private com.wavesurvivor.horde.info.ModeInfo info() {
+        OpenAltarConfirmScreenPacket.Variant v = current();
+        String key = v.hordeName() + "|" + DIFF.id + "|" + v.record();
+        if (!key.equals(infoKey)) {
+            infoKey = key;
+            java.util.List<String[]> mods = new java.util.ArrayList<>();
+            for (OpenAltarConfirmScreenPacket.Mod m : v.mods()) mods.add(new String[]{m.id(), m.installed() ? "1" : "0"});
+            info = ModeInfoPanel.build(v.hordeName(), DIFF, v.record(), mods);
+        }
+        return info;
+    }
 
     /** Infobulle du bouton de difficulté : nom du niveau + description. */
     private static String diffTooltip(com.wavesurvivor.horde.difficulty.Difficulty d) {
@@ -71,8 +88,18 @@ public class AltarConfirmScreen extends Screen {
         clearWidgets();
         int centerX = width / 2;
 
+        // 2.3 — Onglets : Lancer / Le mode
+        Button tabLaunch = Button.builder(Component.literal((TAB == 0 ? "§e" : "§7") + "⚔ " + com.wavesurvivor.i18n.WSLang.t("info.tab.launch")),
+                b -> { TAB = 0; init(); }).bounds(centerX - 102, 8, 100, 18).build();
+        Button tabMode = Button.builder(Component.literal((TAB == 1 ? "§e" : "§7") + "📖 " + com.wavesurvivor.i18n.WSLang.t("info.tab.mode")),
+                b -> { TAB = 1; init(); }).bounds(centerX + 2, 8, 100, 18).build();
+        tabLaunch.active = TAB != 0;
+        tabMode.active = TAB != 1;
+        addRenderableWidget(tabLaunch);
+        addRenderableWidget(tabMode);
+
         // Sélecteur de variante (si plusieurs)
-        if (data.variants.size() > 1) {
+        if (data.variants.size() > 1 && TAB == 0) {
             addRenderableWidget(Button.builder(Component.literal("◀"), b -> { cycle(-1); })
                     .bounds(centerX - 150, 110, 20, 20).build());
             addRenderableWidget(Button.builder(Component.literal("▶"), b -> { cycle(1); })
@@ -238,6 +265,22 @@ public class AltarConfirmScreen extends Screen {
         this.renderBackground(g);
         g.fill(0, 0, width, height, 0xCC000000);
         OpenAltarConfirmScreenPacket.Variant v = current();
+        if (TAB == 1) {   // 2.3 — onglet « Le mode » : la fiche calculée depuis la config de la horde
+            int x0 = 128, y0 = 32, x1 = width - 10, y1 = height - 108;
+            var mi = info();
+            int acc = ModeInfoPanel.accent(mi != null ? mi.mode : "waves");
+            UiKit.frame(g, x0, y0, x1, y1, acc, 0xF0120E12, UiKit.GOLD);
+            if (mi != null) {
+                String pos = data.variants.size() > 1 ? "  §8(" + (index + 1) + "/" + data.variants.size() + ")" : "";
+                int tw = UiKit.cz(g, font, mi.title.toUpperCase(java.util.Locale.ROOT), x0 + 10, y0 + 8, 10f, acc, false);
+                g.drawString(font, "§7" + mi.subtitle + " · " + com.wavesurvivor.i18n.WSLang.t(v.label()) + pos, x0 + 18 + tw, y0 + 9, 0xFFFFFFFF, false);
+            }
+            ModeInfoPanel.draw(g, font, mi, x0 + 10, y0 + 26, x1 - x0 - 20, y1 - y0 - 32);
+            if (v.locked()) g.drawCenteredString(font, Component.literal(com.wavesurvivor.i18n.WSLang.t("unlock.screen_locked")), width / 2, height - 102, 0xFFFF6666);
+            else if (!v.launchable()) g.drawCenteredString(font, Component.literal(com.wavesurvivor.i18n.WSLang.t("ui.mods_manquants_installe_les_ou_choisis_u")), width / 2, height - 102, 0xFFFF6666);
+            super.render(g, mouseX, mouseY, partialTick);
+            return;
+        }
 
         g.drawCenteredString(font, Component.literal(com.wavesurvivor.i18n.WSLang.t("ui.autel_runique_cfec")), width / 2, 30, 0xFFFF5555);
         g.drawCenteredString(font, Component.literal(com.wavesurvivor.i18n.WSLang.t("ui.voulez_vous_sceller_le_pacte_et_invoquer")),

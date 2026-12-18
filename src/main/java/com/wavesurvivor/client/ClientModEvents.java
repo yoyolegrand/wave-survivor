@@ -78,18 +78,17 @@ public class ClientModEvents {
     public static void onFeedOverlay(net.minecraftforge.client.event.RegisterGuiOverlaysEvent event) {
         event.registerAboveAll("ws_conquest_hud", ConquestHud.INSTANCE);   // 2.2 : encart de la Conquête (au-dessus du fil)
         event.registerAboveAll("ws_event_feed", EventFeedOverlay.INSTANCE);
+        event.registerAboveAll("ws_threat_bar", ThreatBarOverlay.INSTANCE);   // 2.3 : menace des villages
+        event.registerAboveAll("ws_recall_stone", RecallStoneOverlay.INSTANCE);   // 2.3 : Pierre de rappel (barre de progression)
         event.registerAboveAll("ws_conquest_minimap", ConquestMinimap.INSTANCE);   // 2.2 : carte de l'étage (sous le fil)
     }
 
-    /** Boussole du Royaume : cadran vanilla teinté en or. */
-    @SubscribeEvent
-    public static void onItemColorsCompass(net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) {
-        event.register((stack, tint) -> tint == 0 ? 0xFFD54A : -1, com.wavesurvivor.registry.ModItems.KINGDOM_COMPASS.get());
-    }
+    // Boussole du Royaume : texture PixelLab fixe (2.3), plus de cadran vanilla teinté.
 
     /** 2.2 — Anneaux et cœur de l'Astrolabe de fusion (rendus par son BER). */
     @SubscribeEvent
     public static void onRegisterModels(net.minecraftforge.client.event.ModelEvent.RegisterAdditional event) {
+        for (DefenseRenderer.Tex t : DefenseRenderer.ALL_TEX) event.register(t.model());   // 2.3 : textures PixelLab des bâtiments
         event.register(FusionAstrolabeRenderer.RING_OUTER);
         event.register(FusionAstrolabeRenderer.RING_INNER);
         event.register(FusionAstrolabeRenderer.CORE);

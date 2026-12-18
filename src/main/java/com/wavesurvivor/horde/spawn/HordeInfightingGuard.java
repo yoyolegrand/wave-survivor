@@ -23,6 +23,8 @@ public class HordeInfightingGuard {
     /** Vrai si l'entit\u00e9 est un monstre (au sens de la r\u00e8gle anti-bagarre). */
     public static boolean isMonster(Entity e) {
         if (!(e instanceof LivingEntity) || e instanceof KingdomSoldier) return false;
+        // Invocations d'un joueur (Skill Gacha : Levée des morts, Armée des morts…) : alliées du joueur, elles combattent les monstres
+        if (e.getPersistentData().hasUUID("skillgacha_summon_owner")) return false;
         if (e instanceof Enemy) return true;
         if (e instanceof Mob && MobRegistry.get(e.getUUID()) != null) return true;  // unit\u00e9 de horde (m\u00eame non \u00ab hostile \u00bb)
         var tag = e.getPersistentData();
