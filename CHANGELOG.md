@@ -2,6 +2,12 @@
 
 ## 2.3.0 — Hearths & Mountains
 
+> 🔥 **Your base lives.** Found a **hearth** with a Core, build Kingdom defenses at home from a brand-new **Build screen**, and hold it against assaults with siege units and your own garrison.
+>
+> 🔔 Villages now **fear invasions** that match their biome, and every **Conquest fortress is carved into a mountain** with dressed façades, gardens and a secret **Lair**. Plus a phase watchdog, `/ws doctor` and a sheet for every mode.
+
+---
+
 ### 🔥 Hearths: your base lives
 - 🔥 **Hearth Core** (bell, 2 emeralds, iron block, bed): place it to found a hearth with its own zone (24 to 64 blocks), a **reserve** of Kingdom resources and a threat that grows over time. Up to 3 hearths per player; guests can be invited, and with FTB Teams the owner's team shares it.
 - 🏰 **Kingdom defenses at home**: build towers, shrines and other buildings in the zone from the Core. Levels and specializations are paid from the reserve.
