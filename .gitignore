@@ -1,5 +1,5 @@
 # Gradle / build
-build/
+/build/
 .gradle/
 run/
 *.jar
