@@ -155,7 +155,8 @@ public final class MountainShaper {
                     FB[id] = 1;
                     hv = (int) Math.round(8 * F + 2 + (n2(x * 0.09, z * 0.09, 49) - 0.5) * 3);
                 }
-                CV[id] = (byte) (cy - 1 < hv ? 1 : 0);
+                // zone dégagée : toujours plafonnée (même si le relief y est nul), sinon le plancher requis la remplirait
+                CV[id] = (byte) (cy - 1 < hv || open[id] != 0 ? 1 : 0);
                 TT[id] = (short) Math.max(0, Math.min(hv, cy - 1));
             }
         passes(RQ);
@@ -206,6 +207,14 @@ public final class MountainShaper {
             if (fall && zOf(i) > ZE && (FB[n] != 0 || (zOf(n) <= ZE && xOf(n) >= X0 && xOf(n) <= XE))) return;
             if (CV[i] == 0 && RS[n] - k * d > RS[i]) RS[i] = (float) (RS[n] - k * d);
         });
+        // 2.3.1 — Le plancher requis redescend aussi vers les zones dégagées (cour, clairière, allées) : sinon le lissage ne peut pas
+        // descendre sous lui et les éboulis s'arrêtent en paroi verticale au bord de la zone plate (plaque de roche creuse devant la
+        // façade, vue en falaise près de l'allée du jardin). Jamais sous les étages ni sur la bande de falaise.
+        float[] DO = new float[N];
+        for (int i = 0; i < N; i++) DO[i] = OP[i] != 0 ? 0 : 1e9f;
+        sweep((i, n, d) -> { if (DO[n] + d < DO[i]) DO[i] = (float) (DO[n] + d); });
+        for (int i = 0; i < N; i++)
+            if (RQ[i] == 0 && FB[i] == 0 && OP[i] == 0) RS[i] = (float) Math.min(RS[i], k * DO[i]);
         // 2. Lissage : aucune pente plus raide que 1,2 (supprime les falaises brutales)
         float[] Lm = new float[N];
         // le plancher requis s'applique aussi aux cases trop basses (coque toujours au-dessus et autour des étages)

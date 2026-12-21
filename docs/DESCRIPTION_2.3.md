@@ -15,37 +15,13 @@ Wave Survivor turns Minecraft into a wave-defense game, solo or with friends. Bi
 ---
 
 ## 🔥 New in 2.3 — Hearths & Mountains
+Your own base joins the fight, and the Conquest moves into the mountains.
 
-### 🔥 Hearths: your base lives
-- 🔥 **Place a Hearth Core** to found your hearth: its own zone, a **reserve** of Kingdom resources, defense slots and a threat that rises over time. Up to 3 hearths per player, friends can be invited (FTB Teams supported).
-- 🏹 **Kingdom defenses at home**: archer and mage towers, shrines, workshops and more shoot the monsters that come near your base. Hearth levels 1 to 5 bring a bigger zone and more slots.
-- ⚔ **Hearth assaults**: when the threat is full, an assault comes at nightfall, 3 to 6 waves marching on the Core through 2 or 3 entrances. From level 3, rams, sappers and climbers join in, and **everything they break is restored block by block** afterwards. A **garrison** of soldiers with orders helps you hold.
-- 🏆 Repel them for Renaissance Points, hearth XP and Coins. If the Core falls, the hearth is plundered (never destroyed) until you repair it.
-- 🪵 **A working base**: Sawmill, Quarry and Mine produce every day even while you're away, the Warehouse enlarges the reserve, the Market trades with daily offers, the Recall Beacon brings you home, the Blessing Altar grants a blessing during assaults.
-
-### 🏗 A new Build screen
-- 🧱 **One Build screen for the Kingdom and your hearths**: categories, building cards with their real cost, level tables and specializations, and everything you built with repair and move.
-- 👻 **Place with a hologram**: the building's outline and range follow your aim, green when it fits, red with the reason otherwise.
-- 🏹 **5 new defenses**: Ballista, Mortar, Flame Tower, Watchtower and Arcane Tower (spells from Iron's Spells), plus portcullises, stakes, Infirmary, Alarm Bell and Garrison Banner. Every building visibly grows as it levels up.
-
-### 🔔 Invasions 2: villages under threat
-- 📈 **Village threat**: villages you know grow more threatened every day. A **rumor** warns you, then the invasion comes at nightfall… and waits for you if nobody is around.
-- ☠ **Retaliation**: razing a pillager outpost or completing a dark ritual makes a nearby village a target; killing patrol captains calms things down.
-- ✉ **Challenge Letter**: right-click a village bell to call an invasion yourself.
-- 🏜 **Invasions match the biome**: Sand Raid in deserts, Snow Pack in snowy lands, Pillager Invasion elsewhere. Every known village is listed in the Notebook.
-
-### ⛰ Conquest: fortresses carved into the mountain
-- 🏔 **Every fortress now sits inside a mountain**, in 3 building models: **tight terraces**, an **arcaded cliff**, and a **pyramid** with a frozen or magma waterfall for frost and Nether.
-- 🧱 **Dressed façades and towers**: weathered walls with a palette per theme, buttresses, lit bays, machicolations, conical roofs, a projecting gatehouse, and snow, ash, moss or sand on every ledge.
-- 🕯 **Living corridors and rooms with a purpose**: armory, barracks, kitchen, chapel, throne room, library, prison, plus façade galleries where you see out but nobody gets in.
-- 🌷 **Themed gardens** with fountains, pergolas, gazebos and a **buried chest** to dig up.
-- 🕳 **The Lair**: about one mountain fortress in three hides a secret passage to a mini-boss and a blessing roulette for the whole team.
-- ⚑ Your custom standards now stand in a circle around the camp fire.
-
-### 🛡 Stability
-- ⏱ A **phase watchdog** keeps every mode moving: stuck units are moved, replaced or removed, lost bosses come back, frozen phases move on. `/ws watchdog` lists every intervention.
-- 🩺 **`/ws doctor`** checks your mods, configs and IDs and writes a full report.
-- 📖 A new **"The mode" sheet** at the altar: difficulty, recommended players, duration, gear, a timeline of the game, your records and generated tips.
+- 🔥 **Hearths**: place a Hearth Core to found your base, build Kingdom defenses around it and hold it against assaults at nightfall, with a garrison, workshops that produce while you're away, and everything broken restored afterwards.
+- 🏗 **A new Build screen** for the Kingdom and your hearths, with **hologram placement** and **5 new defenses**: Ballista, Mortar, Flame Tower, Watchtower and Arcane Tower.
+- 🔔 **Villages under threat**: villages you know can be invaded, with rumors, retaliation, a Challenge Letter and invasions that match the biome.
+- ⛰ **Mountain fortresses**: every Conquest fortress is now carved into a mountain, with dressed façades, furnished rooms, themed gardens and a secret **Lair**.
+- 📖 **A sheet for every mode**, a phase watchdog and `/ws doctor` to keep games running smoothly.
 
 *Full changelog in the Files tab.*
 

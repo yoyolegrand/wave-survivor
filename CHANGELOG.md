@@ -1,5 +1,12 @@
 # Changelog
 
+## Next version (in progress)
+
+### 🔧 Fixes
+- ⛰ **Conquest cliff fortresses**: the scree on the sides of the façade no longer ends in a tall, hollow sheet of rock in the courtyard or at the start of the garden path; it now slopes gently down to the ground.
+
+---
+
 ## 2.3.0 — Hearths & Mountains
 
 > 🔥 **Your base lives.** Found a **hearth** with a Core, build Kingdom defenses at home from a brand-new **Build screen**, and hold it against assaults with siege units and your own garrison.
