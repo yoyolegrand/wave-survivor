@@ -85,6 +85,7 @@ final class ConquestGarden {
         if (fort == null) return;
         amb++;
         chestHints(l, team);
+        if (amb % 8 == 0) for (ServerPlayer p : team) islandAir(l, p);
         BlockPos c = center();
         if (!fishDone) { fishDone = true; spawnFish(l, c); }
         boolean near = false;
@@ -132,6 +133,20 @@ final class ConquestGarden {
             a.setYHeadRot(a.getYRot());
             if (amb % 6 == 0) l.sendParticles(ParticleTypes.END_ROD, a.getX(), a.getY() + 0.3, a.getZ(), 1, 0.1, 0.1, 0.1, 0.01);
         }
+    }
+
+    /** 2.3.1 — Air de l'île : deux ou trois particules discrètes du thème autour d'un joueur à ciel ouvert (rien dans la forteresse). */
+    private static void islandAir(ServerLevel l, ServerPlayer p) {
+        if (!l.canSeeSky(p.blockPosition().above(2))) return;
+        var type = switch (fort.gen.theme.id) {
+            case "frost" -> ParticleTypes.SNOWFLAKE;
+            case "nether" -> ParticleTypes.CRIMSON_SPORE;
+            case "desert" -> ParticleTypes.WHITE_ASH;
+            case "rift" -> ParticleTypes.REVERSE_PORTAL;
+            default -> ParticleTypes.SPORE_BLOSSOM_AIR;
+        };
+        for (int k = 0; k < 2 + RNG.nextInt(2); k++)
+            l.sendParticles(p, type, false, p.getX() + RNG.nextGaussian() * 9, p.getY() + 2 + RNG.nextDouble() * 6, p.getZ() + RNG.nextGaussian() * 9, 1, 0.4, 0.4, 0.4, 0.01);
     }
 
     /**
@@ -282,6 +297,8 @@ final class ConquestGarden {
         for (int i = 0; i < n; i++) {
             double a = 2 * Math.PI * i / n + RNG.nextDouble() * 0.4;
             BlockPos at = new BlockPos((int) Math.floor(c.getX() + 0.5 + Math.cos(a) * 7), c.getY(), (int) Math.floor(c.getZ() + 0.5 + Math.sin(a) * 9));
+            for (int up = 0; up < 5 && !(l.getBlockState(at).getCollisionShape(l, at).isEmpty() && l.getBlockState(at.above()).getCollisionShape(l, at.above()).isEmpty()); up++)
+                at = at.above();   // 2.3.1 : butte, muret ou tombe : on apparaît dessus
             boolean elite = i == 0;
             LivingEntity le = ConquestRun.spawnUnit(l, pool.get(RNG.nextInt(pool.size())), at, elite ? ConquestRules.cfg().eliteHpMult : 1,
                     elite ? ConquestRules.cfg().eliteDamageMult : 1, elite);

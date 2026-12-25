@@ -414,6 +414,8 @@ public class HordeConfigMultiData {
     public static class ConquestSettings {
         /** 2.3 — Forteresses encastrées dans la montagne (false = ancien rendu, île et façades d'avant). */
         @SerializedName("mountain") public boolean mountain = true;
+        /** 2.4 — À l'arrivée sur une île, le Boss provoque l'équipe du haut de la forteresse (scène à caméra séparée). */
+        @SerializedName("bossTaunt") public boolean bossTaunt = true;
         /** 2.3 — Annexes de l'île (clairière du flanc est) : { id : poids } ; « garden » = jardin (1 par défaut), « none » = clairière nue (0). */
         @SerializedName("annexes") public com.google.gson.JsonObject annexes;
         /** Vies en réserve par joueur (§6) et délai de réapparition (s). */

@@ -49,6 +49,18 @@ public final class ConquestFortress {
         return gen.getAny(p.getX() - origin.getX(), p.getY() - origin.getY(), p.getZ() - origin.getZ()) != null;
     }
 
+    private java.util.Set<BlockPos> extras;
+
+    /** 2.3.1 — Vrai si cette forteresse a posé quelque chose là, objets accrochés compris (lanternes, barrières, lianes…). */
+    public boolean placed(BlockPos p) {
+        if (wants(p)) return true;
+        if (extras == null) {
+            extras = new java.util.HashSet<>();
+            for (var a : gen.attach) extras.add(world(a.x(), a.y(), a.z()));
+        }
+        return extras.contains(p);
+    }
+
     public AABB box() {
         BlockPos a = min(), b = max();
         return new AABB(a.getX(), a.getY(), a.getZ(), b.getX() + 1, b.getY() + 1, b.getZ() + 1);

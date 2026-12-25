@@ -8343,5 +8343,18 @@
   "conquest.lair.sub": "§7The passage closes behind you…",
   "conquest.lair.boss_name": "{0}, Lair Keeper",
   "conquest.lair.won": "§6The Lair Keeper has fallen! §7The passage opens again; a blessing and a chest await.",
-  "conquest.lair.reset": "§7The Lair falls silent again…"
+  "conquest.lair.reset": "§7The Lair falls silent again…",
+  "conquest.cmd.taunt": "§aThe Boss returns to the balcony to taunt the team.",
+  "conquest.cmd.taunt_no": "§cNot possible: there is no fortress in progress, or it has no balcony.",
+  "conquest.taunt.quote.0": "There you are at last. Come on up, I will be waiting.",
+  "conquest.taunt.quote.1": "So few of you? My guards are going to be bored.",
+  "conquest.taunt.quote.2": "Others came before you. No one ever walked back down.",
+  "conquest.taunt.quote.3": "Enjoy the garden. It will be your last stroll.",
+  "conquest.taunt.quote.4": "Wipe your boots before you come in. You will not be leaving.",
+  "conquest.taunt.quote.5": "Take your time. The door is not even locked.",
+  "conquest.taunt.war.0": "This island is mine, and so are your lives. Come and bring them to me.",
+  "conquest.taunt.war.1": "I have brought down entire armies. And they send me… you?",
+  "conquest.taunt.war.2": "Kneel now, or I will make you bend at the summit.",
+  "ui.conq.taunt": "Boss taunt: ",
+  "ui.conq.taunt_tip": "When the team reaches an island, the camera shows the Boss taunting them from the top of the fortress. Each player can skip the scene."
 }

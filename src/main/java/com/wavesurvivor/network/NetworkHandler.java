@@ -341,6 +341,8 @@ public class NetworkHandler {
         CHANNEL.registerMessage(id++, BuildPackets.PlaceResult.class, BuildPackets.PlaceResult::encode, BuildPackets.PlaceResult::decode, BuildPackets.PlaceResult::handle);
         // 2.3 — Panneau de la réserve du foyer (S→C)
         CHANNEL.registerMessage(id++, HearthHudPacket.class, HearthHudPacket::encode, HearthHudPacket::decode, HearthHudPacket::handle);
+        // 2.4 — Provocation du Boss à l'arrivée sur une île de la Conquête (S→C)
+        CHANNEL.registerMessage(id++, TauntCinePacket.class, TauntCinePacket::encode, TauntCinePacket::decode, TauntCinePacket::handle);
 
         WaveSurvivorMod.LOGGER.info("[Network] Channel 'main' enregistré (protocol v{}, {} packets)",
                 PROTOCOL_VERSION, id);

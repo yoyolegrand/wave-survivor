@@ -7561,5 +7561,18 @@
   "conquest.lair.sub": "§7Le passage se referme derrière vous…",
   "conquest.lair.boss_name": "{0}, gardien du Repaire",
   "conquest.lair.won": "§6Le gardien du Repaire est tombé ! §7Le passage se rouvre, une bénédiction et un coffre vous attendent.",
-  "conquest.lair.reset": "§7Le Repaire se rendort…"
+  "conquest.lair.reset": "§7Le Repaire se rendort…",
+  "conquest.cmd.taunt": "§aLe Boss revient provoquer l'équipe à son balcon.",
+  "conquest.cmd.taunt_no": "§cImpossible : aucune forteresse en cours, ou elle n'a pas de balcon.",
+  "conquest.taunt.quote.0": "Vous voilà enfin. Montez donc, je vous attends là-haut.",
+  "conquest.taunt.quote.1": "Si peu nombreux ? Mes gardes vont s'ennuyer.",
+  "conquest.taunt.quote.2": "D'autres sont venus avant vous. Personne n'est redescendu.",
+  "conquest.taunt.quote.3": "Profitez bien du jardin : ce sera votre dernière promenade.",
+  "conquest.taunt.quote.4": "Essuyez vos bottes avant d'entrer. Vous n'en ressortirez pas.",
+  "conquest.taunt.quote.5": "Prenez votre temps. La porte n'est même pas fermée.",
+  "conquest.taunt.war.0": "Cette île m'appartient, et vos vies aussi. Venez me les apporter.",
+  "conquest.taunt.war.1": "J'ai fait tomber des armées entières. Et l'on m'envoie… vous ?",
+  "conquest.taunt.war.2": "Agenouillez-vous maintenant, ou je vous ferai plier au sommet.",
+  "ui.conq.taunt": "Provocation du Boss : ",
+  "ui.conq.taunt_tip": "À l'arrivée sur une île, la caméra montre le Boss qui provoque l'équipe du haut de la forteresse. Chaque joueur peut passer la scène."
 }

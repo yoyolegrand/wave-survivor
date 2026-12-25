@@ -2,10 +2,14 @@ package com.wavesurvivor.horde.conquest.gen;
 
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CandleBlock;
+import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.PointedDripstoneBlock;
+import net.minecraft.world.level.block.SkullBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.VineBlock;
+import net.minecraft.world.level.block.WallBannerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DripstoneThickness;
 
@@ -17,8 +21,9 @@ import java.util.Random;
  * 2.3 — COULOIR VIVANT ET USURE DES FAÇADES (fiche montagne §4 et §6 ; maquette sceneCouloir). Seulement pour les forteresses en
  * montagne, après la construction, avec des tirages dérivés : le plan des salles ne change pas. Couloirs de 3 de large, 4 de haut.
  * <ul>
- *   <li>arches plates tous les 7 blocs (couloirs de 10 et plus) ;</li>
- *   <li>un point d'intérêt par couloir de 12 et plus : alcôve à brasero, porte condamnée, brèche (grille de ciel), éboulement ;</li>
+ *   <li>arches plates aux deux bouts puis tous les 6 blocs, lanterne suspendue ;</li>
+ *   <li>un point d'intérêt de chaque côté de la grille : alcôve à brasero, porte condamnée, brèche (grille de ciel), éboulement, ou dans
+ *       les tronçons courts une niche, une tenture, des caisses ; tapis de passage usé ;</li>
  *   <li>accumulations (neige, sable, cendre, feuilles) autour des brèches et des meurtrières : 4 couches au plus au centre ;</li>
  *   <li>pendants au plafond, veines dans les murs, sols du thème ;</li>
  *   <li>façades : neige sur les faces exposées, stalactites ou lianes sous les corniches, veines dans les murs bas.</li>
@@ -81,28 +86,49 @@ final class LivingPass {
             Random r = new Random(seed ^ 0xC0441D0L ^ (si++ * 0x9E3779B97F4A7C15L));
             int k = s[0], y0 = FortressGen.G + k * FortressGen.FH, u0 = s[2], u1 = s[3], len = u1 - u0 + 1;
             BlockState pillar = g.r("pillar"), beam = g.r("wood");
-            // 1. Arches plates tous les 7 blocs
-            if (len >= 10)
-                for (int u = u0 + 3; u <= u1 - 3; u += 7) {
-                    if (nearGate(k, X(s, u, 0), Z(s, u, 0))) continue;
-                    for (int w : new int[]{-2, 2})
-                        for (int y = y0 + 1; y <= y0 + 4; y++) if (!g.empty(X(s, u, w), y, Z(s, u, w))) g.set(X(s, u, w), y, Z(s, u, w), pillar);
-                    for (int w = -1; w <= 1; w++) g.set(X(s, u, w), y0 + 5, Z(s, u, w), beam);
-                }
-            // 2. Point d'intérêt (couloirs de 12 et plus, pas pour les galeries)
-            if (len >= 12 && s[5] == 0) {
-                int u = u0 + 3 + r.nextInt(Math.max(1, len - 8));
-                int side = r.nextBoolean() ? 1 : -1;
-                if (!nearGate(k, X(s, u, 0), Z(s, u, 0)) && !nearGate(k, X(s, u + 2, 0), Z(s, u + 2, 0))) {
-                    int pick = r.nextInt(4);
-                    boolean done = switch (pick) {
-                        case 0 -> alcove(s, u, side, y0);
-                        case 1 -> walledDoor(s, u, side, y0, r);
-                        case 2 -> breach(s, u, y0, sources);
+            // Tronçons libres : de part et d'autre de la grille (à 2 cases d'elle)
+            List<int[]> runs = new ArrayList<>();
+            for (int u = u0, st = -1; u <= u1 + 1; u++) {
+                boolean ok = u <= u1 && !nearGate(k, X(s, u, 0), Z(s, u, 0));
+                if (ok && st < 0) st = u;
+                if (!ok && st >= 0) { runs.add(new int[]{st, u - 1}); st = -1; }
+            }
+            // 1. Arches plates : aux deux bouts du couloir, puis tous les 6 blocs environ ; lanterne suspendue sous une arche sur deux
+            List<Integer> arches = new ArrayList<>();
+            if (len >= 5 && s[5] == 0) { arches.add(u0); arches.add(u1); }
+            int from = s[5] == 0 ? 6 : 3;
+            if (len >= 10) for (int u = u0 + from; u <= u1 - (s[5] == 0 ? 4 : 3); u += s[5] == 0 ? 6 : 7) arches.add(u);
+            int an = 0;
+            for (int u : arches) {
+                if (nearGate(k, X(s, u, 0), Z(s, u, 0))) continue;
+                for (int w : new int[]{-2, 2})
+                    for (int y = y0 + 1; y <= y0 + 4; y++) if (wall(X(s, u, w), y, Z(s, u, w))) g.set(X(s, u, w), y, Z(s, u, w), pillar);
+                for (int w = -1; w <= 1; w++) if (!g.empty(X(s, u, w), y0 + 5, Z(s, u, w))) g.set(X(s, u, w), y0 + 5, Z(s, u, w), beam);
+                boolean mouth = u == u0 || u == u1;
+                if (!mouth && an++ % 2 == 0 && g.empty(X(s, u, 0), y0 + 4, Z(s, u, 0)))
+                    g.set(X(s, u, 0), y0 + 4, Z(s, u, 0), lantern().setValue(LanternBlock.HANGING, true));
+            }
+            if (s[5] != 0) continue;   // galeries : pas de décor mural (elles longent les meurtrières)
+            runner(s, y0, r);
+            // 2. Points d'intérêt : un par tronçon (un grand si la place le permet, sinon une niche, une tenture ou des caisses)
+            for (int[] run : runs) {
+                int a = run[0], b = run[1], n = b - a + 1, side = r.nextBoolean() ? 1 : -1;
+                if (n < 2) continue;
+                boolean done = false;
+                if (n >= 4) {
+                    int u = a + 1 + r.nextInt(n - 3);
+                    done = switch (r.nextInt(5)) {
+                        case 0, 1 -> alcove(s, u, side, y0);
+                        case 2 -> walledDoor(s, u, side, y0, r);
+                        case 3 -> breach(s, u, y0, sources);
                         default -> false;
                     };
-                    if (!done) rubble(s, u, side, y0, r);
+                    if (!done && r.nextInt(3) == 0) { rubble(s, u, side, y0, r); done = true; }
                 }
+                int m = a + (n > 2 ? 1 + r.nextInt(n - 2) : r.nextInt(n));
+                if (!done && !niche(s, m, side, y0, r)) niche(s, m, -side, y0, r);
+                if (r.nextInt(3) != 0) tapestry(s, m, done ? -side : side == 1 ? -1 : 1, y0);
+                if (n >= 4 && r.nextInt(3) == 0) crates(s, b, r.nextBoolean() ? 1 : -1, y0, r);
             }
         }
         // 3. Accumulations, 4. pendants, 5. veines, 6. sols
@@ -136,6 +162,58 @@ final class LivingPass {
                         for (int[] src : sources) if (src[0] == k) near = Math.max(near, Math.max(0, 1 - Math.hypot(src[1] - x, src[2] - z) / 9));
                         if (noise(x * 0.35 + y * 0.2, y * 0.4 + z, 9) > t.veinT() - near * 0.3) g.set(x, y, z, t.vein());
                     }
+        }
+    }
+
+    /** Bloc de maçonnerie plein (mur du couloir) : ni barreau, ni bloc à entité, ni liquide. */
+    private boolean wall(int x, int y, int z) { return g.faceWall(g.get(x, y, z)); }
+
+    private BlockState lantern() { return b(g.r("torch").is(Blocks.SOUL_TORCH) ? Blocks.SOUL_LANTERN : Blocks.LANTERN); }
+
+    /** Tapis de passage usé au milieu du couloir (des trous par plaques, jamais une bande neuve). Pas dans les ruines : la mousse suffit. */
+    private void runner(int[] s, int y0, Random r) {
+        if ("ruins".equals(th) || r.nextInt(3) == 0) return;
+        for (int u = s[2]; u <= s[3]; u++) {
+            int x = X(s, u, 0), z = Z(s, u, 0);
+            if (nearGate(s[0], x, z) || !g.empty(x, y0 + 1, z) || noise(x * 0.33, z * 0.33, 12) > 0.66) continue;
+            g.set(x, y0 + 1, z, g.r("carpet"));
+        }
+    }
+
+    /** Niche murale (1 de large, 2 de haut, 1 de profond) : bougies, crâne, jarre, lanterne ou cristal ; il faut du massif plein autour. */
+    private boolean niche(int[] s, int u, int side, int y0, Random r) {
+        for (int du = -1; du <= 1; du++) for (int y = y0 + 1; y <= y0 + 4; y++) if (!wall(X(s, u + du, side * 2), y, Z(s, u + du, side * 2))) return false;
+        for (int y = y0 + 1; y <= y0 + 4; y++) if (g.empty(X(s, u, side * 3), y, Z(s, u, side * 3))) return false;
+        int x = X(s, u, side * 2), z = Z(s, u, side * 2);
+        g.set(x, y0 + 1, z, g.r("trim"));
+        g.set(x, y0 + 3, z, null);
+        g.set(x, y0 + 4, z, g.r("trim"));
+        g.set(x, y0 + 2, z, switch (r.nextInt(5)) {
+            case 0 -> b(Blocks.SKELETON_SKULL).setValue(SkullBlock.ROTATION, r.nextInt(16));
+            case 1 -> b(Blocks.DECORATED_POT);
+            case 2 -> "rift".equals(th) ? b(Blocks.AMETHYST_CLUSTER) : lantern();
+            default -> b(Blocks.CANDLE).setValue(CandleBlock.CANDLES, 1 + r.nextInt(4)).setValue(CandleBlock.LIT, true);
+        });
+        return true;
+    }
+
+    /** Tenture du thème contre le mur, tournée vers le passage (2 blocs libres dessous). */
+    private void tapestry(int[] s, int u, int side, int y0) {
+        int x = X(s, u, side), z = Z(s, u, side);
+        for (int y = y0 + 3; y <= y0 + 4; y++) if (!g.empty(x, y, z) || !wall(X(s, u, side * 2), y, Z(s, u, side * 2))) return;
+        Direction f = s[1] == 1 ? (side > 0 ? Direction.NORTH : Direction.SOUTH) : (side > 0 ? Direction.WEST : Direction.EAST);
+        g.attach.add(new FortressGen.Attach(x, y0 + 4, z, g.theme.wallBanner().setValue(WallBannerBlock.FACING, f), false));
+    }
+
+    /** Deux ou trois caisses contre un mur (la voie du milieu reste libre). */
+    private void crates(int[] s, int u, int side, int y0, Random r) {
+        BlockState[] pool = {b(Blocks.BARREL), b(Blocks.STRIPPED_SPRUCE_WOOD), b(Blocks.HAY_BLOCK)};
+        for (int d = 0; d <= 1; d++) {
+            int x = X(s, u - d, side), z = Z(s, u - d, side);
+            if (!g.empty(x, y0 + 1, z) || !g.empty(x, y0 + 2, z)) return;
+            for (FortressGen.Attach t : g.attach) if (t.x() == x && t.z() == z && t.y() > y0 && t.y() <= y0 + 4) return;   // tenture au-dessus
+            g.set(x, y0 + 1, z, pool[r.nextInt(d == 0 ? 1 : 3)]);
+            if (d == 0 && r.nextBoolean()) g.set(x, y0 + 2, z, g.candles());
         }
     }
 
@@ -179,6 +257,7 @@ final class LivingPass {
             if (g.empty(x, y0 + 5, z) || !g.empty(x, y0 + 6, z) || !g.empty(x, y0 + 7, z) || g.interior.contains(g.key(x, y0 + 6, z))) return false;
             cells.add(new int[]{x, z});
         }
+        if (g.boss) return false;   // forteresse Boss : l'arène est juste au-dessus
         for (int[] c : cells) {
             g.set(c[0], y0 + 5, c[1], b(Blocks.IRON_BARS));
             g.connectables.add(new int[]{c[0], y0 + 5, c[1]});

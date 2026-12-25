@@ -67,7 +67,8 @@ public final class ConquestHall {
         for (BlockPos q : SLOTS) if (q.distManhattan(p) < 2) return false;
         BlockState g = l.getBlockState(p.below());
         if (!g.isSolidRender(l, p.below()) || g.is(Blocks.DIRT_PATH) || g.is(Blocks.PACKED_MUD) || g.is(Blocks.COBBLESTONE)
-                || g.is(Blocks.MOSSY_COBBLESTONE) || g.is(net.minecraft.tags.BlockTags.PLANKS)) return false;
+                || g.is(Blocks.MOSSY_COBBLESTONE) || g.is(Blocks.GRAVEL) || g.is(Blocks.BLACKSTONE) || g.is(Blocks.CUT_SANDSTONE) || g.is(Blocks.PURPUR_BLOCK)
+                || g.is(net.minecraft.tags.BlockTags.PLANKS)) return false;
         for (int y = 0; y <= 2; y++) if (!l.getBlockState(p.above(y)).canBeReplaced()) return false;   // herbe, fleurs : remplacées
         return true;
     }

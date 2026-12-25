@@ -2272,6 +2272,9 @@ public class HordeEditorScreen extends Screen {
         flow(x, y);
         cDbl(c, "ui.conq.promoted_hp", "promotedBossHpMult", 10, 1, 100, 32);
         cDbl(c, "ui.conq.boss_fortress_hp", "bossFortressHp", 2.5, 1, 20, 32);
+        boolean taunt = HordeJson.bool(c, "bossTaunt", true);
+        fBtn(150, t("ui.conq.taunt") + (taunt ? t("ui.oui_f7a6") : t("ui.non_0835")), () -> { c.addProperty("bossTaunt", !taunt); changed(); init(); })
+                .setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(t("ui.conq.taunt_tip"))));
         hint(x, next() + 4, t("ui.conq.hint_threat"));
     }
 

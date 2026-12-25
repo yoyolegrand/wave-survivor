@@ -136,6 +136,25 @@ public class BossManager {
         return true;
     }
 
+    /** 2.4 — Copie du boss pour une scène (équipement, nom), ni ajoutée au monde ni inscrite nulle part ; null si l'entité est inconnue. */
+    public static LivingEntity figurant(ServerLevel level, BossWave boss) {
+        if (boss.useCustomEntity && boss.customEntityName != null && !boss.customEntityName.isBlank()) {
+            CustomEntityData ce = CustomEntityRegistry.get(boss.customEntityName);
+            LivingEntity e = ce == null ? null : CustomEntitySpawner.figurant(level, ce, boss.bossName);
+            if (e instanceof Mob m) CustomEntitySpawner.applyEquipmentOverride(m, boss.equipment);
+            return e;
+        }
+        EntityType<?> type = resolveEntityType(boss.entityType);
+        if (type == null || !(type.create(level) instanceof LivingEntity e)) return null;
+        String name = boss.bossName != null && !boss.bossName.isBlank() ? boss.bossName : null;
+        if (name != null) e.setCustomName(Component.literal(com.wavesurvivor.i18n.WSLang.t(name)).withStyle(ChatFormatting.RED));
+        if (e instanceof Mob m) {
+            CustomEntitySpawner.finalizeOurs(level, m);
+            applyEquipment(m, boss);
+        }
+        return e;
+    }
+
     public static void updateBars(MinecraftServer server) {
         if (ACTIVE_BARS.isEmpty()) return;
         var it = ACTIVE_BARS.entrySet().iterator();

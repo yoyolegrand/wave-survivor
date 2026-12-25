@@ -241,6 +241,27 @@ public class CustomEntitySpawner {
      * (pour que /ws status la compte et que le prune fonctionne).
      * @return l'entité mount créée, ou null en cas d'échec.
      */
+    /** 2.4 — Copie de l'entité pour une scène (équipement, taille, nom), ni ajoutée au monde ni inscrite ; null si inconnue. */
+    public static LivingEntity figurant(ServerLevel level, CustomEntityData ce, String nameOverride) {
+        EntityType<?> type = resolveEntityType(ce.baseEntityType);
+        if (type == null || !(type.create(level) instanceof LivingEntity e)) return null;
+        applyScale(e, ce);
+        applyName(e, ce, nameOverride, true);
+        if (e instanceof Mob m) {
+            finalizeOurs(level, m);
+            applyEquipment(m, ce.equipment);
+        }
+        return e;
+    }
+
+    /** Préparation vanilla (arme d'origine…), sauf pour les entités d'autres mods : certaines invoquent des sbires à ce moment-là. */
+    public static void finalizeOurs(ServerLevel level, Mob m) {
+        String ns = ForgeRegistries.ENTITY_TYPES.getKey(m.getType()).getNamespace();
+        if (ns.equals("minecraft") || ns.equals(WaveSurvivorMod.MODID))
+            m.finalizeSpawn(level, level.getCurrentDifficultyAt(m.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
+        NetherSpawnFix.apply(m);
+    }
+
     /** Taille du corps réglée dans la fiche (champ « scale ») : seul le Scorpion la gère pour l'instant. */
     private static void applyScale(LivingEntity living, CustomEntityData ce) {
         if (ce.scale > 0 && ce.scale != 1 && living instanceof com.wavesurvivor.entity.Scorpion s) s.setBodyScale((float) ce.scale);

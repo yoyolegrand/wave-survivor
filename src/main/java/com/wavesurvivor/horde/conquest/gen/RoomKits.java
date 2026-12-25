@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * 2.3 — SALLES AVEC UN RÔLE (fiche montagne §5 ; maquette sceneRole, ses positions font foi). Forteresses en montagne seulement, et
+ * 2.3 — SALLES AVEC UN RÔLE (fiche montagne §5 ; maquette sceneRole, ses positions font foi). Forteresses en montagne et de Boss (2.3.1),
  * seulement si aucun RoomVariant n'a été tiré. Un rôle par salle choisit un kit complet : armurerie, réserve (9 × 9), caserne,
  * cuisine (13 × 13), chapelle, salle du trône (17 × 17), bibliothèque, prison (9 × 21).
  * <p>Repère du kit : x de 1 à S le long du mur du fond (z = 0), z de 1 à D vers l'intérieur ; le mur du fond n'a jamais de porte.
@@ -50,7 +50,7 @@ final class RoomKits {
     static void apply(FortressGen g, FortressGen.Room rm, Random r) {
         String role = role(rm, r);
         if (role == null) return;
-        int keep = rm.kind == FortressGen.Kind.ALTAR ? 3 : rm.kind == FortressGen.Kind.CHEST ? 2 : -1;
+        int keep = rm.kind == FortressGen.Kind.ALTAR || rm.kind == FortressGen.Kind.PRISONER ? 3 : rm.kind == FortressGen.Kind.CHEST ? 2 : -1;
         // Mur du fond : sans porte, dans le bon sens pour les salles en long
         List<Integer> sides = new ArrayList<>();
         int[][] dir = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}};
@@ -62,7 +62,7 @@ final class RoomKits {
         }
         if (sides.isEmpty()) return;
         RoomKits k = new RoomKits(g, rm, sides.get(r.nextInt(sides.size())), keep);
-        k.clear();
+        if (!role.equals("trapworks")) k.clear();   // salle piégée : la douve, les lanceurs et les plaques restent, on n'ajoute que le pourtour
         switch (role) {
             case "armory" -> k.armory();
             case "storage" -> k.storage();
@@ -72,6 +72,8 @@ final class RoomKits {
             case "throne" -> k.throne();
             case "library" -> k.library();
             case "prison" -> k.prison();
+            case "jail" -> k.jail();
+            case "trapworks" -> k.trapworks();
             default -> { }
         }
     }
@@ -95,6 +97,8 @@ final class RoomKits {
         } else if (a == 17 && b == 17) {
             if (k == FortressGen.Kind.ALTAR) return "chapel";
             if (k == FortressGen.Kind.ELITE) return "throne";
+            if (k == FortressGen.Kind.PRISONER) return "jail";
+            if (k == FortressGen.Kind.TRAP) return "trapworks";
             if (k == FortressGen.Kind.COMBAT) return r.nextBoolean() ? "chapel" : "throne";
         } else if (a == 9 && b == 21) {
             if (k == FortressGen.Kind.GALLERY) return r.nextBoolean() ? "library" : "prison";
@@ -370,7 +374,7 @@ final class RoomKits {
             for (int x = 1; x <= 5; x++) if (x != 3) P(x, 1, z, bench());
             for (int x = 13; x <= 17; x++) if (x != 15) P(x, 1, z, bench());
         }
-        for (int x = 8; x <= 10; x++) for (int z = 5; z <= 17; z++) P(x, 1, z, b(Blocks.RED_CARPET));
+        for (int x = 8; x <= 10; x++) for (int z = 5; z <= 17; z++) P(x, 1, z, g.r("carpet"));
         fire(4, 2, 4); fire(14, 2, 4);
         lamp(6, 10, false); lamp(12, 10, false);
     }
@@ -384,7 +388,7 @@ final class RoomKits {
         for (int y = 4; y <= 6; y++) P(9, y, 1, b(Blocks.GOLD_BLOCK));
         P(8, 4, 2, b(Blocks.SMOOTH_QUARTZ_SLAB)); P(10, 4, 2, b(Blocks.SMOOTH_QUARTZ_SLAB));
         for (int x : new int[]{5, 13}) banner(x, 5, 1, in());
-        for (int x = 8; x <= 10; x++) for (int z = 6; z <= 17; z++) P(x, 1, z, b(Blocks.RED_CARPET));
+        for (int x = 8; x <= 10; x++) for (int z = 6; z <= 17; z++) P(x, 1, z, g.r("carpet"));
         for (int x : new int[]{3, 15}) for (int z : new int[]{8, 12, 16}) for (int y = 1; y <= 6; y++) P(x, y, z, g.r("pillar"));
         fire(4, 2, 5); fire(14, 2, 5);
         stand(6, 2, 4); stand(12, 2, 4);   // gardes
@@ -437,5 +441,55 @@ final class RoomKits {
         P(21, 1, 9, b(Blocks.BARREL)); P(20, 1, 9, b(Blocks.BARREL));
         floor(13, 7, b(Blocks.WATER)); floor(14, 7, b(Blocks.WATER)); floor(13, 8, b(Blocks.WATER));   // flaque
         lamp(8, 7, false); lamp(17, 7, false);
+    }
+
+    /** Barreau du kit (raccordé ensuite). */
+    private void bar(int kx, int ky, int kz) {
+        int x = X(kx, kz), z = Z(kx, kz);
+        if (!g.empty(x, y0 + ky, z)) return;
+        P(kx, ky, kz, b(Blocks.IRON_BARS));
+        if (!g.empty(x, y0 + ky, z)) g.connectables.add(new int[]{x, y0 + ky, z});
+    }
+
+    /** 2.3.1 — Geôle du captif (17 × 17) : cellules au fond, poste de garde, râtelier, cages suspendues ; la grande cage du centre reste. */
+    private void jail() {
+        BlockState wall = g.r("wall");
+        for (int x : new int[]{1, 5, 9, 13, 17}) fill(x, 1, 1, x, 6, 3, wall);   // 4 cellules de 3 × 3
+        for (int i = 0; i < 4; i++) {
+            int x0 = 2 + i * 4;
+            boolean open = i == 1;   // une cellule ouverte, grille tordue
+            for (int x = x0; x <= x0 + 2; x++) for (int y = 1; y <= 6; y++) if (!open || x != x0 + 1 || y > 3) bar(x, y, 3);
+            P(x0, 1, 1, b(Blocks.HAY_BLOCK));
+            P(x0 + 2, 1, 1, i % 2 == 0 ? b(Blocks.CAULDRON) : b(Blocks.SKELETON_SKULL));
+            P(x0 + 1, 6, 1, b(Blocks.CHAIN)); P(x0 + 1, 5, 1, b(Blocks.CHAIN));
+            if (i == 3) { P(x0 + 1, 1, 1, b(Blocks.BONE_BLOCK)); P(x0 + 2, 6, 2, b(Blocks.COBWEB)); }
+        }
+        for (int x : new int[]{1, 9, 17}) banner(x, 4, 4, in());
+        // Poste de garde (un coin) : table, bancs, bougies ; caisses et tonneaux dans l'autre
+        P(2, 1, 14, table()); P(3, 1, 14, table()); P(2, 2, 14, g.candles()); P(3, 2, 14, b(Blocks.WHITE_CARPET));
+        P(2, 1, 15, bench()); P(3, 1, 15, bench()); P(2, 1, 13, bench());
+        P(16, 1, 16, b(Blocks.BARREL)); P(15, 1, 16, b(Blocks.BARREL)); P(16, 2, 16, b(Blocks.BARREL)); P(16, 1, 15, b(Blocks.BARREL));
+        // Râtelier de lances contre un mur latéral
+        for (int z = 11; z <= 13; z++) { BlockState k = z == 12 ? fence() : b(Blocks.LIGHTNING_ROD); P(17, 1, z, k); P(17, 2, z, k); }
+        // Colonnes et cages suspendues (au-dessus des têtes)
+        for (int x : new int[]{4, 14}) for (int z : new int[]{6, 12}) for (int y = 1; y <= 6; y++) P(x, y, z, g.r("pillar"));
+        for (int[] c : new int[][]{{5, 9}, {13, 9}}) { P(c[0], 6, c[1], b(Blocks.CHAIN)); P(c[0], 5, c[1], b(Blocks.SKELETON_SKULL)); }
+        fire(4, 1, 5); fire(14, 1, 5);
+        lamp(5, 15, false); lamp(13, 15, false); lamp(9, 5, false);
+    }
+
+    /** 2.3.1 — Salle piégée : colonnes d'angle à chaînes, restes d'imprudents, blocs tombés de la voûte (couronne extérieure seulement). */
+    private void trapworks() {
+        for (int x : new int[]{2, 16}) for (int z : new int[]{2, 16}) {
+            for (int y = 1; y <= 6; y++) P(x, y, z, g.r("pillar"));
+            int in = x == 2 ? 1 : -1, iz = z == 2 ? 1 : -1;
+            P(x + in, 6, z, g.r("trim")); P(x, 6, z + iz, g.r("trim"));
+            P(x + in, 5, z + iz, b(Blocks.CHAIN)); P(x + in, 6, z + iz, b(Blocks.CHAIN));
+        }
+        for (int x : new int[]{7, 11}) for (int z : new int[]{7, 11}) { P(x, 6, z, b(Blocks.CHAIN)); P(x, 5, z, b(Blocks.CHAIN)); }   // au-dessus de la douve
+        P(3, 1, 3, b(Blocks.SKELETON_SKULL)); P(15, 1, 14, b(Blocks.BONE_BLOCK)); P(14, 1, 15, b(Blocks.SKELETON_SKULL));
+        P(15, 1, 3, g.r("cracked")); P(14, 1, 2, g.r("cracked")); P(15, 1, 2, g.r("cracked")); P(15, 2, 2, bench());
+        P(1, 6, 1, b(Blocks.COBWEB)); P(17, 6, 1, b(Blocks.COBWEB)); P(1, 6, 17, b(Blocks.COBWEB));
+        banner(6, 4, 1, in()); banner(12, 4, 1, in());
     }
 }

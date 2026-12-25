@@ -25,7 +25,7 @@ public final class IslandShaper {
 
     // ─── Bruit lissé (valeurs aléatoires sur une grille, interpolées) ───
 
-    private static double hash(long x, long z, long seed) {
+    static double hash(long x, long z, long seed) {
         long h = seed ^ (x * 0x9E3779B97F4A7C15L) ^ (z * 0xC2B2AE3D27D4EB4FL);
         h ^= h >>> 33;
         h *= 0xFF51AFD7ED558CCDL;
@@ -58,13 +58,15 @@ public final class IslandShaper {
         t = Math.max(0, Math.min(1, t));
         double n = noise(x * 0.21, z * 0.21, seed) * 2 - 1, n2 = noise(x * 0.07, z * 0.07, seed + 17);
         int depth = (int) Math.round(1.5 + Math.pow(t, 0.55) * maxDepth * (0.7 + 0.6 * n2) + n * 2.2);
+        // 2.3.1 : quelques grandes pointes effilées sous l'île (rien au bord)
+        if (t > 0.15) depth += (int) Math.round(IslandDecor.spike(x, z, seed, Math.max(9, maxDepth * 0.9), maxDepth * 0.95) * Math.min(1, (t - 0.15) * 3));
         depth = Math.max(1, depth);
         BlockState andesite = Blocks.ANDESITE.defaultBlockState(), tuff = Blocks.TUFF.defaultBlockState(), moss = Blocks.MOSS_BLOCK.defaultBlockState();
-        boolean dirtTop = top.is(Blocks.GRASS_BLOCK);
+        boolean dirtTop = sub.is(Blocks.DIRT) && !top.is(Blocks.SNOW_BLOCK);
         for (int k = 1; k <= depth; k++) {
             int y = topY - k;
             BlockState s;
-            if (k == 1) s = t < 0.18 && dirtTop && rng.nextInt(4) == 0 ? Blocks.COARSE_DIRT.defaultBlockState() : top;
+            if (k == 1) s = top;
             else if (k <= 3) s = sub;
             else if (k > depth * 0.55 && t > 0.45) s = deep;
             else {
@@ -75,9 +77,9 @@ public final class IslandShaper {
             if (o.empty(x, y, z)) o.set(x, y, z, s);
         }
         int bottom = topY - depth;
-        // Stalactites sous le corps de l'île, pointe en spéléothème
-        if (t > 0.25 && rng.nextDouble() < 0.06) {
-            int len = 1 + rng.nextInt(2 + (int) (t * 4));
+        // Rares petites stalactites, pointe en spéléothème
+        if (t > 0.25 && rng.nextDouble() < 0.012) {
+            int len = 1 + rng.nextInt(3);
             for (int i = 1; i <= len; i++) if (o.empty(x, bottom - i, z)) o.set(x, bottom - i, z, i == len ? Blocks.COBBLESTONE.defaultBlockState() : rock);
             if (o.empty(x, bottom - len - 1, z))
                 o.set(x, bottom - len - 1, z, Blocks.POINTED_DRIPSTONE.defaultBlockState()

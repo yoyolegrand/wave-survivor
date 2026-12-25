@@ -236,7 +236,7 @@ final class ThemeFacades {
         for (int[] c : new int[][]{{tp[0], tp[3]}, {tp[1], tp[3]}, {tp[1], tp[2]}, {tp[0], tp[2]}}) tower(c[0], c[1], 2.6, yb, yb + FH + 6, i++);
     }
 
-    private void tower(int cx, int cz, double R, int y0, int y1, int idx) {
+    void tower(int cx, int cz, double R, int y0, int y1, int idx) {
         switch (id) {
             case "stone" -> towerStone(cx, cz, R, y0, y1, idx);
             case "nether" -> towerNether(cx, cz, R, y0, y1, idx);

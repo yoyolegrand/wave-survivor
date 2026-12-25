@@ -201,6 +201,20 @@ public class HordeSpawner {
         return level.addFreshEntity(ent) ? ent : null;
     }
 
+    /** 2.4 — Copie d'un monstre de horde pour une scène, ni ajoutée au monde ni inscrite. */
+    public static Entity figurant(ServerLevel level, HordeEntity template) {
+        if (template == null || template.entityType == null) return null;
+        CustomEntityData custom = CustomEntityRegistry.get(template.entityType);
+        if (custom != null) return CustomEntitySpawner.figurant(level, custom, template.customName);
+        EntityType<?> type = resolveEntityType(template.entityType);
+        Entity e = type == null ? null : type.create(level);
+        if (e instanceof Mob m) {
+            CustomEntitySpawner.finalizeOurs(level, m);
+            applyEquipment(m, template);
+        }
+        return e;
+    }
+
     private static EntityType<?> resolveEntityType(String id) {
         if (id == null || id.isBlank()) return null;
         try {

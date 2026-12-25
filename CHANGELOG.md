@@ -2,8 +2,26 @@
 
 ## Next version (in progress)
 
+### ⛰ Conquest: living islands
+- 🏝 **Livelier islands**: natural patches of soil, gentle bumps, groves and clearings, stepped edges with hanging vines, tapered rock spikes underneath, a small waterfall on some islands and one or two satellite islets, all in the colors of each theme.
+- ⛰ **Natural terrain**: the flat ground around the fortress and the garden is now real land, with rolling mounds, sagging and crumbling shores, rocky outcrops and thicker cliffs. Paths wind, and patches of soil blend into each other.
+- 🏰 **Real rooftops**: no more flat slabs on top of the fortresses. Pitched roofs of different heights with gables, dormers and smoking chimneys, corner towers, small courtyards and wall walks; domes, terraces and awnings in the desert, collapsed frames in the ruins, broken pieces adrift in the Rift. A pavilion with a balcony now overlooks the gate.
+- 🎬 **The Boss taunts you**: when you reach an island, the camera leaves your character and rises to the balcony, where the Boss you will fight at the summit looks down on your team, roars, and calmly walks back inside. Hold Sneak to skip it. It can be turned off for a whole horde (editor › Threat › Bosses) or just for you (`client_options.json` › `"conquestTaunt": false`).
+- 🌿 **3 new garden styles** on top of the formal one, in all 6 themes and never the same twice in a row:
+  - **Cloister**: a covered arcade around a courtyard with a central fountain and four trees;
+  - **Wild valley**: a winding stream, a pond with a standing stone, a wooden bridge and a very old tree;
+  - **Graveyard**: crooked tombs, dead trees and candles behind an iron fence, with a mausoleum at the end of the path.
+- ⛺ **Camps match the island**: the survivors' camp is built with the soil, plants and trees of the fortress theme.
+- 🕯 **Livelier interiors**: corridors have arches, hanging lanterns, carpets and small points of interest. Prison and trap rooms are now furnished, and Boss fortresses get the same treatment.
+- ✨ Subtle ambient particles for each theme when you are outdoors.
+
 ### 🔧 Fixes
-- ⛰ **Conquest cliff fortresses**: the scree on the sides of the façade no longer ends in a tall, hollow sheet of rock in the courtyard or at the start of the garden path; it now slopes gently down to the ground.
+- 🔒 **Conquest stairs**: you could jump onto the staircase from behind and skip the locked gate; that side now has a railing.
+- 🧹 A piece of the previous island no longer stays under the end of the bridge.
+- 🌸 **Rift**: chorus plants no longer break apart and litter the island with fruit.
+- 🌋 **Nether**: lava niches opened by a neighboring room no longer leak.
+- 🚶 The path to the garden is always connected to the main gate.
+- ⛰ **Conquest cliff fortresses**: the scree on the sides of the façade no longer ends in a tall, hollow sheet of rock in the courtyard or at the start of the garden path; it now slopes gently down to the ground, without steep steps on the flanks.
 
 ---
 

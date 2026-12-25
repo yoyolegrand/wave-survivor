@@ -40,6 +40,8 @@ public final class MountainShaper {
     final byte[] CV, FB;
     /** Cour, clairière annexe et allées (dégagées au sol, jamais d'éboulis dessus). */
     private byte[] OP;
+    /** 2.3.1 — Escarpement des flancs de la falaise (raide exprès : hors du contrôle des pentes). */
+    private final byte[] SC;
     /** Contrôles (gencheck) : pentes > 2 hors zones plafonnées et bande, pente maximale. */
     public int steepCells;
     public double maxSlope;
@@ -64,6 +66,7 @@ public final class MountainShaper {
         DEP = new short[n];
         CV = new byte[n];
         FB = new byte[n];
+        SC = new byte[n];
         shape();
     }
 
@@ -112,13 +115,14 @@ public final class MountainShaper {
                 // l'île rentre avant le pont (la forteresse suivante s'accroche là) : coupe arrondie et irrégulière, jamais en ligne droite
                 double zc = zLimit - 20 + (n2(x * 0.05, 0.5, 61) - 0.5) * 14;
                 if (z > zc) d += (z - zc) * (z - zc) * 0.35;
-                double rr = IR * (0.86 + n2(x * 0.03, z * 0.03, 41) * 0.28);
+                double rr = IR * (0.86 + n2(x * 0.03, z * 0.03, 41) * 0.28) + (n2(x * 0.11, z * 0.11, 47) - 0.5) * 9;   // 2.3.1 : avancées de roche
                 if (d >= rr) continue;
                 double t = 1 - d / rr;
                 int id = I(x, z);
                 // dessous en bol : bord fin qui s'épaissit en douceur, bosses lentes (plus de paroi verticale de 25 blocs au bord)
                 DEP[id] = (short) Math.max(2, Math.round(2 + Math.pow(t, 1.35) * 30 + (n2(x * 0.12, z * 0.12, 42) - 0.5) * 8
-                        + (n2(x * 0.04, z * 0.04, 43) - 0.5) * 10 * t));
+                        + (n2(x * 0.04, z * 0.04, 43) - 0.5) * 10 * t
+                        + IslandDecor.spike(x, z, seed, 34, 30) * Math.min(1, Math.max(0, t - 0.06) * 6)));   // 2.3.1 : grandes pointes effilées
                 double edge = Math.min(1, Math.pow(Math.max(0, (rr - d) / 34), 0.8));
                 int dxo = x < X0 ? X0 - x : x > XE ? x - XE : 0, dzo = z > ZE ? z - ZE : 0;
                 double H = Math.max(0, Pz(Math.min(ZE, Math.max(z, Z0))) + 7 - Math.hypot(Math.max(0, dxo - 5), dzo) * 0.8);
@@ -207,23 +211,34 @@ public final class MountainShaper {
             if (fall && zOf(i) > ZE && (FB[n] != 0 || (zOf(n) <= ZE && xOf(n) >= X0 && xOf(n) <= XE))) return;
             if (CV[i] == 0 && RS[n] - k * d > RS[i]) RS[i] = (float) (RS[n] - k * d);
         });
-        // 2.3.1 — Le plancher requis redescend aussi vers les zones dégagées (cour, clairière, allées) : sinon le lissage ne peut pas
-        // descendre sous lui et les éboulis s'arrêtent en paroi verticale au bord de la zone plate (plaque de roche creuse devant la
-        // façade, vue en falaise près de l'allée du jardin). Jamais sous les étages ni sur la bande de falaise.
-        float[] DO = new float[N];
-        for (int i = 0; i < N; i++) DO[i] = OP[i] != 0 ? 0 : 1e9f;
-        sweep((i, n, d) -> { if (DO[n] + d < DO[i]) DO[i] = (float) (DO[n] + d); });
-        for (int i = 0; i < N; i++)
-            if (RQ[i] == 0 && FB[i] == 0 && OP[i] == 0) RS[i] = (float) Math.min(RS[i], k * DO[i]);
+        // 2.3.1 — Falaise : le plancher requis redescend aussi vers les zones dégagées (cour, clairière, allées), sinon les éboulis
+        // s'arrêtent en plaque verticale et creuse au bord de la zone plate. Devant la façade : pente douce. Sur les flancs du bâtiment :
+        // escarpement rocheux raide et irrégulier, qui recouvre le mur latéral en une dizaine de blocs (jamais sous les étages ni la bande).
+        if (fall) {
+            float[] DO = new float[N];
+            for (int i = 0; i < N; i++) DO[i] = OP[i] != 0 ? 0 : 1e9f;
+            sweep((i, n, d) -> { if (DO[n] + d < DO[i]) DO[i] = (float) (DO[n] + d); });
+            for (int i = 0; i < N; i++) {
+                if (RQ[i] != 0 || FB[i] != 0 || OP[i] != 0) continue;
+                int x = xOf(i), z = zOf(i);
+                double cap = z > ZE ? k * DO[i] : Math.min(DO[i] * (3.2 + n2(x * 0.16, z * 0.16, 63) * 3.6), k * DO[i] + (ZE - z + 1) * 4.5);
+                if (cap >= RS[i]) continue;
+                RS[i] = (float) cap;
+                if (z <= ZE + 2) SC[i] = 1;   // raccord avec le pied compris
+            }
+        }
         // 2. Lissage : aucune pente plus raide que 1,2 (supprime les falaises brutales)
         float[] Lm = new float[N];
+        // 2.3.1 : au pied (10 premiers blocs), la pente varie d'un endroit à l'autre (0,6 à 1,2) ; avec une pente constante, le pied descendait en gradins réguliers
+        float[] kv = new float[N];
+        for (int i = 0; i < N; i++) kv[i] = (float) (0.6 + 0.6 * Math.max(0, Math.min(1, (TerrainPass.fbm(xOf(i), zOf(i), 0.1, seed + 69) - 0.25) * 2)));
         // le plancher requis s'applique aussi aux cases trop basses (coque toujours au-dessus et autour des étages)
         for (int i = 0; i < N; i++) Lm[i] = DEP[i] != 0 && CV[i] == 0 ? Math.max(TT[i], RS[i]) : TT[i];
         sweep((i, n, d) -> {
             if (DEP[i] == 0 || CV[i] != 0) return;
-            if (Lm[n] + k * d >= Lm[i]) return;
+            if (Lm[n] + (Lm[n] < 10 ? kv[i] : k) * d >= Lm[i]) return;
             if (FB[i] != 0 && zOf(n) > ZE) return;   // la bande de falaise ne s'efface pas depuis l'avant
-            Lm[i] = (float) Math.max(RS[i], Lm[n] + k * d);
+            Lm[i] = (float) Math.max(RS[i], Lm[n] + (Lm[n] < 10 ? kv[i] : k) * d);
         });
         // 3. Relief irrégulier (±3 à 4,5), en fondu : nul au sol, sous le plancher requis et sur la bande ; jamais sous RS
         for (int i = 0; i < N; i++) {
@@ -236,9 +251,9 @@ public final class MountainShaper {
         // lissage final : le bruit ne recrée pas de marche (> 1,2), toujours au-dessus du plancher requis
         sweep((i, n, d) -> {
             if (DEP[i] == 0 || CV[i] != 0) return;
-            if (Lm[n] + k * d >= Lm[i]) return;
+            if (Lm[n] + (Lm[n] < 10 ? kv[i] : k) * d >= Lm[i]) return;
             if (FB[i] != 0 && zOf(n) > ZE) return;
-            Lm[i] = (float) Math.max(RS[i], Lm[n] + k * d);
+            Lm[i] = (float) Math.max(RS[i], Lm[n] + (Lm[n] < 10 ? kv[i] : k) * d);
         });
         for (int i = 0; i < N; i++) if (CV[i] == 0 && FB[i] == 0 && DEP[i] != 0) TT[i] = (short) Math.max(0, Math.round(Lm[i]));
         // 4. Éboulis : la montagne retombe sur les cases plafonnées (pas sur l'allée d'entrée, le sommet, la cour de la falaise, les clairières)
@@ -262,18 +277,21 @@ public final class MountainShaper {
         }
     }
 
-    /** Contrôle des pentes (gencheck) : hors zones plafonnées et bande de falaise. */
+    /** Pente entre deux cases voisines ; −1 si l'une est hors contrôle (plafonnée, bande de falaise, escarpement des flancs, hors île). */
+    private int slope(int i, int j) {
+        if (DEP[i] == 0 || CV[i] != 0 || FB[i] != 0 || SC[i] != 0) return -1;
+        if (DEP[j] == 0 || CV[j] != 0 || FB[j] != 0 || SC[j] != 0) return -1;
+        return Math.abs(TT[i] - TT[j]);
+    }
+
+    /** Contrôle des pentes (gencheck). */
     private void check() {
         steepCells = 0;
         maxSlope = 0;
         for (int x = xmin; x < xmax; x++)
             for (int z = zmin; z < zmax; z++) {
                 int i = I(x, z);
-                if (DEP[i] == 0 || CV[i] != 0 || FB[i] != 0) continue;
-                for (int[] o : new int[][]{{1, 0}, {0, 1}}) {
-                    int j = I(x + o[0], z + o[1]);
-                    if (DEP[j] == 0 || CV[j] != 0 || FB[j] != 0) continue;
-                    int s = Math.abs(TT[i] - TT[j]);
+                for (int s : new int[]{slope(i, I(x + 1, z)), slope(i, I(x, z + 1))}) {
                     maxSlope = Math.max(maxSlope, s);
                     if (s > 2) steepCells++;
                 }
@@ -304,6 +322,12 @@ public final class MountainShaper {
         return p.top();
     }
 
+    /** Dessus d'une pente : celui du thème, avec les mêmes grandes taches que le sol de l'île quand c'est la même matière. */
+    private BlockState slopeTop(Pal p, int x, int y, int z) {
+        BlockState t = topAt(p, x, y, z);
+        return t == p.itop() ? IslandDecor.soil(p.themeId(), x, z, seed, t) : t;
+    }
+
     private static BlockState[] strata;
 
     static BlockState[] strata() {
@@ -322,6 +346,24 @@ public final class MountainShaper {
         return v > 0.84 ? p.vein() : v > 0.62 ? p.rock2() : p.rock();
     }
 
+    /** 2.3.1 — Le bord de l'île descend par petits paliers (0 à 2 blocs), par endroits ; jamais sous la montagne ni sur les allées. */
+    int drop(int x, int z) {
+        int dp = depth(x, z);
+        if (dp == 0 || dp > 6 || top(x, z) > 0 || flat.test(x, z) || (z > ZE && Math.abs(x - XC) < 9)) return 0;
+        double w = n2(x * 0.09, z * 0.09, 64);
+        return dp <= 4 && w > 0.42 ? 2 : w > 0.3 ? 1 : 0;
+    }
+
+    /** 2.3.1 — Bosses d'un bloc dans les zones plates, loin des allées et du bord. */
+    boolean bump(int x, int z) {
+        if (n2(x * 0.1, z * 0.1, 65) < 0.63 || depth(x, z) < 8 || top(x, z) > 0) return false;
+        for (int dx = -3; dx <= 3; dx += 3) for (int dz = -3; dz <= 3; dz += 3) if (flat.test(x + dx, z + dz)) return false;
+        return !(z > ZE && (Math.abs(x - XC) < 10 || z <= ZE + 6));
+    }
+
+    /** Hauteur de la première case libre au-dessus du sol naturel (maquette : 1 = au ras de l'île). */
+    int surface(int x, int z) { return top(x, z) > 0 ? top(x, z) + 1 : bump(x, z) ? 2 : 1 - drop(x, z); }
+
     interface Sink { void set(int x, int y, int z, BlockState s); boolean empty(int x, int y, int z); }
 
     /** Pose la montagne et le corps de l'île (coque : seulement l'épaisseur visible). {@code base} = G − 1 (maquette y = 0). */
@@ -334,23 +376,28 @@ public final class MountainShaper {
                 // Île : bord plein (visible), dessus partout, coque du dessous
                 boolean rim = depth(x + 1, z) == 0 || depth(x - 1, z) == 0 || depth(x, z + 1) == 0 || depth(x, z - 1) == 0;
                 boolean grass = p.itop().is(Blocks.GRASS_BLOCK);
+                int dr = drop(x, z);
+                BlockState itop = IslandDecor.soil(p.themeId(), x, z, seed, p.itop());
                 if (rim) {
-                    for (int y = -dp; y <= 0; y++) out.set(x, base + y, z, y == 0 ? p.itop() : under(p, x, base + y, z, -y, dp));
+                    for (int y = -dp - dr; y <= -dr; y++) out.set(x, base + y, z, y == -dr ? itop : under(p, x, base + y, z, -y, dp));
                 } else {
-                    out.set(x, base, z, p.itop());
-                    out.set(x, base - 1, z, p.isub());
+                    boolean bump = bump(x, z);
+                    out.set(x, base - dr, z, bump ? p.isub() : itop);
+                    if (bump) out.set(x, base + 1, z, itop);
+                    out.set(x, base - dr - 1, z, p.isub());
                     int mn = Math.min(Math.min(depth(x + 1, z), depth(x - 1, z)), Math.min(depth(x, z + 1), depth(x, z - 1)));
                     int hi = Math.max(-dp, -mn - 1);
-                    for (int y = -dp; y <= Math.min(hi, -2); y++) out.set(x, base + y, z, under(p, x, base + y, z, -y, dp));
+                    for (int y = -dp - dr; y <= Math.min(hi, -2 - dr); y++) out.set(x, base + y, z, under(p, x, base + y, z, -y, dp));
                 }
-                // dessous vivant : mousse et racines pendantes près du bord, grappes de stalactites au centre
-                int bottom = base - dp;
-                if (grass && dp <= 10 && rnd.nextDouble() < 0.33) out.set(x, bottom, z, Blocks.MOSS_BLOCK.defaultBlockState());
-                if (grass && dp <= 5 && rnd.nextDouble() < 0.22 && out.empty(x, bottom - 1, z)) {
+                // Dessous vivant : mousse par taches et racines pendantes près du bord ; petites stalactites seulement dans quelques nids
+                int bottom = base - dp - dr;
+                double nest = n2(x * 0.13, z * 0.13, 66);
+                if (grass && dp <= 10 && nest > 0.55) out.set(x, bottom, z, Blocks.MOSS_BLOCK.defaultBlockState());
+                if (grass && dp <= 5 && nest > 0.45 && rnd.nextDouble() < 0.4 && out.empty(x, bottom - 1, z)) {
                     out.set(x, bottom, z, Blocks.ROOTED_DIRT.defaultBlockState());
                     out.set(x, bottom - 1, z, Blocks.HANGING_ROOTS.defaultBlockState());
-                } else if (!rim && rnd.nextDouble() < 0.02 + 0.05 * Math.min(1, dp / 25.0)) {
-                    int len = 1 + rnd.nextInt(2 + dp / 6);
+                } else if (!rim && nest > 0.74 && rnd.nextDouble() < 0.12) {
+                    int len = 1 + rnd.nextInt(2 + dp / 8);
                     for (int k2 = 1; k2 <= len; k2++) if (out.empty(x, bottom - k2, z)) out.set(x, bottom - k2, z, k2 == len ? p.istone() : p.ideep());
                     boolean drip = !"nether".equals(p.themeId()) && !"rift".equals(p.themeId());
                     if (drip && out.empty(x, bottom - len - 1, z))
@@ -362,8 +409,10 @@ public final class MountainShaper {
                 int t = TT[i];
                 if (t <= 0) continue;
                 int nm = Math.min(Math.min(top(x + 1, z), top(x - 1, z)), Math.min(top(x, z + 1), top(x, z - 1)));
+                // 2.3.1 : la roche affleure sur les pentes raides, par plaques ; ailleurs, le dessus varie en grandes taches comme le sol
+                boolean bare = t - nm >= 2 ? n2(x * 0.1, z * 0.1, 67) > 0.42 : n2(x * 0.07, z * 0.07, 68) > 0.74;
                 for (int y = Math.min(t, Math.max(1, nm + 1)); y <= t; y++)
-                    out.set(x, base + y, z, y == t ? topAt(p, x, y, z) : rockAt(p, x, y, z));
+                    out.set(x, base + y, z, y == t && !bare ? slopeTop(p, x, y, z) : rockAt(p, x, y, z));
                 // Couche d'usure (neige, mousse…) sur le dessus exposé
                 boolean flatTop = top(x + 1, z) >= t && top(x - 1, z) >= t && top(x, z + 1) >= t && top(x, z - 1) >= t;   // pas de plaque sur les arêtes
                 if (p.layer() != null && flatTop && rnd.nextDouble() < p.layerP() && out.empty(x, base + t + 1, z)) {

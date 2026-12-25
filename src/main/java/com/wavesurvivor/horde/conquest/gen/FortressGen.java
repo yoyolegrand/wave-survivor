@@ -237,6 +237,7 @@ public final class FortressGen {
     public FortressGen(int n, FortressTheme theme, long seed, List<Objective> objectives, int floors, boolean boss, boolean mountain) {
         this.n = Math.max(1, n);
         this.model = forceClassic || boss || !mountain ? null : pickModel(theme, seed);
+        this.living = model != null || boss && !forceClassic;
         this.boss = boss;
         this.summitR = boss ? 16.5 : 13;
         this.theme = theme;
@@ -267,6 +268,7 @@ public final class FortressGen {
     private FortressGen(Kind kind, int sx, int sz, FortressTheme theme, long seed, RoomVariant preset) {
         this.n = 1;
         this.model = null;
+        this.living = false;
         this.boss = false;
         this.summitR = 13;
         this.theme = theme;
@@ -366,7 +368,7 @@ public final class FortressGen {
     private int exMinX = Integer.MAX_VALUE, exMinY = Integer.MAX_VALUE, exMinZ = Integer.MAX_VALUE,
             exMaxX = Integer.MIN_VALUE, exMaxY = Integer.MIN_VALUE, exMaxZ = Integer.MIN_VALUE;
 
-    private static long xz(int x, int z) { return ((long) x << 32) | (z & 0xffffffffL); }
+    static long xz(int x, int z) { return ((long) x << 32) | (z & 0xffffffffL); }
 
     /** Pose n'importe où : dans la grille dense si la case y est, sinon dans la couche creuse (null = vider). */
     void setAny(int x, int y, int z, BlockState s) {
@@ -429,6 +431,8 @@ public final class FortressGen {
     /** Gradins resserrés, falaise à arcades, pyramide (« maquette 1 », givre et nether seulement). */
     public enum Model { TERRACES, CLIFF, PYRAMID }
 
+    /** 2.3.1 — Intérieurs vivants (couloirs, salles à rôle) : montagne ET forteresse Boss. Le plan des salles ne change pas. */
+    final boolean living;
     /** Modèle tiré (null = forteresse classique, sans montagne). */
     public final Model model;
     /** Test (/ws conquest fortress <thème> <modèle>) : impose le modèle des forteresses générées ensuite ; forceClassic = sans montagne. */
@@ -639,6 +643,50 @@ public final class FortressGen {
         return "none";
     }
 
+    /**
+     * 2.3.1 — Chorus : le jeu casse un plant sans support valable (autre chose que de la pierre de l'End dessous, voisin mal placé) et sème des
+     * fruits partout. Le sol passe en pierre de l'End sous un pied, et ce qui ne tiendrait toujours pas devient un pilier de purpur, avec un bâton de l'End en haut.
+     */
+    private void settleChorus() {
+        List<int[]> all = new ArrayList<>();
+        forEach((x, y, z, s) -> { if (s.is(Blocks.CHORUS_PLANT) || s.is(Blocks.CHORUS_FLOWER)) all.add(new int[]{x, y, z}); });
+        for (boolean again = true; again; ) {
+            again = false;
+            for (int[] c : all) {
+                int x = c[0], y = c[1], z = c[2];
+                BlockState s = getAny(x, y, z);
+                if (s == null || !s.is(Blocks.CHORUS_PLANT) && !s.is(Blocks.CHORUS_FLOWER) || chorusHolds(x, y, z, s)) continue;
+                BlockState under = getAny(x, y - 1, z);
+                if (under != null && under.isSolid() && !under.is(Blocks.PURPUR_PILLAR)) put(x, y - 1, z, Blocks.END_STONE.defaultBlockState());
+                if (!chorusHolds(x, y, z, s)) put(x, y, z, s.is(Blocks.CHORUS_PLANT) ? Blocks.PURPUR_PILLAR.defaultBlockState()
+                        : getAny(x, y - 1, z) != null ? Blocks.END_ROD.defaultBlockState() : null);
+                again = true;
+            }
+        }
+        // Fleurs adultes : sinon elles poussent pendant la partie et cassent les plants voisins
+        BlockState grown = Blocks.CHORUS_FLOWER.defaultBlockState().setValue(net.minecraft.world.level.block.ChorusFlowerBlock.AGE, 5);
+        for (int[] c : all) {
+            BlockState s = getAny(c[0], c[1], c[2]);
+            if (s != null && s.is(Blocks.CHORUS_FLOWER)) put(c[0], c[1], c[2], grown);
+        }
+    }
+
+    private boolean chorusHolds(int x, int y, int z, BlockState s) {
+        BlockState under = getAny(x, y - 1, z);
+        boolean foot = under != null && (under.is(Blocks.CHORUS_PLANT) || under.is(Blocks.END_STONE)), plant = s.is(Blocks.CHORUS_PLANT);
+        int near = 0;
+        for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            BlockState n = getAny(x + d[0], y, z + d[1]);
+            if (n == null || !n.is(Blocks.CHORUS_PLANT)) continue;
+            near++;
+            if (!plant) continue;
+            if (under != null && getAny(x, y + 1, z) != null) return false;
+            BlockState nu = getAny(x + d[0], y - 1, z + d[1]);
+            if (nu != null && (nu.is(Blocks.CHORUS_PLANT) || nu.is(Blocks.END_STONE))) return true;
+        }
+        return foot || !plant && under == null && near == 1;
+    }
+
     /** Positions des façades visibles : rez-de-chaussée à (X0, ZE), puis −8 en z (étage reculé d'une rangée) ou +8 en x (d'une colonne). */
     private int[][] facadePositions() {
         int[][] sk = new int[floorsCount][];
@@ -676,6 +724,7 @@ public final class FortressGen {
             if (Math.abs(x - gcx) <= 23 && Math.abs(z - gcz) <= 17) return true;   // enclos du jardin du thème (43 × 31) et sa marge
             if (x >= XE - 6 && x <= gcx + 23 && z >= ZE + 2 && z <= gcz + 17) return true;   // avant-est entier : pas de butte le long de l'allée
             if (z >= ZE + 2 && z <= ZE + 10 && x >= XE - 6 && x <= gcx) return true;   // passage large de la cour au jardin
+            if (model == Model.CLIFF && x >= XC && x <= gcx && z > ZE && z <= ZE + 14 + 3 * Math.sin(x * 0.21)) return true;   // falaise : cour d'un seul tenant (plus de butte isolée)
             if (Math.abs(z - wz) <= 3 && x >= XE - 6 && x <= wx + 3) return true;                       // allée devant la façade
             if (Math.abs(x - wx) <= 3 && z >= Math.min(gcz, wz) - 3 && z <= Math.max(gcz, wz) + 3) return true;   // le long du flanc est
             return Math.abs(z - gcz) <= 3 && x >= wx && x <= gcx;
@@ -705,6 +754,8 @@ public final class FortressGen {
         for (BlockState b : MountainShaper.strata()) rockBlocks.add(b.getBlock());
         if (pal.layer() != null) rockBlocks.add(pal.layer().getBlock());
         rockBlocks.add(Blocks.NETHERRACK);
+        for (var b : new net.minecraft.world.level.block.Block[]{Blocks.MOSS_BLOCK, Blocks.PODZOL, Blocks.COARSE_DIRT, Blocks.ROOTED_DIRT, Blocks.PACKED_ICE, Blocks.SOUL_SOIL,
+                Blocks.NETHER_WART_BLOCK, Blocks.SMOOTH_SANDSTONE, Blocks.SANDSTONE, Blocks.AMETHYST_BLOCK, Blocks.CALCITE, Blocks.SCULK}) rockBlocks.add(b);   // 2.3.1 : taches du sol
         Random mr = new Random(ms);
         m.build(new MountainShaper.Sink() {
             public void set(int x, int y, int z, BlockState s) { setAny(x, y, z, s); }
@@ -715,13 +766,13 @@ public final class FortressGen {
         Random keep = rng;
         rng = new Random(ms ^ 0x7EE5L);
         try {
-            int trees = 0, spikes = 0;
-            for (int k = 0; k < 400 && (trees < 16 || spikes < 7); k++) {
+            int spikes = 0;
+            for (int k = 0; k < 200 && spikes < 4; k++) {   // quelques pics du thème, sur l'île à plat
                 int x = m.xmin + rng.nextInt(m.xmax - m.xmin + 1), z = m.zmin + rng.nextInt(m.zmax - m.zmin + 1);
-                if (!m.openGround(x, z) || (Math.abs(x - XC) < 9 && z > ZE) || flat.test(x, z)) continue;
+                if (!m.openGround(x, z) || z > ZE || flat.test(x, z)) continue;
                 if (!emptyAny(x, G, z) || emptyAny(x, G - 1, z)) continue;
-                if (trees < 16 && rng.nextDouble() < 0.7) { trees++; mountainTree(x, z); }
-                else if (spikes < 7) { spikes++; mountainSpike(x, z); }
+                spikes++;
+                mountainSpike(x, z);
             }
         } finally { rng = keep; }
         // Annexe de la clairière (tirage dérivé)
@@ -735,6 +786,66 @@ public final class FortressGen {
                 if (get(x, G - 1, z) != null && empty(x, G, z)) gardenTree(gardenPal(), x, z);
             }
         } finally { rng = keep; }
+    }
+
+    /**
+     * 2.3.1 — Habillage de l'île en montagne, une fois tout construit : relief naturel du terrain ({@link TerrainPass}), cascade, îlots,
+     * bosquets et nappes d'herbes sur l'île et les pentes basses (jamais sur la forteresse, l'allée, le sommet, les clairières).
+     */
+    private void dressMountain() {
+        MountainShaper m = mountainShaper;
+        Floor f0 = floors.get(0);
+        int X0 = m.X0, XE = m.XE, Z0 = m.Z0, ZE = m.ZE, XC = m.XC, gcz = ZE + 6;
+        long ms = facadeSeed ^ 0x40E7A1L;
+        BlockState[] soil = islandSoil();
+        TerrainPass.Mask core = (x, z) -> x >= X0 - 5 && x <= XE + 5 && z >= Z0 - 3 && z <= ZE + 5 || z > ZE && Math.abs(x - XC) < 10 || m.capped(x, z) && z <= ZE
+                || Math.hypot(x - m.sumX, z - m.sumZ) < summitR + 8 || lairCols.contains(xz(x, z)) || lairMouth != null && Math.hypot(x - lairMouth[0], z - lairMouth[2]) < 7;
+        TerrainPass land = new TerrainPass(this, m.xmin - 6, m.zmin - 1, m.xmax + 6, ZE + 38, ms, soil, (x, z) -> core.test(x, z) || gardenCore(x, z));
+        land.run((x, z) -> z > ZE && Math.abs(x - XC) < 10 || gardenCore(x, z), roadBlocks());
+        int hiTree = Math.max(14, (8 * floorsCount + 46) * 6 / 10);
+        TerrainPass.Mask kept = (x, z) -> core.test(x, z) || mountainFlat.test(x, z);
+        IslandDecor.Ground low = (x, z) -> m.top(x, z) > hiTree || kept.test(x, z) || kept.test(x + 3, z) || kept.test(x - 3, z) || kept.test(x, z + 3) || kept.test(x, z - 3)
+                ? Integer.MIN_VALUE : land.ground(x, z);
+        IslandDecor.Ground all = (x, z) -> kept.test(x, z) ? Integer.MIN_VALUE : land.ground(x, z);
+        IslandDecor.Ground bare = (x, z) -> m.top(x, z) > 0 ? Integer.MIN_VALUE + 1 : land.ground(x, z);   // l'île à plat (montagne : interdite)
+        Random r = new Random(ms ^ 0x7EE6L);
+        IslandDecor water = new IslandDecor(this, r, bare, ms);
+        if (!water.cascadeIslet(m.xmin - 5, Z0 - 20, ZE + 8, -1, soil)) water.cascadeIslet(m.xmax + 5, Z0 - 20, gcz - 32, 1, soil);
+        water.islets(m.xmin - 5, Z0, ZE, -1, 1, soil);
+        water.islets(m.xmax + 5, Z0, gcz - 40, 1, 1, soil);
+        new IslandDecor(this, r, low, ms).groves(m.xmin + 4, m.zmin + 4, m.xmax - 4, m.zmax - 4, 26 + 4 * floorsCount, 14);
+        IslandDecor life = new IslandDecor(this, r, all, ms);
+        life.meadow(m.xmin - 5, m.zmin, m.xmax + 5, ZE + 38);
+        gardenVerge(land, r, ms);
+        land.rim(life::rimVine);
+    }
+
+    /** Blocs des allées extérieures (jardin et accès). */
+    private net.minecraft.world.level.block.Block[] roadBlocks() {
+        GP P = gp();
+        return P == null ? new net.minecraft.world.level.block.Block[]{gardenPal().path().getBlock()}
+                : new net.minecraft.world.level.block.Block[]{P.path().getBlock(), gardenPal().path().getBlock()};
+    }
+
+    /** Jardin aménagé : jamais remodelé. Le vallon n'a pas d'enceinte : seul son cœur est gardé, son pourtour se fond dans l'île. */
+    private boolean gardenCore(int x, int z) {
+        for (int[] c : gardenChests) if (Math.abs(x - c[0]) <= 1 && Math.abs(z - c[2]) <= 1) return true;
+        int[] b = gardenBox;
+        if (b == null) return Math.abs(x - gardenX) <= 15 && Math.abs(z - gardenZ) <= 19 && gardenX != 0;
+        if (x < b[0] - 1 || x > b[2] + 1 || z < b[1] - 1 || z > b[3] + 1) return false;
+        if (!"valley".equals(gardenStyle)) return true;
+        double cx = (b[0] + b[2]) / 2.0, cz = (b[1] + b[3]) / 2.0;
+        if (Math.abs(z - cz) <= 4 && x < b[0] + 10) return true;   // départ du sentier
+        return Math.hypot((x - cx) / (b[2] - cx), (z - cz) / (b[3] - cz)) < 0.72;
+    }
+
+    /** Herbes et buissons sur le pourtour du jardin (jamais dans l'enclos ni sur une allée). */
+    private void gardenVerge(TerrainPass land, Random r, long seed) {
+        int[] b = gardenBox != null ? gardenBox : new int[]{gardenX - 15, gardenZ - 19, gardenX + 15, gardenZ + 19};
+        if (gardenX == 0) return;
+        IslandDecor d = new IslandDecor(this, r, (x, z) -> gardenCore(x, z) ? Integer.MIN_VALUE : land.ground(x, z), seed);
+        d.meadow(b[0] - 24, b[1] - 24, b[2] + 24, b[3] + 24);
+        d.bushes(b[0] - 14, b[1] - 12, b[2] + 14, b[3] + 12, 14);
     }
 
     // ─── 2.3 — Gradins resserrés (fiche §3.1 ; maquette sceneMontagne) ───
@@ -795,6 +906,8 @@ public final class FortressGen {
     /** Pyramide : étendue {x0, x1} de la façade visible de chaque étage. */
     private int[][] pyrRange;
     /** Blocs de la montagne (pour reconnaître la roche nue à habiller en mur). */
+    /** 2.3.1 — Cases de la cascade d'une île (liquide qui coule exprès, contenu par le bassin du bas). */
+    public final List<int[]> falls = new ArrayList<>();
     private final java.util.Set<net.minecraft.world.level.block.Block> rockBlocks = new java.util.HashSet<>();
 
     // ─── 2.3 — Falaise à arcades (fiche §3.2) ───
@@ -1444,6 +1557,21 @@ public final class FortressGen {
 
     // ─── Plan général ───
 
+    /** 2.3.1 — Balcon du Boss : {x, y du sol + 1, z où il se tient, z de l'arche, z au fond du passage}, ou null (pas de façade dégagée). */
+    public int[] balcony;
+    /** Toits habillés (coupé par le banc d'essai pour comparer). */
+    static boolean roofs = true;
+
+    /** Roche ou sol de la montagne (contre laquelle un toit peut venir s'appuyer). */
+    boolean natural(BlockState s) { return s != null && rockBlocks.contains(s.getBlock()); }
+
+    /** Tour du thème posée sur un toit. */
+    void roofTower(int cx, int cz, double R, int yb, int yt, int idx) {
+        if (facadeStyle != null) towerT2(cx, cz, R, yb, yt, idx);
+        else if (model == null && facadeTheme != null) new ThemeFacades(this, facadeTheme, facadeSeed).tower(cx, cz, R, yb, yt, idx);
+        else tower(cx, cz, R, yb, yt, true);
+    }
+
     private void build(List<Objective> objectives) {
         List<int[]> rects = new ArrayList<>();
         int ox = 0, oz = 0, w = gw, h = gh;
@@ -1463,12 +1591,14 @@ public final class FortressGen {
             rooms.addAll(fl.rooms);
             entrance = fl.stairs;
         }
+        pickGarden();
         if (model != null) {
             dryRun(() -> { island(); garden(); });   // mêmes tirages qu'en classique, rien de posé
             mountain();                              // 2.3 : relief, île, clairière annexe (tirages dérivés)
         } else {
             island();
             garden();
+            restyleClassicGarden();
         }
         for (Floor fl : floors) massFloor(fl);
         for (Floor fl : floors) carveFloor(fl);
@@ -1479,15 +1609,23 @@ public final class FortressGen {
         if (model != null) keep();
         for (Floor fl : floors) stairs(fl);
         for (Room rm : rooms) decorate(rm);
-        if (model != null) new LivingPass(this, facadeSeed).corridors();   // 2.3 : couloir vivant (montagne)
+        if (living) new LivingPass(this, facadeSeed).corridors();   // 2.3 : couloir vivant
         nook();
         vault();
         gate();
+        if (roofs) {   // 2.3.1 : toits, chemins de ronde et balcon du Boss
+            RoofPass rp = new RoofPass(this, facadeSeed);
+            rp.run();
+            balcony = rp.balcony;
+        }
         if (model != null) {   // 2.3 : usure des façades (neige, stalactites, lianes, veines)
             Floor f0 = floors.get(0);
             new LivingPass(this, facadeSeed).weather(cellX(f0.ox) - 8, cellX(f0.ox + f0.w) + 7, cellZ(f0.oz) - 8, cellZ(f0.oz + f0.h) + 7);
             lair();   // 2.3 : Repaire (passage secret et mini-boss), 1 fois sur 3
         }
+        sealLava();
+        if (model == null) dressIsland(); else dressMountain();
+        settleChorus();
     }
 
     /** 2.3 — Couloirs et galeries (couloir vivant) : {étage, le long de x ? 1 : 0, u0, u1, centre, 0 couloir / 1 galerie}. */
@@ -1499,8 +1637,23 @@ public final class FortressGen {
 
     int key(int x, int y, int z) { return in(x, y, z) ? idx(x, y, z) : -1; }
 
+    /** 2.3.1 — Niches de lave des murs (Nether) : si une salle ou un couloir voisin a ouvert un côté, la lave devient du magma (rien ne coule). */
+    private void sealLava() {
+        if (!"nether".equals(theme.id)) return;
+        for (Room rm : rooms) {
+            int y = rm.y0 + 2;
+            for (int x = rm.a0() - 1; x <= rm.a1() + 1; x++)
+                for (int z = rm.b0() - 1; z <= rm.b1() + 1; z++) {
+                    BlockState s = get(x, y, z);
+                    if (s == null || !s.is(Blocks.LAVA)) continue;
+                    if (empty(x + 1, y, z) || empty(x - 1, y, z) || empty(x, y, z + 1) || empty(x, y, z - 1) || empty(x, y - 1, z))
+                        set(x, y, z, Blocks.MAGMA_BLOCK.defaultBlockState());
+                }
+        }
+    }
+
     private void markInterior(int x0, int y0, int z0, int x1, int y1, int z1) {
-        if (model == null) return;
+        if (!living) return;
         for (int x = x0; x <= x1; x++) for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++) if (in(x, y, z)) interior.add(idx(x, y, z));
     }
 
@@ -1839,16 +1992,40 @@ public final class FortressGen {
                 int db = Math.min(Math.min(x, z), Math.min(sizeX - 1 - x, sizeZ - 1 - z));
                 if (db < 10) ex += (10 - db) / 10.0 * (0.3 + 0.06 * Math.sin(x * 0.41 + z * 0.29));   // sécurité : la grille laisse déjà la place
                 if (ex > 1.0) continue;
-                IslandShaper.column(out, x, z, G, 1 - ex, 26, seed, rng, grass, dirt, stone, deep);
+                // 2.3.1 : le bord descend par petits paliers (pas devant le pont), le sol varie en grandes taches
+                double w = IslandShaper.noise(x * 0.09, z * 0.09, seed + 64);
+                int dr = z > cellZ(f0.oz + f0.h) && Math.abs(x - f0.room(Kind.ENTRANCE).cx) < 9 || w < 0.35 ? 0 : ex > 0.95 ? 2 : ex > 0.89 ? 1 : 0;
+                IslandShaper.column(out, x, z, G - dr, 1 - ex, 26, seed, rng, IslandDecor.soil(theme.id, x, z, seed, grass), dirt, stone, deep);
             }
         }
-        for (int t = 0; t < 10; t++) {   // arbres et rochers autour
-            int x = ax0 + rng.nextInt(ax1 - ax0 + 1), z = az0 + rng.nextInt(az1 - az0 + 1);
-            if (x >= cellX(f0.ox) - 3 && x <= cellX(f0.ox + f0.w) + 2 && z >= cellZ(f0.oz) - 3 && z <= cellZ(f0.oz + f0.h) + 8) continue;
-            if (get(x, G - 1, z) != grass) continue;
-            if (rng.nextDouble() < 0.6) gardenTree(gardenPal(), x, z);   // arbre du thème (sapin, palmier, champignon géant, cristal…)
-            else box(x, G, z, x + 1, G, z + rng.nextInt(2), gardenPal().stone());
-        }
+        islandSeed = seed;
+    }
+
+    private long islandSeed;
+
+    /** 2.3.1 — Habillage de l'île classique ou de Boss, une fois tout construit : bosquets, herbes, cascade, îlots (tirage dérivé). */
+    private void dressIsland() {
+        Floor f0 = floors.get(0);
+        int X0 = cellX(f0.ox), XE = cellX(f0.ox + f0.w) - 1, Z0 = cellZ(f0.oz), ZE = cellZ(f0.oz + f0.h) - 1;
+        BlockState[] soil = islandSoil();
+        // Relief naturel du terrain (tout est construit : ce qui est posé ne bouge pas)
+        TerrainPass land = new TerrainPass(this, -6, 0, sizeX + 5, sizeZ - 1, islandSeed, soil,
+                (x, z) -> x >= X0 - 5 && x <= XE + 5 && z >= Z0 - 5 && z <= ZE + 5 || z > ZE && Math.abs(x - bridgeX) < 10 || gardenCore(x, z));
+        land.run((x, z) -> z > ZE && Math.abs(x - bridgeX) < 10 || gardenCore(x, z), roadBlocks());
+        IslandDecor.Ground bare = land::ground;
+        java.util.function.BiPredicate<Integer, Integer> kept = (x, z) -> x >= X0 - 6 && x <= XE + 6 && z >= Z0 - 6 && z <= ZE + 6 || z > ZE && Math.abs(x - bridgeX) < 8
+                || x > XE - 8 && z > ZE + 2 || x > XE + 5 && x < gardenX && z > gardenZ - 6 ||   // allée du jardin
+                Math.abs(x - gardenX) <= 18 && Math.abs(z - gardenZ) <= 22;
+        IslandDecor.Ground open = (x, z) -> kept.test(x, z) ? Integer.MIN_VALUE : bare.y(x, z);
+        Random r = new Random(facadeSeed ^ 0x15A7DL);
+        IslandDecor water = new IslandDecor(this, r, bare, islandSeed);
+        water.cascadeIslet(-5, Z0, ZE - 6, -1, soil);
+        water.islets(-5, Z0, ZE, -1, 2, soil);
+        IslandDecor life = new IslandDecor(this, r, open, islandSeed);
+        life.groves(0, 0, sizeX - 1, sizeZ - 1, 12, 12);
+        life.meadow(0, 0, sizeX - 1, sizeZ - 1);
+        gardenVerge(land, r, islandSeed);
+        land.rim(life::rimVine);
     }
 
     // ─── Jardin annexe (2.2) ───
@@ -1998,7 +2175,7 @@ public final class FortressGen {
         int[] fpG = footprint(f0);
         int wx = fpG[1] + 9, wz = fpG[3] + 8;
         java.util.List<int[]> walk = new java.util.ArrayList<>();
-        for (int x = fpG[1] - 4; x <= wx; x++) walk.add(new int[]{x, wz});
+        for (int x = f0.room(Kind.ENTRANCE).cx; x <= wx; x++) walk.add(new int[]{x, wz});   // 2.3.1 : depuis la porte (le bord de l'île pouvait rentrer devant la tour et couper l'accès)
         for (int z = Math.min(cz, wz); z <= Math.max(cz, wz); z++) walk.add(new int[]{wx, z});
         for (int x = wx; x <= x0; x++) walk.add(new int[]{x, cz});
         for (int[] w : walk)
@@ -2134,14 +2311,93 @@ public final class FortressGen {
         };
     }
 
-    /** Annexe « jardin » : jardin du thème en montagne, sinon le jardin classique. */
+    /** 2.3.1 — Style du jardin (voir {@link GardenStyles#ALL}), jamais celui de la forteresse d'avant. */
+    public String gardenStyle = "formal";
+    /** Style à éviter (celui de la forteresse précédente), et style imposé (reprise d'une partie, test) ; posés juste avant la construction. */
+    public static String avoidGarden, forceGarden;
+
+    private void pickGarden() {
+        if (gp() == null) return;
+        java.util.List<String> l = new ArrayList<>(java.util.List.of(GardenStyles.ALL));
+        if (forceGarden != null && l.contains(forceGarden)) { gardenStyle = forceGarden; return; }
+        l.remove(avoidGarden);
+        gardenStyle = l.get(new Random(facadeSeed ^ 0x6A2D57L).nextInt(l.size()));
+    }
+
+    /** Annexe « jardin » : jardin du thème en montagne (quatre styles), sinon le jardin classique. */
     void gardenAnnex(int cx, int cz) {
-        if (model != null && gp() != null) gardenM(cx, cz);
-        else garden();
+        if (model == null || gp() == null) garden();
+        else if ("formal".equals(gardenStyle)) gardenM(cx, cz);
+        else gardenStyled(cx, cz);
+    }
+
+    /** 2.3.1 — Terrain, accès et arbres du pourtour d'un jardin de {@link GardenStyles}, puis le jardin lui-même. */
+    private void gardenStyled(int cx, int cz) {
+        GP P = gp();
+        Random r = rng;
+        BlockState[] soil = islandSoil();
+        long gSeed = r.nextLong();
+        IslandShaper.Out out = new IslandShaper.Out() {
+            public void set(int x, int y, int z, BlockState st) { put(x, y, z, st); }
+
+            public boolean empty(int x, int y, int z) { return emptyAny(x, y, z); }
+        };
+        for (int x = cx - 27; x <= cx + 27; x++)
+            for (int z = cz - 23; z <= cz + 23; z++) {
+                double e = gE(x, z, cx, cz, 26, 21.5);
+                if (e <= 1) IslandShaper.column(out, x, z, G, 1 - e, 18, gSeed, r, IslandDecor.soil(theme.id, x, z, gSeed, soil[0]), soil[1], soil[2], soil[3]);
+            }
+        clearGarden(cx, cz, P, soil[1]);
+        int X0 = cx - GardenStyles.HX;
+        java.util.Set<Long> nearWalk = gardenWalk(X0, cz, P, soil, out, gSeed, r);
+        GardenStyles.build(this, gardenStyle, cx, cz, new Random(gSeed ^ 0x57A1L));
+        for (int k = 0, tries = 0; k < 6 && tries < 300; tries++) {   // bosquets autour (jamais sur l'allée ni contre elle)
+            int x = cx - 26 + r.nextInt(53), z = cz - 21 + r.nextInt(43);
+            if (gE(x, z, cx, cz, 26, 21.5) > 0.9 || (Math.abs(x - cx) <= GardenStyles.HX + 2 && Math.abs(z - cz) <= GardenStyles.HZ + 2) || nearWalk.contains(xz(x, z))) continue;
+            if (emptyAny(x, G - 1, z) || !emptyAny(x, G, z)) continue;
+            treeM(x, G, z, P, r);
+            k++;
+        }
+    }
+
+    private void clearGarden(int cx, int cz, GP P, BlockState sub) {
+        for (int x = cx - GardenStyles.HX - 1; x <= cx + GardenStyles.HX + 1; x++)
+            for (int z = cz - GardenStyles.HZ - 1; z <= cz + GardenStyles.HZ + 1; z++) {
+                for (int y = G; y <= G + 24; y++) if (!emptyAny(x, y, z)) put(x, y, z, null);
+                put(x, G - 1, z, P.ground());
+                put(x, G - 2, z, sub);
+            }
+    }
+
+    /** 2.3.1 — Forteresse classique ou de Boss : le style tiré remplace l'aménagement du jardin classique (son terrain reste). */
+    private void restyleClassicGarden() {
+        if ("formal".equals(gardenStyle) || gp() == null) return;
+        int cx = gardenX, cz = gardenZ, x0 = cx - 21, x1 = cx + 23, z0 = cz - 30, z1 = cz + 30;
+        int west = cellX(floors.get(0).ox + floors.get(0).w) + 7;   // jamais la tour d'angle
+        for (int x = Math.max(x0, west); x <= x1; x++) for (int z = z0; z <= z1; z++) for (int y = G; y <= G + 14; y++) if (!emptyAny(x, y, z)) put(x, y, z, null);
+        attach.removeIf(a -> a.x() >= x0 && a.x() <= x1 && a.z() >= z0 && a.z() <= z1 && a.y() < G + 14 && a.y() > G - 6);
+        connectables.removeIf(c -> c[0] >= x0 && c[0] <= x1 && c[2] >= z0 && c[2] <= z1);
+        gardenChests.clear();
+        clearGarden(cx, cz, gp(), islandSoil()[1]);
+        // Allées de l'ancien enclos restées de part et d'autre du nouveau : elles ne menaient nulle part
+        for (int x = cx - 17; x <= cx + 17; x++) for (int z = cz - 20; z <= cz + 20; z++) {
+            BlockState s = getAny(x, G - 1, z);
+            if (s == gardenPal().path() || s == gardenPal().stone()) put(x, G - 1, z, gp().ground());
+        }
+        Random r = new Random(facadeSeed ^ 0x6A2DE13L);
+        GardenStyles.build(this, gardenStyle, cx, cz, r);
+        for (int k = 0, tries = 0; k < 6 && tries < 300; tries++) {
+            int x = cx - 19 + r.nextInt(39), z = cz - 27 + r.nextInt(55);
+            if (Math.abs(z - cz) <= GardenStyles.HZ + 2 || x < west || emptyAny(x, G - 1, z) || !emptyAny(x, G, z) || emptyAny(x + 2, G - 1, z) || emptyAny(x - 2, G - 1, z)) continue;
+            BlockState u = getAny(x, G - 1, z);
+            if (u == gardenPal().path()) continue;
+            treeM(x, G, z, gp(), r);
+            k++;
+        }
     }
 
     /** Variante d'un bloc (« _wall », « _slab »…) ; null s'il n'en existe pas. */
-    private BlockState variantOf(BlockState full, String suffix) {
+    BlockState variantOf(BlockState full, String suffix) {
         var id = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(full.getBlock());
         if (id == null) return null;
         String p = id.getPath();
@@ -2152,7 +2408,7 @@ public final class FortressGen {
         return null;
     }
 
-    private static double gh(int x, int z, int s) {
+    static double gh(int x, int z, int s) {
         long h = x * 73856093L ^ z * 19349663L ^ s * 83492791L;
         h ^= h >>> 13;
         h *= 0x5bd1e995L;
@@ -2375,6 +2631,31 @@ public final class FortressGen {
         put(sx, G + 3, fz, P.col());
         put(sx, G + 4, fz, P.edge());
         if (!P.broken()) put(sx, G + 5, fz, Blocks.PLAYER_HEAD.defaultBlockState().setValue(net.minecraft.world.level.block.SkullBlock.ROTATION, 12));
+        java.util.Set<Long> nearWalk = gardenWalk(X0, fz, P, soil, out, gSeed, r);
+        // 12. Arbres du thème aux coins, bosquets autour de l'enclos (jamais sur l'allée ni contre elle)
+        for (int[] t : trees) treeM(t[0], t[0] > US ? G + 2 : G, t[1], P, r);
+        for (int k = 0, tries = 0; k < 6 && tries < 300; tries++) {
+            int x = gcx - 30 + r.nextInt(61), z = gcz - 21 + r.nextInt(43);
+            double e = gE(x, z, gcx, gcz, 30, 21.5);
+            if (e > 0.9 || e < 0.72 || (x >= X0 - 2 && x <= X1 + 2 && z >= Z0 - 2 && z <= Z1 + 2) || nearWalk.contains(xz(x, z))) continue;
+            if (emptyAny(x, G - 1, z) || !emptyAny(x, G, z)) continue;
+            treeM(x, G, z, P, r);
+            k++;
+        }
+        // 14. Coffre caché, toujours : enterré au milieu d'un parterre tiré au sort, sous 1 bloc de terre grossière
+        //     (particules qui en sortent, voir ConquestGarden)
+        {
+            int[][] spots = {{X0 + 4, Z0 + 7}, {X0 + 4, Z0 + 23}, {X0 + 16, Z0 + 7}, {X0 + 16, Z0 + 23}, {X0 + 39, Z0 + 12}, {X0 + 40, Z0 + 18}};
+            int[] s = spots[r.nextInt(spots.length)];
+            int base = s[0] > US ? G + 1 : G - 1;
+            put(s[0], base + 1, s[1], null);
+            put(s[0], base, s[1], Blocks.COARSE_DIRT.defaultBlockState());
+            hiddenChest(s[0], base - 1, s[1]);
+        }
+    }
+
+    /** Allée d'accès au jardin (entrée en X0, fz) ; rend les cases proches de l'allée (aucun arbre dessus). */
+    private java.util.Set<Long> gardenWalk(int X0, int fz, GP P, BlockState[] soil, IslandShaper.Out out, long gSeed, Random r) {
         // 13. Allée d'accès depuis la cour (le long de la façade, puis du flanc est), terrain garanti dessous. Dégagée sur 2 de haut ;
         //     au-dessus, le feuillage des arbres voisins reste entier (avant : arbres coupés au ras de l'allée)
         Floor f0 = floors.get(0);
@@ -2400,30 +2681,11 @@ public final class FortressGen {
                     put(x, G - 1, z, P.path());
                 }
         for (int[] w : walk) for (int dx = -4; dx <= 4; dx++) for (int dz = -4; dz <= 4; dz++) nearWalk.add(xz(w[0] + dx, w[1] + dz));
-        // 12. Arbres du thème aux coins, bosquets autour de l'enclos (jamais sur l'allée ni contre elle)
-        for (int[] t : trees) treeM(t[0], t[0] > US ? G + 2 : G, t[1], P, r);
-        for (int k = 0, tries = 0; k < 6 && tries < 300; tries++) {
-            int x = gcx - 30 + r.nextInt(61), z = gcz - 21 + r.nextInt(43);
-            double e = gE(x, z, gcx, gcz, 30, 21.5);
-            if (e > 0.9 || e < 0.72 || (x >= X0 - 2 && x <= X1 + 2 && z >= Z0 - 2 && z <= Z1 + 2) || nearWalk.contains(xz(x, z))) continue;
-            if (emptyAny(x, G - 1, z) || !emptyAny(x, G, z)) continue;
-            treeM(x, G, z, P, r);
-            k++;
-        }
-        // 14. Coffre caché, toujours : enterré au milieu d'un parterre tiré au sort, sous 1 bloc de terre grossière
-        //     (particules qui en sortent, voir ConquestGarden)
-        {
-            int[][] spots = {{X0 + 4, Z0 + 7}, {X0 + 4, Z0 + 23}, {X0 + 16, Z0 + 7}, {X0 + 16, Z0 + 23}, {X0 + 39, Z0 + 12}, {X0 + 40, Z0 + 18}};
-            int[] s = spots[r.nextInt(spots.length)];
-            int base = s[0] > US ? G + 1 : G - 1;
-            put(s[0], base + 1, s[1], null);
-            put(s[0], base, s[1], Blocks.COARSE_DIRT.defaultBlockState());
-            hiddenChest(s[0], base - 1, s[1]);
-        }
+        return nearWalk;
     }
 
     /** Arbre du jardin (tronc posé en y0) : sapin conique ou chêne en boule. */
-    private void treeM(int x, int y0, int z, GP P, Random r) {
+    void treeM(int x, int y0, int z, GP P, Random r) {
         switch (P.tree()) {
             case "palm" -> {   // tronc penché, couronne en croix retombante
                 int h = 6 + r.nextInt(3);
@@ -2448,14 +2710,16 @@ public final class FortressGen {
                 return;
             }
             case "chorus" -> {   // plante de chorus : tige, 3 branches, fleur
-                int h = 5 + r.nextInt(2);
-                for (int y = y0; y < y0 + h - 1; y++) { put(x, y, z, P.hedge()); connectables.add(new int[]{x, y, z}); }
-                for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}}) {
-                    put(x + d[0], y0 + h - 3, z + d[1], P.hedge());
-                    connectables.add(new int[]{x + d[0], y0 + h - 3, z + d[1]});
-                    put(x + d[0], y0 + h - 2, z + d[1], Blocks.CHORUS_FLOWER.defaultBlockState());
+                int h = 3 + r.nextInt(2);   // les branches partent du haut de la tige, sans rien au-dessus d'elle : sinon le jeu casse la plante
+                put(x, y0 - 1, z, Blocks.END_STONE.defaultBlockState());
+                for (int y = y0; y < y0 + h; y++) { put(x, y, z, P.hedge()); connectables.add(new int[]{x, y, z}); }
+                int skip = r.nextInt(5), i = 0;
+                for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                    if (i++ == skip) continue;
+                    int top = y0 + h - 1 + 1 + r.nextInt(2);
+                    for (int y = y0 + h - 1; y <= top; y++) { put(x + d[0], y, z + d[1], P.hedge()); connectables.add(new int[]{x + d[0], y, z + d[1]}); }
+                    put(x + d[0], top + 1, z + d[1], Blocks.CHORUS_FLOWER.defaultBlockState());
                 }
-                put(x, y0 + h - 1, z, Blocks.CHORUS_FLOWER.defaultBlockState());
                 return;
             }
             default -> { }
@@ -2488,8 +2752,11 @@ public final class FortressGen {
     }
 
     /** Sol de l'île selon le thème : {dessus, sous-sol, roche, cœur}. */
-    private BlockState[] islandSoil() {
-        return switch (theme.id) {
+    private BlockState[] islandSoil() { return soilOf(theme.id); }
+
+    /** Sol d'une île d'un thème : {dessus, sous-sol, roche, cœur} (aussi pour les camps). */
+    public static BlockState[] soilOf(String themeId) {
+        return switch (themeId) {
             case "frost" -> new BlockState[]{Blocks.SNOW_BLOCK.defaultBlockState(), Blocks.DIRT.defaultBlockState(), Blocks.STONE.defaultBlockState(), Blocks.PACKED_ICE.defaultBlockState()};
             case "nether" -> new BlockState[]{Blocks.CRIMSON_NYLIUM.defaultBlockState(), Blocks.NETHERRACK.defaultBlockState(), Blocks.NETHERRACK.defaultBlockState(), Blocks.BLACKSTONE.defaultBlockState()};
             case "desert" -> new BlockState[]{Blocks.SAND.defaultBlockState(), Blocks.SANDSTONE.defaultBlockState(), Blocks.SANDSTONE.defaultBlockState(), Blocks.TERRACOTTA.defaultBlockState()};
@@ -2514,7 +2781,7 @@ public final class FortressGen {
         return Math.hypot((x - cx) / rx, (z - cz) / rz) + 0.04 * Math.sin(x * 0.37 + z * 0.21);
     }
 
-    private void hiddenChest(int x, int y, int z) {
+    void hiddenChest(int x, int y, int z) {
         attach.add(new Attach(x, y, z, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.WEST), false));
         gardenChests.add(new int[]{x, y, z});
     }
@@ -2634,7 +2901,7 @@ public final class FortressGen {
                 box(x, y0, zc - 1, x, y0, zc + 1, r("floor2"));
                 if (!secret && Math.floorMod(x, 3) == 0) set(x, y0 + 5, zc, r("rune"));   // lumière au plafond
             }
-            if (!secret && model != null && cu0 <= cu1) segments.add(new int[]{fl.k, 1, cu0, cu1, zc, 0});
+            if (!secret && living && cu0 <= cu1) segments.add(new int[]{fl.k, 1, cu0, cu1, zc, 0});
             if (!secret) {   // grille au milieu du couloir
                 Room left = ra.cx < rb.cx ? ra : rb, right = left == ra ? rb : ra;
                 gate(fl, ra, rb, (left.a1() + right.a0()) / 2, y0, zc, true);
@@ -2656,7 +2923,7 @@ public final class FortressGen {
                 box(xc - 1, y0, z, xc + 1, y0, z, r("floor2"));
                 if (!secret && Math.floorMod(z, 3) == 0) set(xc, y0 + 5, z, r("rune"));   // lumière au plafond
             }
-            if (!secret && model != null && cu0 <= cu1) segments.add(new int[]{fl.k, 0, cu0, cu1, xc, 0});
+            if (!secret && living && cu0 <= cu1) segments.add(new int[]{fl.k, 0, cu0, cu1, xc, 0});
             if (!secret) {
                 Room top = ra.cz < rb.cz ? ra : rb, bot = top == ra ? rb : ra;
                 gate(fl, ra, rb, xc, y0, (top.b1() + bot.b0()) / 2, false);
@@ -3020,7 +3287,7 @@ public final class FortressGen {
     }
 
     /** Bloc posé dans la grille ou, au-dessus / à côté, dans la couche libre (flèches et toits qui dépassent). */
-    private void put(int x, int y, int z, BlockState s) { if (in(x, y, z)) set(x, y, z, s); else setAny(x, y, z, s); }
+    void put(int x, int y, int z, BlockState s) { if (in(x, y, z)) set(x, y, z, s); else setAny(x, y, z, s); }
 
     /**
      * 2.3 — Tour de montagne (fiche §10.2) : fût en dégradé, talus de 3, cordons en anneau tous les 8, meurtrières, anneau de
@@ -3150,7 +3417,7 @@ public final class FortressGen {
     }
 
     /** Cheminée de 1 × 1 (bas du mur du thème) de y0 à y1, coiffée d'un feu de camp : la fumée monte toute seule. */
-    private void chimney(int x, int z, int y0, int y1) {
+    void chimney(int x, int z, int y0, int y1) {
         BlockState low = fr("f_low");
         for (int y = y0; y <= y1; y++) put(x, y, z, low);
         put(x, y1 + 1, z, r("campfire"));
@@ -3251,6 +3518,8 @@ public final class FortressGen {
             for (int w : new int[]{-7, -3}) fenceL(rm, u, yu, w, true);
         for (int w = -6; w <= -4; w++) fenceL(rm, -4, yu, w, true);
         for (int s = 0; s < 8; s++) fenceL(rm, -4 + s, y0 + 2 + s, -3, false);   // rambarde
+        // 2.3.1 : escalier décollé du mur (salle sur mesure) : même rambarde derrière, sinon on montait par ce côté sans ouvrir la grille
+        if (rm.stairInset > 0) for (int s = 0; s < 8; s++) fenceL(rm, -4 + s, y0 + 2 + s, -7, false);
         // Grille en barreaux devant la première marche, du sol au plafond : l'escalier reste fermé tant que l'objectif n'est pas rempli
         BlockState bars = Blocks.IRON_BARS.defaultBlockState();
         for (int w = -6; w <= -4; w++)
@@ -3555,7 +3824,7 @@ public final class FortressGen {
                 : kd == Kind.STAIRS ? (rm.stairVariant == null ? null : new Placement(rm.stairVariant.variant(), rm.stairRot))   // 2.2 : aligné sur l'escalier
                 : picker != null ? picker.pick(kd, rm.sx, rm.sz, theme.id, rng) : null;
         if (pl != null) applyVariant(rm, pl);
-        else if (model != null) RoomKits.apply(this, rm, new Random(facadeSeed ^ 0x7001E5L ^ ((long) rm.cx * 73856093L) ^ ((long) rm.cz * 19349663L) ^ rm.y0));   // 2.3 : rôle de la salle
+        else if (living) RoomKits.apply(this, rm, new Random(facadeSeed ^ 0x7001E5L ^ ((long) rm.cx * 73856093L) ^ ((long) rm.cz * 19349663L) ^ rm.y0));   // 2.3 : rôle de la salle
     }
 
     /** Case (x, z) de la salle pour la case (vx, vz) du variant tourné de {@code rot} quarts de tour (sens horaire). */

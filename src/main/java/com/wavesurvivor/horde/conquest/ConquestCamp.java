@@ -104,14 +104,14 @@ public final class ConquestCamp {
      * (garde-corps ouvert, passerelle) : atelier couvert aux établis regroupés en U (dont ceux d'Iron's), feu de camp et bancs, réserves
      * avec le coffre du camp, abri de toile, sapin, lanternes. Effacée avec la forteresse (dans sa boîte, jamais dans celle d'avant).
      */
-    public static void buildOutpost(ServerLevel l, BlockPos arrival) {
+    public static void buildOutpost(ServerLevel l, BlockPos arrival, String theme) {
         BlockPos c = arrival.offset(-14, -1, -5);   // centre, au niveau des planches du pont (z : −13 … +3 depuis l'arrivée)
         java.util.Random rng = new java.util.Random(arrival.asLong());
-        Camp k = new Camp(l, c);
+        Camp k = new Camp(l, c, theme);
         long seed = rng.nextLong();
         islandShape(k, 0, 0, 12, 7, -99, 10, seed, rng);   // z ≤ +3 depuis l'arrivée, même avec le contour irrégulier
         for (int x = 9; x <= 13; x++) for (int z = -1; z <= 1; z++) k.set(x, 0, z, Blocks.SPRUCE_PLANKS);   // passerelle vers le pont
-        for (int x = 3; x <= 8; x++) for (int z = -1; z <= 1; z++) k.set(x, 0, z, Blocks.DIRT_PATH);
+        for (int x = 3; x <= 8; x++) for (int z = -1; z <= 1; z++) k.set(x, 0, z, k.path());
         // Feu de camp, pierres autour, bancs
         for (int x = 1; x <= 3; x++) for (int z = -1; z <= 1; z++) k.set(x, 0, z, Blocks.COBBLESTONE);
         k.set(2, 1, 0, Blocks.CAMPFIRE);
@@ -131,16 +131,16 @@ public final class ConquestCamp {
             k.set(5, 3, z, Blocks.BROWN_WOOL); k.set(6, 3, z, Blocks.BROWN_WOOL); k.set(7, 2, z, Blocks.BROWN_WOOL);
             k.set(6, 1, z, z == 4 ? Blocks.RED_CARPET : Blocks.HAY_BLOCK);
         }
-        k.spruce(9, -3, 5);
+        k.tree(9, -3, 5);
         k.lanternPost(-2, -3);
         k.lanternPost(-2, 3);
         k.lanternPost(8, 2);
         flora(k, rng, 12, 7);
         k.flush();
         // Garde-corps du pont ouvert face à la passerelle
-        for (int z = -6; z <= -4; z++) for (int y = 0; y <= 1; y++) {
+        for (int z = -6; z <= -4; z++) for (int y = 2; y >= 0; y--) {   // du haut vers le bas : la lanterne du poteau d'abord, sinon elle tombe
             BlockPos q = arrival.offset(-2, y, z);
-            if (l.getBlockState(q).is(Blocks.SPRUCE_FENCE)) l.setBlock(q, Blocks.AIR.defaultBlockState(), 3);
+            if (l.getBlockState(q).is(Blocks.SPRUCE_FENCE) || l.getBlockState(q).is(Blocks.LANTERN)) l.setBlock(q, Blocks.AIR.defaultBlockState(), 3);
         }
         // Établis regroupés en U dans l'atelier, tournés vers le centre
         stationsU(l, c, new int[][]{{-7, -3, 0}, {-7, -1, 0}, {-7, 1, 0}, {-7, 3, 0}, {-6, -4, 1}, {-4, -4, 1}, {-6, 4, 2}, {-4, 4, 2}, {-5, 0, 0}});
@@ -175,24 +175,39 @@ public final class ConquestCamp {
      */
     private static void islandShape(Camp k, int ox, int oz, double rx, double rz, int zCut, double depth, long seed, java.util.Random rng) {
         com.wavesurvivor.horde.conquest.gen.IslandShaper.Out out = k.out();
-        BlockState grass = Blocks.GRASS_BLOCK.defaultBlockState(), dirt = Blocks.DIRT.defaultBlockState(),
-                stone = Blocks.STONE.defaultBlockState(), deep = Blocks.DEEPSLATE.defaultBlockState();
+        BlockState[] soil = com.wavesurvivor.horde.conquest.gen.FortressGen.soilOf(k.theme);   // 2.3.1 : matières de la forteresse voisine
         for (int x = ox - (int) (rx * 1.2) - 1; x <= ox + (int) (rx * 1.2) + 1; x++)
             for (int z = oz - (int) (rz * 1.2) - 1; z <= oz + (int) (rz * 1.2) + 1; z++) {
                 if (z < zCut) continue;
                 double r = com.wavesurvivor.horde.conquest.gen.IslandShaper.rim(Math.atan2(z - oz, x - ox), seed);
                 double e = Math.hypot((x - ox) / rx, (z - oz) / rz) / r;
                 if (e > 1) continue;
-                com.wavesurvivor.horde.conquest.gen.IslandShaper.column(out, x, z, 1, 1 - e, depth, seed, rng, grass, dirt, stone, deep);
+                com.wavesurvivor.horde.conquest.gen.IslandShaper.column(out, x, z, 1, 1 - e, depth, seed, rng,
+                        com.wavesurvivor.horde.conquest.gen.IslandDecor.soil(k.theme, x, z, seed, soil[0]), soil[1], soil[2], soil[3]);
+                k.ground.add(BlockPos.asLong(x, 0, z));
             }
     }
 
-    /** Herbes, fougères et fleurs sur l'herbe libre. */
+    /** Plantes du thème sur le sol naturel libre, par nappes (une plante ne va que sur un sol qui la porte). */
     private static void flora(Camp k, java.util.Random rng, int rx, int rz) {
-        Block[] flora = {Blocks.GRASS, Blocks.GRASS, Blocks.GRASS, Blocks.FERN, Blocks.DANDELION, Blocks.POPPY, Blocks.CORNFLOWER};
+        long s = k.a.asLong();
         for (int x = -rx - 4; x <= rx + 4; x++)
-            for (int z = -rz - 4; z <= rz + 4; z++)
-                if (rng.nextInt(6) == 0 && k.is(x, 0, z, Blocks.GRASS_BLOCK) && k.free(x, 1, z)) k.set(x, 1, z, flora[rng.nextInt(flora.length)]);
+            for (int z = -rz - 4; z <= rz + 4; z++) {
+                if (!k.natural(x, z) || !k.free(x, 1, z)) continue;
+                double m = com.wavesurvivor.horde.conquest.gen.IslandShaper.noise(x * 0.16, z * 0.16, s);
+                if (rng.nextDouble() > (m - 0.3) * 0.6) continue;
+                BlockState g = k.blocks.get(k.a.offset(x, 0, z).asLong());
+                boolean earth = g.is(Blocks.GRASS_BLOCK) || g.is(Blocks.MOSS_BLOCK) || g.is(Blocks.PODZOL) || g.is(Blocks.COARSE_DIRT) || g.is(Blocks.ROOTED_DIRT);
+                Block[] pool = switch (k.theme) {
+                    case "frost" -> earth ? new Block[]{Blocks.FERN, Blocks.DEAD_BUSH} : g.is(Blocks.SNOW_BLOCK) ? new Block[]{Blocks.SNOW} : null;
+                    case "nether" -> g.is(Blocks.CRIMSON_NYLIUM) ? new Block[]{Blocks.CRIMSON_ROOTS, Blocks.CRIMSON_ROOTS, Blocks.CRIMSON_FUNGUS} : null;
+                    case "desert" -> g.is(Blocks.SAND) || earth ? new Block[]{Blocks.DEAD_BUSH} : null;
+                    case "rift" -> g.is(Blocks.AMETHYST_BLOCK) || g.is(Blocks.CALCITE) ? new Block[]{Blocks.AMETHYST_CLUSTER, Blocks.SMALL_AMETHYST_BUD} : null;
+                    case "ruins" -> earth ? new Block[]{Blocks.FERN, Blocks.FERN, Blocks.GRASS, Blocks.LILY_OF_THE_VALLEY, Blocks.MOSS_CARPET} : null;
+                    default -> earth ? new Block[]{Blocks.GRASS, Blocks.GRASS, Blocks.GRASS, Blocks.FERN, Blocks.DANDELION, Blocks.POPPY, Blocks.CORNFLOWER} : null;
+                };
+                if (pool != null) k.set(x, 1, z, pool[rng.nextInt(pool.length)]);
+            }
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -208,11 +223,11 @@ public final class ConquestCamp {
      * Sentier et point d'arrivée, place du feu de camp avec bancs, atelier couvert au sud (établis regroupés en U), réserves sous un
      * appentis à l'ouest (coffre du camp), deux tentes au nord, coin du bûcheron à l'est, lanternes, bannière, rochers, herbes et fleurs.
      */
-    public static void buildArrival(ServerLevel l, BlockPos a) {
+    public static void buildArrival(ServerLevel l, BlockPos a, String theme) {
         java.util.Random rng = new java.util.Random(a.asLong());
-        Camp c = new Camp(l, a);
+        Camp c = new Camp(l, a, theme);
         islandShape(c, 0, 5, 17, 14, -7, 16, rng.nextLong(), rng);
-        for (int z = -7; z <= 1; z++) for (int x = -1; x <= 1; x++) c.set(x, 0, z, Blocks.DIRT_PATH);   // sentier vers le pont
+        for (int z = -7; z <= 1; z++) for (int x = -1; x <= 1; x++) c.set(x, 0, z, c.path());   // sentier vers le pont
         for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) c.set(x, 0, z, Blocks.PACKED_MUD);   // point d'arrivée
         // Place du feu de camp
         for (int x = -2; x <= 2; x++) for (int z = 3; z <= 7; z++) if (Math.abs(x) + Math.abs(z - 5) <= 3) c.set(x, 0, z, Blocks.COBBLESTONE);
@@ -223,7 +238,7 @@ public final class ConquestCamp {
         c.log(-3, 1, 5, Direction.Axis.Z); c.log(-3, 1, 4, Direction.Axis.Z);
         c.log(3, 1, 5, Direction.Axis.Z); c.log(3, 1, 6, Direction.Axis.Z);
         c.log(0, 1, 8, Direction.Axis.X); c.log(-1, 1, 8, Direction.Axis.X);
-        for (int z = 2; z <= 10; z++) for (int x = -1; x <= 1; x++) if (c.is(x, 0, z, Blocks.GRASS_BLOCK)) c.set(x, 0, z, Blocks.DIRT_PATH);
+        for (int z = 2; z <= 10; z++) for (int x = -1; x <= 1; x++) if (c.natural(x, z)) c.set(x, 0, z, c.path());
         // Atelier couvert au sud
         workshop(c, -7, 11, 7, 15);
         // Réserves sous un appentis (ouest) : coffre du camp, coffre, tonneaux, foin, composteur
@@ -242,8 +257,8 @@ public final class ConquestCamp {
         c.tent(-8, -4, Blocks.RED_WOOL, Blocks.WHITE_WOOL);
         c.tent(8, -4, Blocks.GREEN_WOOL, Blocks.WHITE_WOOL);
         // Coin du bûcheron (est) : sapins, souche, bûches empilées
-        c.spruce(12, 3, 6);
-        c.spruce(14, 9, 5);
+        c.tree(12, 3, 6);
+        c.tree(14, 9, 5);
         c.log(10, 1, 6, Direction.Axis.Y); c.set(10, 2, 6, Blocks.SPRUCE_SLAB);
         c.log(10, 1, 8, Direction.Axis.X); c.log(11, 1, 8, Direction.Axis.X); c.log(10, 2, 8, Direction.Axis.X);
         // Lanternes, bannière de la compagnie, rochers moussus
@@ -256,11 +271,13 @@ public final class ConquestCamp {
         for (int y = 1; y <= 3; y++) c.fence(3, y, -2);
         c.set(3, 4, -2, Blocks.RED_BANNER);
         for (int[] r : new int[][]{{-14, 12}, {13, 15}, {-6, 17}}) {
-            if (!c.is(r[0], 0, r[1], Blocks.GRASS_BLOCK)) continue;
-            c.set(r[0], 1, r[1], Blocks.MOSSY_COBBLESTONE);
-            c.set(r[0] + 1, 1, r[1], Blocks.COBBLESTONE);
-            c.set(r[0], 1, r[1] + 1, Blocks.MOSSY_COBBLESTONE);
-            c.set(r[0], 2, r[1], Blocks.MOSSY_COBBLESTONE_SLAB);
+            if (!c.natural(r[0], r[1])) continue;
+            boolean green = "stone".equals(c.theme) || "ruins".equals(c.theme);
+            BlockState rock = com.wavesurvivor.horde.conquest.gen.FortressGen.soilOf(c.theme)[2];
+            c.set(r[0], 1, r[1], green ? Blocks.MOSSY_COBBLESTONE.defaultBlockState() : rock);
+            c.set(r[0] + 1, 1, r[1], green ? Blocks.COBBLESTONE.defaultBlockState() : rock);
+            c.set(r[0], 1, r[1] + 1, green ? Blocks.MOSSY_COBBLESTONE.defaultBlockState() : rock);
+            if (green) c.set(r[0], 2, r[1], Blocks.MOSSY_COBBLESTONE_SLAB);
         }
         flora(c, rng, 17, 18);
         c.flush();
@@ -308,7 +325,64 @@ public final class ConquestCamp {
         final BlockPos a;
         final java.util.Map<Long, BlockState> blocks = new java.util.LinkedHashMap<>();
 
-        Camp(ServerLevel l, BlockPos a) { this.l = l; this.a = a; }
+        /** Thème de la forteresse voisine (matières du sol, sentier, arbres, plantes). */
+        final String theme;
+        /** Cases de sol naturel posées par {@link #islandShape}. */
+        final java.util.Set<Long> ground = new java.util.HashSet<>();
+
+        Camp(ServerLevel l, BlockPos a, String theme) { this.l = l; this.a = a; this.theme = theme == null ? "stone" : theme; }
+
+        /** Sol naturel encore visible (ni sentier, ni plancher, ni foyer). */
+        boolean natural(int x, int z) {
+            BlockState s = blocks.get(a.offset(x, 0, z).asLong());
+            return s != null && ground.contains(BlockPos.asLong(x, 0, z)) && !s.equals(path()) && !s.is(Blocks.SPRUCE_PLANKS) && !s.is(Blocks.PACKED_MUD)
+                    && !s.is(Blocks.COBBLESTONE) && !s.is(Blocks.MOSSY_COBBLESTONE);
+        }
+
+        BlockState path() {
+            return (switch (theme) {
+                case "frost" -> Blocks.GRAVEL;
+                case "nether" -> Blocks.BLACKSTONE;
+                case "desert" -> Blocks.CUT_SANDSTONE;
+                case "rift" -> Blocks.PURPUR_BLOCK;
+                default -> Blocks.DIRT_PATH;
+            }).defaultBlockState();
+        }
+
+        /** Arbre du thème (tronc de {@code h}) : sapin, champignon géant, palmier, gerbe de cristaux, chêne moussu. */
+        void tree(int x, int z, int h) {
+            if (!natural(x, z)) return;
+            switch (theme) {
+                case "nether" -> {
+                    for (int y = 1; y <= h; y++) set(x, y, z, Blocks.CRIMSON_STEM);
+                    for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++)
+                        if (Math.abs(dx) + Math.abs(dz) <= 3) leaf(x + dx, h + (Math.abs(dx) + Math.abs(dz) == 3 ? 0 : 1), z + dz, dx == 1 && dz == 1 ? Blocks.SHROOMLIGHT : Blocks.NETHER_WART_BLOCK);
+                }
+                case "desert" -> {
+                    for (int y = 1; y <= h; y++) set(x, y, z, Blocks.JUNGLE_LOG);
+                    leaf(x, h + 1, z, Blocks.JUNGLE_LEAVES);
+                    for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) for (int n = 1; n <= 3; n++) leaf(x + d[0] * n, h + (n == 3 ? 0 : 1), z + d[1] * n, Blocks.JUNGLE_LEAVES);
+                }
+                case "rift" -> {
+                    for (int y = 1; y < h; y++) set(x, y, z, Blocks.AMETHYST_BLOCK);
+                    set(x, h, z, Blocks.AMETHYST_CLUSTER);
+                    leaf(x + 1, 1, z, Blocks.AMETHYST_BLOCK); leaf(x + 1, 2, z, Blocks.AMETHYST_CLUSTER);
+                    leaf(x, 1, z - 1, Blocks.CRYING_OBSIDIAN);
+                }
+                case "ruins" -> {
+                    for (int y = 1; y <= h; y++) set(x, y, z, Blocks.OAK_LOG);
+                    for (int dx = -2; dx <= 2; dx++) for (int dy = -1; dy <= 2; dy++) for (int dz = -2; dz <= 2; dz++)
+                        if (dx * dx + dy * dy + dz * dz <= 6) leaf(x + dx, h + dy, z + dz, (dx + dz + dy) % 3 == 0 ? Blocks.FLOWERING_AZALEA_LEAVES : Blocks.AZALEA_LEAVES);
+                }
+                default -> spruce(x, z, h);
+            }
+        }
+
+        private void leaf(int x, int y, int z, Block b) {
+            if (!free(x, y, z)) return;
+            BlockState s = b.defaultBlockState();
+            set(x, y, z, s.hasProperty(BlockStateProperties.PERSISTENT) ? s.setValue(BlockStateProperties.PERSISTENT, true) : s);
+        }
 
         void set(int x, int y, int z, Block b) { set(x, y, z, b.defaultBlockState()); }
 
@@ -384,7 +458,7 @@ public final class ConquestCamp {
     }
 
     /** Zone à effacer avec le campement de départ (île comprise). */
-    public static BlockPos min(BlockPos a) { return a.offset(-22, -30, -9); }
+    public static BlockPos min(BlockPos a) { return a.offset(-22, -46, -9); }
 
     public static BlockPos max(BlockPos a) { return a.offset(22, 10, 23); }
 }

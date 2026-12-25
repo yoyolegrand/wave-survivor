@@ -368,7 +368,7 @@ public class HordeCommand {
                                         .suggests((c, sb) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.List.of("stone", "nether", "frost", "desert", "rift", "ruins"), sb))
                                         .executes(ctx -> conquestNext(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "theme")))
                                         .then(Commands.argument("style", com.mojang.brigadier.arguments.StringArgumentType.word())
-                                                .suggests((c, sb) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.List.of("A1", "A2", "terraces", "cliff", "pyramid", "classic"), sb))
+                                                .suggests((c, sb) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.List.of("A1", "A2", "terraces", "cliff", "pyramid", "classic", "formal", "cloister", "valley", "graves"), sb))
                                                 .executes(ctx -> {
                                                     String st = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "style").toUpperCase(java.util.Locale.ROOT);
                                                     com.wavesurvivor.horde.conquest.gen.FortressGen.forceFacade = st.equals("A1") || st.equals("A2") ? st : null;
@@ -376,7 +376,10 @@ public class HordeCommand {
                                                     com.wavesurvivor.horde.conquest.gen.FortressGen.forceClassic = st.equals("CLASSIC");
                                                     try { com.wavesurvivor.horde.conquest.gen.FortressGen.forceModel = com.wavesurvivor.horde.conquest.gen.FortressGen.Model.valueOf(st); }
                                                     catch (IllegalArgumentException ex) { com.wavesurvivor.horde.conquest.gen.FortressGen.forceModel = null; }
+                                                    if (java.util.List.of("FORMAL", "CLOISTER", "VALLEY", "GRAVES").contains(st))   // 2.3.1 : style de jardin imposé
+                                                        com.wavesurvivor.horde.conquest.gen.FortressGen.forceGarden = st.toLowerCase(java.util.Locale.ROOT);
                                                     int r = conquestNext(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "theme"));
+                                                    com.wavesurvivor.horde.conquest.gen.FortressGen.forceGarden = null;
                                                     com.wavesurvivor.horde.conquest.gen.FortressGen.forceFacade = null;
                                                     com.wavesurvivor.horde.conquest.gen.FortressGen.forceModel = null;
                                                     com.wavesurvivor.horde.conquest.gen.FortressGen.forceClassic = false;
@@ -444,6 +447,11 @@ public class HordeCommand {
                             int n = com.wavesurvivor.horde.conquest.ConquestRun.testKill(ctx.getSource().getServer());
                             ctx.getSource().sendSuccess(() -> com.wavesurvivor.i18n.WSLang.c("conquest.cmd.kill", n), true);
                             return n;
+                        }))
+                        .then(Commands.literal("taunt").executes(ctx -> {
+                            boolean ok = com.wavesurvivor.horde.conquest.ConquestTaunt.replay(ctx.getSource().getServer());
+                            ctx.getSource().sendSuccess(() -> com.wavesurvivor.i18n.WSLang.c(ok ? "conquest.cmd.taunt" : "conquest.cmd.taunt_no"), true);
+                            return ok ? 1 : 0;
                         }))
                         .then(Commands.literal("gates").executes(ctx -> {
                             int n = com.wavesurvivor.horde.conquest.ConquestRun.testGates(ctx.getSource().getServer());

@@ -115,7 +115,7 @@ public final class ConquestRun {
      * étage ; au sommet, un portail y mène ; le boss apparaît 10 s après l'arrivée du premier joueur (ou dès que l'équipe est là).
      */
     private static BossWave pickedBoss;
-    private static boolean bossPicked, arenaMode;
+    private static boolean bossPicked, arenaPrepared, arenaMode;
     private static long arenaFirstAt = -1;
     /** 2.2 — Joueurs entrés dans l'arène du sommet pendant le combat (ramenés s'ils en sont projetés). */
     private static final Set<UUID> ARENA = new HashSet<>();
@@ -260,6 +260,7 @@ public final class ConquestRun {
         }
         if (f.type == ConquestMap.Type.MERCHANT) spawnMerchant(l, f);
         spawnAllies(l, f.arrivalPoint());
+        ConquestTaunt.arm(server, f);   // 2.4 : le Boss provoque l'équipe du haut de son balcon
         for (ServerPlayer p : ConquestEvents.team(server)) ConquestBonus.apply(p);
         for (ServerPlayer p : l.players()) p.sendSystemMessage(WSLang.c("conquest.type_intro." + f.type.key()));
         WaveSurvivorMod.LOGGER.info("[Conquête] Forteresse {} : objectifs {}.", f.n, f.gen.floors.stream().map(x -> x.objective.name()).toList());
@@ -267,6 +268,8 @@ public final class ConquestRun {
 
     /** Remise à zéro de l'état de la forteresse (pas des vies). */
     private static void clearFortressState(MinecraftServer server) {
+        ConquestTaunt.clear(server);
+        arenaPrepared = false;
         pickedBoss = null;   // 2.2 : arène de boss
         bossPicked = false;
         arenaMode = false;
@@ -1090,12 +1093,43 @@ public final class ConquestRun {
 
     // ─── 2.2 — Arène de boss (structure d'un mod, posée à part et reliée par un portail) ───
 
-    /** Tire le boss de la forteresse à l'avance ; s'il a une arène utilisable (mod présent), la pose commence en tâche de fond. */
-    private static void prepareArena(ServerLevel l) {
+    /** Tire le boss de la forteresse (une seule fois : dès l'arrivée si le Boss provoque l'équipe, sinon à l'avant-dernier étage). */
+    private static void pickBossOnce() {
         if (bossPicked || fort == null) return;
         bossPicked = true;
         List<BossWave> bosses = ConquestRules.bosses(fort.n, fort.type == ConquestMap.Type.BOSS);
         pickedBoss = bosses.isEmpty() ? null : ConquestRules.pickBoss(bosses, RNG);
+    }
+
+    /** Copie du boss pour la provocation : entité pas encore ajoutée au monde, taille, nom affiché. */
+    record Actor(LivingEntity entity, double scale, Component name) {}
+
+    /** 2.4 — Le boss que l'équipe affrontera vraiment (ou le monstre « promu boss »), en figurant ; null si impossible. */
+    static Actor tauntActor(ServerLevel l) {
+        pickBossOnce();
+        if (pickedBoss != null) {
+            LivingEntity e = com.wavesurvivor.horde.boss.BossManager.figurant(l, pickedBoss);
+            return e == null ? null : new Actor(e, 1, e.getDisplayName());
+        }
+        HordeEntity best = promoted();
+        if (best == null || !(com.wavesurvivor.horde.spawn.HordeSpawner.figurant(l, best) instanceof LivingEntity e)) return null;
+        boolean war = fort.type == ConquestMap.Type.BOSS;
+        return new Actor(e, war ? dbl(warlordCfg(), "scale", 2.2) : 1.6, WSLang.c(war ? "conquest.warlord_name" : "conquest.guardian_name",
+                e.getType().getDescription().getString()).copy().withStyle(war ? net.minecraft.ChatFormatting.DARK_PURPLE : net.minecraft.ChatFormatting.DARK_RED));
+    }
+
+    /** Horde sans boss : son monstre le plus fort est « promu boss ». */
+    private static HordeEntity promoted() {
+        HordeEntity best = null;
+        for (HordeEntity t : ConquestRules.pool(ConquestRules.virtualWave(fort.n, floors()))) if (best == null || ConquestRules.cost(t) > ConquestRules.cost(best)) best = t;
+        return best;
+    }
+
+    /** Si le boss tiré a une arène utilisable (mod présent), la pose commence en tâche de fond. */
+    private static void prepareArena(ServerLevel l) {
+        if (arenaPrepared || fort == null) return;
+        arenaPrepared = true;
+        pickBossOnce();
         if (pickedBoss == null || pickedBoss.arena == null || pickedBoss.arena.isBlank()) return;
         com.google.gson.JsonObject a = ConquestArenas.find(pickedBoss.arena);
         if (!ConquestArenas.usable(a)) return;   // arène inconnue ou mod absent : combat au sommet, sans erreur
@@ -1303,6 +1337,7 @@ public final class ConquestRun {
 
     /** Un joueur passe la cinématique (Maj maintenue) : il reprend la main, le boss reste figé jusqu'à la fin prévue. */
     public static void cineSkip(ServerPlayer p) {
+        ConquestTaunt.skip(p);
         if (bossCineAt < 0 || !CINE_SKIP.add(p.getUUID())) return;
         freeFromCine(p);
     }
@@ -1455,8 +1490,7 @@ public final class ConquestRun {
             }
         }
         if (BOSS.isEmpty()) {   // pas de boss dans la horde : le monstre le plus fort, « promu boss »
-            HordeEntity best = null;
-            for (HordeEntity t : ConquestRules.pool(ConquestRules.virtualWave(fort.n, floors()))) if (best == null || ConquestRules.cost(t) > ConquestRules.cost(best)) best = t;
+            HordeEntity best = promoted();
             if (best != null) {
                 LivingEntity le = spawnUnit(l, best, at, ConquestRules.cfg().promotedBossHpMult * (fort.type == ConquestMap.Type.BOSS ? ConquestRules.cfg().bossFortressHp : 1), 1.5, false);
                 if (le != null) {
@@ -1788,6 +1822,7 @@ public final class ConquestRun {
     static void resumeConquered(MinecraftServer server) {
         ServerLevel l = level(server);
         if (l == null || fort == null) return;
+        ConquestTaunt.clear(server);   // déjà conquise : plus de Boss pour provoquer
         floor = floors();
         objDone = false;
         bossSpawned = true;
