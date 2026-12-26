@@ -350,6 +350,25 @@ public class HordeCommand {
                             ctx.getSource().sendSuccess(() -> com.wavesurvivor.i18n.WSLang.c("conquest.nook.cmd_ok", r[0], r[1], r[2], r[3]), false);
                             return 1;
                         }))
+                        // 2.4 — Grotte secrète : où est-elle ? Avec une sorte et un thème : forteresse suivante avec cette grotte
+                        .then(Commands.literal("cave").executes(ctx -> {
+                                    net.minecraft.core.BlockPos d = com.wavesurvivor.horde.conquest.ConquestCave.doorPos();
+                                    if (d == null) {
+                                        ctx.getSource().sendFailure(com.wavesurvivor.i18n.WSLang.c("conquest.cave.cmd_none"));
+                                        return 0;
+                                    }
+                                    ctx.getSource().sendSuccess(() -> com.wavesurvivor.i18n.WSLang.c("conquest.cave.cmd_ok", d.getX(), d.getY(), d.getZ()), false);
+                                    return 1;
+                                })
+                                .then(Commands.argument("kind", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                        .suggests((c, sb) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.List.of("mine", "forest", "forge", "lake"), sb))
+                                        .then(Commands.argument("theme", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                                .suggests((c, sb) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.List.of("stone", "nether", "frost", "desert", "rift", "ruins"), sb))
+                                                .executes(ctx -> {
+                                                    com.wavesurvivor.horde.conquest.gen.FortressGen.forceCave = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "kind");
+                                                    try { return conquestNext(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "theme")); }
+                                                    finally { com.wavesurvivor.horde.conquest.gen.FortressGen.forceCave = null; }
+                                                }))))
                         .then(Commands.literal("nemesis")
                                 .executes(ctx -> {
                                     boolean ok = com.wavesurvivor.horde.conquest.ConquestNemesis.forceHere();

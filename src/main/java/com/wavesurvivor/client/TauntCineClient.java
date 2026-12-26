@@ -161,7 +161,7 @@ public final class TauntCineClient {
         if (tick >= last.at()) {   // retour dans les yeux du joueur
             float k = (tick - last.at()) / (float) Math.max(1, p.total - 1 - last.at()), s = smooth(k);
             Vec3 pos = last.pos().lerp(me.getEyePosition(), s).add(0, Math.sin(Math.PI * s) * 3, 0), d = last.look().subtract(last.pos());
-            cam.to(pos, Mth.rotLerp(s, yaw(d), me.getYRot()), Mth.lerp(s, pitch(d), me.getXRot()), false);
+            cam.to(pos, Mth.rotLerp(s, yaw(d), me.getYRot()), Mth.lerp(s, pitch(d), me.getXRot()), last.cut() && tick == last.at());
             return;
         }
         int i = 0;
@@ -196,6 +196,12 @@ public final class TauntCineClient {
     @SubscribeEvent
     public static void onHand(RenderHandEvent ev) { if (p != null) ev.setCanceled(true); }
 
+    /** Aucun nom flottant (joueurs, Boss) dans le champ : le Boss a son générique. */
+    @SubscribeEvent
+    public static void onNameTag(net.minecraftforge.client.event.RenderNameTagEvent ev) {
+        if (p != null) ev.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
+    }
+
     /** Seuls le chat et les sous-titres restent à l'écran. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onOverlay(RenderGuiOverlayEvent.Pre ev) {
@@ -225,18 +231,22 @@ public final class TauntCineClient {
             g.pose().popPose();
             int half = (int) (nw * sc / 2 * smooth((t - p.nameAt) / 14f)) + 10, ly = y + (int) (9 * sc) + 3;
             g.fill(w / 2 - half, ly, w / 2 + half, ly + 1, alpha | 0xD9A441);
+            veil(g, w / 2, ly + 6, mc.font.width(p.sub), a);
             g.drawCenteredString(mc.font, p.sub, w / 2, ly + 6, alpha | 0xE8E0D0);
         }
         a = fade(t, p.quoteAt, p.keys.get(p.keys.size() - 1).at());
         if (a > 0.05f) {   // réplique du Boss, juste au-dessus de la bande du bas
             List<FormattedCharSequence> lines = mc.font.split(p.quote, (int) (w * 0.7f));
             int y = h - (int) (h * 0.13f) - 14 - 11 * lines.size();
-            for (FormattedCharSequence s : lines) { g.drawCenteredString(mc.font, s, w / 2, y, ((int) (a * 255) << 24) | 0xFFE9C0); y += 11; }
+            for (FormattedCharSequence s : lines) { veil(g, w / 2, y, mc.font.width(s), a); g.drawCenteredString(mc.font, s, w / 2, y, ((int) (a * 255) << 24) | 0xFFE9C0); y += 11; }
         }
         if (slide > 0.5f)
             g.drawCenteredString(mc.font, Component.literal(com.wavesurvivor.i18n.WSLang.t("cine.skip_hint")
                     + (held > 0 ? " §8[§f" + "|".repeat(held * 10 / HOLD) + "§0" + "|".repeat(10 - held * 10 / HOLD) + "§8]" : "")), w / 2, h - bar + 6, 0xFFFFFFFF);
     }
+
+    /** Voile sombre derrière une ligne : lisible sur la neige comme sur le ciel. */
+    private static void veil(GuiGraphics g, int cx, int y, int tw, float a) { g.fill(cx - tw / 2 - 5, y - 1, cx + tw / 2 + 5, y + 10, (int) (a * 130) << 24); }
 
     private static float fade(float t, int from, int to) { return smooth((t - from) / 8f) * (1f - smooth((t - (to - 6f)) / 6f)); }
 }

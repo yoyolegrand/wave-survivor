@@ -175,7 +175,7 @@ public final class ConquestTaunt {
     }
 
     /** La caméra ne traverse aucun bloc : elle se rapproche de la tête du Boss s'il y a un obstacle entre les deux. */
-    private static Vec3 seen(ServerLevel l, Entity e, Vec3 head, Vec3 want) {
+    static Vec3 seen(ServerLevel l, Entity e, Vec3 head, Vec3 want) {
         HitResult r = l.clip(new ClipContext(head, want, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, e));
         if (r.getType() == HitResult.Type.MISS) return want;
         Vec3 d = r.getLocation().subtract(head);

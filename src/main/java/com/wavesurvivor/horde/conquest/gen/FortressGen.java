@@ -487,6 +487,21 @@ public final class FortressGen {
     public final List<int[]> lairGate = new ArrayList<>();
     /** Colonnes creusées (le contrôle des trous de la montagne les ignore : la faille de l'entrée est voulue). */
     final java.util.Set<Long> lairCols = new java.util.HashSet<>();
+    // ─── 2.4 — Grotte secrète ({@link CavePass}, règles dans ConquestCave) ───
+
+    /** Sorte de grotte imposée pour les tests (« mine », « forest », « forge », « lake »), sinon null. */
+    public static String forceCave;
+    /** Sorte de la grotte (null = pas de grotte). */
+    public String cave;
+    /** Centre {x, y des pieds, z} ; mur fissuré {x, y, z, sens vers la salle x, z} ; foyer ou source ; coffre ; tonneau de pioches ; nid d'abeilles. */
+    public int[] caveAt, caveDoor, caveHeart, caveChest, caveBarrel, caveNest;
+    /** Minerais de la mine (les seuls blocs que l'on peut miner). */
+    public final List<int[]> caveOres = new ArrayList<>();
+    /** Places d'apparition des monstres. */
+    public final List<int[]> caveSpots = new ArrayList<>();
+    /** Cases de la salle ({@code BlockPos.asLong}, repère du plan). */
+    public final java.util.Set<Long> caveCells = new java.util.HashSet<>();
+
     /** Zones plates de la montagne (cour, clairière, allées) : jamais de Repaire dessous. */
     private MountainShaper.Flat mountainFlat;
 
@@ -1663,7 +1678,9 @@ public final class FortressGen {
             Floor f0 = floors.get(0);
             new LivingPass(this, facadeSeed).weather(cellX(f0.ox) - 8, cellX(f0.ox + f0.w) + 7, cellZ(f0.oz) - 8, cellZ(f0.oz + f0.h) + 7);
             lair();   // 2.3 : Repaire (passage secret et mini-boss), 1 fois sur 3
+            if (!boss && (n >= 2 || forceCave != null)) new CavePass(this, facadeSeed).run();   // 2.4 : grotte secrète derrière un mur fissuré, 1 fois sur 3
         }
+        if (lift != null) box(lift[0] - 1, lift[3] + 1, lift[1] - 1, lift[0] + 1, lift[3] + 1, lift[1] + 1, null);   // ni neige ni tapis sur le plateau du haut
         sealLava();
         if (model == null) dressIsland(); else dressMountain();
         settleChorus();
@@ -3585,6 +3602,7 @@ public final class FortressGen {
         }
         rm.stairRot = ok.isEmpty() ? bestR : ok.get(rng.nextInt(ok.size()));
         rm.stairInset = ok.isEmpty() ? 2 : 0;
+        if (lifted(fl.k)) { liftCage(fl, rm); return; }   // 2.4 : le sommet se rejoint par l'ascenseur runique
         // 2.2 — Salle d'escalier sur mesure : elle a été dessinée dans l'éditeur avec l'escalier en orientation 0, décollé de 2 du mur.
         // On tire le variant ici, on reprend ce retrait, et le variant sera tourné comme l'escalier (voir decorate) : ses marches
         // tombent pile sur celles du générateur, au lieu de faire un deuxième escalier mélangé au premier.
@@ -3615,6 +3633,57 @@ public final class FortressGen {
                 connectables.add(new int[]{p[0], y, p[1]});
                 fl.lock.add(new int[]{p[0], y, p[1]});
             }
+    }
+
+    /** 2.4 — Ascenseur runique vers le sommet : {x, z du centre du plateau, y du sol de la salle, y du sol de l'arène}, ou null (salle seule). */
+    public int[] lift;
+
+    /** Le dernier étage n'a pas d'escalier : sa salle d'escalier accueille l'ascenseur. */
+    private boolean lifted(int k) { return !single && k == floors.size() - 1; }
+
+    /** Case de la cage de l'ascenseur (plateau et poteaux) : aucun monstre ni coffre n'y apparaît. */
+    public boolean inLift(int x, int y, int z) {
+        return lift != null && y > lift[2] && y <= lift[3] && Math.abs(x - lift[0]) <= 2 && Math.abs(z - lift[1]) <= 2;
+    }
+
+    /**
+     * 2.4 — Cage de l'ascenseur (repère d'escalier) : plateau de runes 3 × 3, quatre poteaux, barreaux sur les côtés, grille devant
+     * (le verrou de l'étage) et puits de 3 × 3 dans le plafond. Le sol de l'arène ferme le puits ; {@code ConquestLift} l'ouvre au passage.
+     */
+    private void liftCage(Floor fl, Room rm) {
+        int y0 = rm.y0, yS = y0 + FH;
+        BlockState bars = Blocks.IRON_BARS.defaultBlockState(), post = inPillar(), trim = r("trim"), rune = r("rune");
+        int[] c = rm.stairXZ(0, -5);
+        lift = new int[]{c[0], c[1], y0, yS};
+        boxL(rm, -2, y0, -7 + (rm.stairInset > 0 ? 0 : 1), 2, y0, -3, r("floor2"));
+        for (int y : new int[]{y0, yS})   // même motif en bas et en haut : on reconnaît le plateau dans l'arène
+            for (int u = -1; u <= 1; u++) for (int w = -6; w <= -4; w++) boxL(rm, u, y, w, u, y, w, u == 0 || w == -5 ? rune : trim);
+        boxL(rm, -2, y0 + INNER + 1, -6, 2, y0 + INNER + 1, -3, trim);
+        boxL(rm, -1, y0 + 1, -6, 1, y0 + INNER + 1, -4, null);
+        for (int u : new int[]{-2, 2}) {
+            for (int w : new int[]{-6, -3}) {
+                boxL(rm, u, y0 + 1, w, u, y0 + INNER, w, post);
+                boxL(rm, u, y0 + 1, w, u, y0 + 1, w, trim);
+                boxL(rm, u, y0 + INNER, w, u, y0 + INNER, w, trim);
+            }
+            for (int w = -5; w <= -4; w++) for (int y = y0 + 1; y <= y0 + INNER; y++) barL(rm, u, y, w, bars, null);
+        }
+        for (int u = -1; u <= 1; u++) {
+            boxL(rm, u, y0 + INNER, -3, u, y0 + INNER, -3, trim);   // linteau au-dessus de la grille
+            for (int y = y0 + 1; y < y0 + INNER; y++) barL(rm, u, y, -3, bars, fl);
+            for (int y = y0 + 1; y <= y0 + INNER; y++) {   // fond : colonne de runes dans le mur, ou barreaux s'il y a un passage derrière
+                if (rm.stairInset > 0) barL(rm, u, y, -7, bars, null);
+                else boxL(rm, u, y, -7, u, y, -7, u != 0 ? post : y == y0 + 2 || y == y0 + 4 ? rune : trim);
+            }
+        }
+    }
+
+    /** Barreau en repère d'escalier ; {@code lock} : il fait partie du verrou de l'étage. */
+    private void barL(Room rm, int u, int y, int w, BlockState bars, Floor lock) {
+        int[] p = rm.stairXZ(u, w);
+        set(p[0], y, p[1], bars);
+        connectables.add(new int[]{p[0], y, p[1]});
+        if (lock != null) lock.lock.add(new int[]{p[0], y, p[1]});
     }
 
     /** Pavé en repère d'escalier (voir {@link Room#stairXZ}). */
@@ -3745,6 +3814,9 @@ public final class FortressGen {
 
     /** Pilier et bloc fissuré du décor des salles, accordés aux murs intérieurs. */
     BlockState inPillar() { return inlaid() ? ir("i_pil") : r("pillar"); }
+
+    /** Bloc des murs fissurés posés dans cette forteresse (celui que les charges de brèche font sauter). */
+    public BlockState crack() { return inCrack(); }
 
     BlockState inCrack() { return inlaid() ? ir("i_crack") : r("cracked"); }
 
@@ -4086,7 +4158,7 @@ public final class FortressGen {
     private boolean reachable(Room rm) {
         List<int[]> targets = new ArrayList<>();
         for (int[] d : rm.doors) targets.add(new int[]{d[0] > 0 ? rm.a1() : d[0] < 0 ? rm.a0() : rm.cx, d[1] > 0 ? rm.b1() : d[1] < 0 ? rm.b0() : rm.cz});
-        if (rm.kind == Kind.STAIRS) targets.add(rm.stairXZ(-6, -5));
+        if (rm.kind == Kind.STAIRS) targets.add(lifted(rm.k) ? rm.stairXZ(0, -2) : rm.stairXZ(-6, -5));
         if (rm.kind == Kind.ENTRANCE && rm.k > 0) {
             Room lo = floors.get(rm.k - 1).room(Kind.STAIRS);
             if (lo != null) targets.add(lo.stairXZ(5, -5));
@@ -4243,8 +4315,9 @@ public final class FortressGen {
             if (k < 0 || k >= floors.size()) continue;
             Room st = floors.get(k).room(Kind.STAIRS);
             if (st == null) continue;
-            int u0 = k == own ? -6 : -5, w1 = k == own ? -2 : -3;
-            for (int u = u0; u <= 6; u++)
+            boolean lf = lifted(k);   // cage de l'ascenseur : plus étroite que l'escalier
+            int u0 = lf ? -3 : k == own ? -6 : -5, u1 = lf ? 3 : 6, w1 = k == own ? -2 : -3;
+            for (int u = u0; u <= u1; u++)
                 for (int w = -7; w <= w1; w++) {
                     int[] p = st.stairXZ(u, w);
                     if (p[0] == x && p[1] == z) return true;

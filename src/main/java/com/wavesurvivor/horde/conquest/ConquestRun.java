@@ -216,6 +216,7 @@ public final class ConquestRun {
         }
         ConquestGarden.begin(l, f);   // événement du jardin (esprit, gardiens, fontaine aux vœux)
         ConquestLair.begin(f);        // 2.3 : Repaire (passage secret, mini-boss)
+        ConquestCave.begin(l, f);     // 2.4 : grotte secrète
         // Blocs utilitaires du mod (statuettes du Séraphin, Forge de guerre) et tonneau de lapis de la salle d'enchantement
         for (int[] u : f.gen.utilities) {
             BlockPos p = f.world(u[0], u[1], u[2]);
@@ -280,6 +281,7 @@ public final class ConquestRun {
         ConquestArenas.releaseGame();
         ConquestGarden.clear();
         ConquestLair.clear();
+        ConquestCave.clear();
         ConquestChests.clear();
         ConquestStandards.clearCrusaderBanners();
         fort = null;
@@ -303,9 +305,7 @@ public final class ConquestRun {
         REFORM.clear();
         trapHold = -1;
         bossAt = -1;
-        bossCineAt = -1;
-        cineFreed = false;
-        CINE_SKIP.clear();
+        ConquestBossCine.clear(level(net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer()));
         bossSpawned = false;
         ARENA.clear();
         bossDead = false;
@@ -439,7 +439,7 @@ public final class ConquestRun {
             if (r.kind == FortressGen.Kind.PRISONER && !nearCenter && Math.abs(x - r.cx) <= 2 && Math.abs(z - r.cz) <= 2) continue;   // pas dans la cage
             BlockState fl = g.get(x, y0, z);
             if (fl == null || fl.is(Blocks.LAVA) || !fl.isSolid()) continue;
-            if (g.get(x, y0 + 1, z) != null || g.get(x, y0 + 2, z) != null) continue;
+            if (g.get(x, y0 + 1, z) != null || g.get(x, y0 + 2, z) != null || g.inLift(x, y0 + 1, z)) continue;
             return fort.world(x, y0 + 1, z);
         }
         return null;
@@ -472,6 +472,7 @@ public final class ConquestRun {
         ServerLevel l = level(server);
         if (l == null) return;
         long now = server.getTickCount();
+        ConquestBossCine.tick(l);
         if (now % 5 == 0) traps(l, now);
         if (now % 10 != 0) return;
         if (!FIGHT.isEmpty() && prune(l, FIGHT) == 0) {
@@ -496,6 +497,7 @@ public final class ConquestRun {
         if (floor == floors()) summit(l, team, now);
         ConquestGarden.tick(l, team);
         ConquestLair.tick(l, team);
+        ConquestCave.tick(l, team);
         if (now % 20 == 0) hud(server, l);
         minimap(l, team);
     }
@@ -532,7 +534,7 @@ public final class ConquestRun {
         }
     }
 
-    private static List<ServerPlayer> team(MinecraftServer server) {
+    static List<ServerPlayer> team(MinecraftServer server) {
         List<ServerPlayer> out = new ArrayList<>();
         for (ServerPlayer p : level(server).players())
             if (ConquestManager.member(p.getUUID()) && p.isAlive() && !p.isSpectator()) out.add(p);
@@ -575,6 +577,7 @@ public final class ConquestRun {
         int players = Math.max(1, team(l.getServer()).size());
         if (k >= floors() - 2) prepareArena(l);   // 2.2 : arène du boss posée en tâche de fond dès l'avant-dernier étage
         if (k >= floors()) {   // sommet
+            moveAllies(l);   // 2.4 : les alliés ne savent pas prendre l'ascenseur
             ConquestArenas.Job aj = ConquestArenas.game();
             if (aj != null && !aj.failed) {   // 2.2 : le combat se fait dans l'arène, par le portail du sommet
                 arenaMode = true;
@@ -1065,10 +1068,15 @@ public final class ConquestRun {
 
     private static void summit(ServerLevel l, List<ServerPlayer> team, long now) {
         if (arenaMode) { arenaTick(l, team, now); return; }   // 2.2 : combat dans l'arène du boss
-        if (bossCineAt >= 0) bossCineTick(l, now);
         if (bossDead) return;
         if (!bossSpawned) {
-            if (bossAt > 0 && now >= bossAt && bossCineAt < 0) startBossCine(l, now);
+            if (bossAt <= 0 || now < bossAt || ConquestBossCine.active()) return;
+            if (now < bossAt + 240 && !team.stream().allMatch(ConquestRun::onSummit)) {   // l'ascenseur fait plusieurs voyages : on attend les autres, 12 s au plus
+                for (ServerPlayer p : team) if (onSummit(p)) p.displayClientMessage(WSLang.c("conquest.lift.waiting"), true);
+                return;
+            }
+            int[] lf = fort.gen.lift;
+            ConquestBossCine.start(l, fort, summitCenter(), lf == null ? summitCenter().south(6) : fort.world(lf[0], lf[3], lf[1]), team);
             return;
         }
         arenaGuard(l, team);
@@ -1180,19 +1188,13 @@ public final class ConquestRun {
         }
         if (!j.ready()) return;
         if (!bossSpawned && !bossDead) {
-            if (arenaFirstAt < 0) return;
+            if (arenaFirstAt < 0 || ConquestBossCine.active()) return;
             boolean all = !team.isEmpty();
             for (ServerPlayer p : team) if (!j.contains(p.getX(), p.getY(), p.getZ(), 8)) { all = false; break; }
             long left = arenaFirstAt + 200 - now;
             if (all || left <= 0) {
-                spawnBoss(l);
-                Component name = null;
-                for (UUID id : BOSS) if (l.getEntity(id) instanceof LivingEntity e) { name = e.getDisplayName(); break; }
-                for (ServerPlayer p : team) {
-                    if (!j.contains(p.getX(), p.getY(), p.getZ(), 8)) continue;
-                    p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(name != null ? name : Component.literal(" ")));
-                    p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket(WSLang.c(war ? "conquest.cine.warlord" : "conquest.cine.guardian")));
-                }
+                BlockPos at = j.bossSpawn != null ? j.bossSpawn : j.playerSpawn;
+                ConquestBossCine.start(l, fort, at, j.playerSpawn, team.stream().filter(p -> j.contains(p.getX(), p.getY(), p.getZ(), 8)).toList());
             } else for (ServerPlayer p : team)
                 if (j.contains(p.getX(), p.getY(), p.getZ(), 8)) p.displayClientMessage(WSLang.c("conquest.arena.countdown", (left + 19) / 20), true);
             return;
@@ -1227,122 +1229,20 @@ public final class ConquestRun {
         }
     }
 
-    // ─── Cinématique d'apparition du boss (comme celle du Titan de la Faille) ───
-
-    /** Début de la cinématique (−1 = aucune), joueurs qui l'ont passée. */
-    private static long bossCineAt = -1;
-    private static final Set<UUID> CINE_SKIP = new HashSet<>();
-    /** Apparition du boss, puis fin de la cinématique (ticks depuis le début). */
-    private static final int CINE_SPAWN = 60, CINE_END = 110, CINE_WAKE = CINE_END + 40;   // le boss s'éveille 2 s après la fin
-    private static boolean cineFreed;
-
     private static BlockPos summitCenter() { return fort.world(fort.gen.summitX, fort.gen.summitY + 1, fort.gen.summitZ); }
 
-    /** Bandes noires, caméra tournée vers le centre de l'arène, joueurs figés et protégés ; des flammes convergent vers le centre. */
-    private static void startBossCine(ServerLevel l, long now) {
-        bossCineAt = now;
-        CINE_SKIP.clear();
-        BlockPos c = summitCenter();
-        int fog = fort.type == ConquestMap.Type.BOSS ? 0x5A0F1E : 0x4A2E14;
-        for (ServerPlayer p : l.players()) {
-            if (p.isSpectator() || !ConquestManager.member(p.getUUID())) continue;
-            p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, CINE_END + 20, 9, false, false));
-            p.addEffect(new MobEffectInstance(MobEffects.JUMP, CINE_END + 20, 128, false, false));
-            p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, CINE_END + 20, 4, false, false));
-            com.wavesurvivor.network.NetworkHandler.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p),
-                    new com.wavesurvivor.network.TitanCinePackets.Cine(true, CINE_END, c.getX() + 0.5, c.getY() + 2.5, c.getZ() + 0.5, true, fog));
-        }
-        l.playSound(null, c, SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 2f, 0.5f);
-    }
+    /** Accès de {@link ConquestBossCine} : boss déjà apparu, boss du combat. */
+    static boolean bossOut() { return bossSpawned; }
 
-    private static void bossCineTick(ServerLevel l, long now) {
-        long t = now - bossCineAt;
-        BlockPos c = summitCenter();
-        double cx = c.getX() + 0.5, cy = c.getY(), cz = c.getZ() + 0.5;
-        boolean war = fort.type == ConquestMap.Type.BOSS;
-        if (t < CINE_SPAWN) {
-            if (t % 2 == 0) {   // les flammes convergent vers le centre (count 0 : la vitesse donne la direction)
-                double r = 9 - t * 0.12;
-                for (int k = 0; k < 10; k++) {
-                    double a = RNG.nextDouble() * Math.PI * 2, h = RNG.nextDouble() * 3.5;
-                    double x = cx + r * Math.cos(a), z = cz + r * Math.sin(a), y = cy + h;
-                    l.sendParticles(war ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.FLAME, x, y, z, 0, cx - x, cy + 1.5 - y, cz - z, 0.07);
-                }
-                l.sendParticles(ParticleTypes.LARGE_SMOKE, cx, cy + 0.5, cz, 3, 0.4, 0.3, 0.4, 0.01);
-            }
-            if (t % 20 == 0) {
-                l.playSound(null, c, SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 2.5f, 0.7f);
-                com.wavesurvivor.network.ScreenFxPacket.shakeNear(l, c, 48, 0.25f, 8);
-            }
-        } else if (t == CINE_SPAWN) {
-            spawnBoss(l);
-            if (BOSS.isEmpty()) { endBossCine(l); return; }
-            Component name = null;
-            for (UUID id : BOSS) if (l.getEntity(id) instanceof LivingEntity e) {
-                if (e instanceof net.minecraft.world.entity.Mob m) m.setNoAi(true);   // figé jusqu'à la fin de la cinématique
-                e.setInvulnerable(true);
-                if (name == null) name = e.getDisplayName();
-            }
-            // Il apparaît au centre : les joueurs trop proches sont repoussés (plus de boss qui tombe sur quelqu'un)
-            for (ServerPlayer p : l.players()) {
-                double dx = p.getX() - cx, dz = p.getZ() - cz, d = Math.sqrt(dx * dx + dz * dz);
-                if (d > 4.5 || p.isSpectator()) continue;
-                if (d < 0.1) { dx = 1; dz = 0; d = 1; }
-                p.setDeltaMovement(dx / d * 1.1, 0.45, dz / d * 1.1);
-                p.hurtMarked = true;
-            }
-            l.sendParticles(ParticleTypes.EXPLOSION_EMITTER, cx, cy + 1, cz, 1, 0, 0, 0, 0);
-            l.sendParticles(war ? ParticleTypes.SOUL : ParticleTypes.LAVA, cx, cy + 1, cz, 40, 1.5, 1, 1.5, 0.05);
-            com.wavesurvivor.network.ScreenFxPacket.shakeNear(l, c, 48, 1.1f, 16);
-            for (ServerPlayer p : l.players()) {
-                if (!ConquestManager.member(p.getUUID())) continue;
-                p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket(5, 40, 10));
-                p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(name != null ? name : Component.literal(" ")));
-                p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket(WSLang.c(war ? "conquest.cine.warlord" : "conquest.cine.guardian")));
-            }
-        } else if (t >= CINE_END && !cineFreed) {   // fin de la cinématique : les joueurs reprennent la main, le boss reste figé
-            cineFreed = true;
-            for (ServerPlayer p : l.players()) {
-                if (!ConquestManager.member(p.getUUID()) || CINE_SKIP.contains(p.getUUID())) continue;
-                freeFromCine(p);
-                p.displayClientMessage(WSLang.c("conquest.cine.waking"), true);
-            }
-        } else if (t >= CINE_WAKE) endBossCine(l);
-        if (t > CINE_SPAWN && t < CINE_WAKE && t % 5 == 0)   // figé : aura qui pulse jusqu'à l'éveil
-            for (UUID id : BOSS) if (l.getEntity(id) instanceof LivingEntity e)
-                l.sendParticles(ParticleTypes.ENCHANT, e.getX(), e.getY() + e.getBbHeight() * 0.6, e.getZ(), 8, 0.6, 0.8, 0.6, 0.6);
-    }
+    static List<UUID> bossIds() { return new ArrayList<>(BOSS); }
 
-    /** Fin : le boss s'anime, les joueurs reprennent la main. */
-    private static void endBossCine(ServerLevel l) {
-        bossCineAt = -1;
-        boolean playersFreed = cineFreed;
-        cineFreed = false;
-        for (UUID id : BOSS) if (l.getEntity(id) instanceof LivingEntity e) {
-            if (e instanceof net.minecraft.world.entity.Mob m) m.setNoAi(false);
-            e.setInvulnerable(false);
-        }
-        if (!playersFreed) for (ServerPlayer p : l.players()) {
-            if (!ConquestManager.member(p.getUUID()) || CINE_SKIP.contains(p.getUUID())) continue;
-            freeFromCine(p);
-        }
-        CINE_SKIP.clear();
-        l.playSound(null, summitCenter(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 1.5f, 0.7f);   // il s'éveille
-    }
-
-    private static void freeFromCine(ServerPlayer p) {
-        p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
-        p.removeEffect(MobEffects.JUMP);
-        p.removeEffect(MobEffects.DAMAGE_RESISTANCE);
-        com.wavesurvivor.network.NetworkHandler.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p),
-                new com.wavesurvivor.network.TitanCinePackets.Cine(false, 0, 0, 0, 0, false));
-    }
+    /** L'ascenseur du dernier étage est éveillé (objectif rempli, ou équipe déjà au sommet). */
+    static boolean liftOpen() { return fort != null && (floor >= floors() || floor == floors() - 1 && objDone); }
 
     /** Un joueur passe la cinématique (Maj maintenue) : il reprend la main, le boss reste figé jusqu'à la fin prévue. */
     public static void cineSkip(ServerPlayer p) {
         ConquestTaunt.skip(p);
-        if (bossCineAt < 0 || !CINE_SKIP.add(p.getUUID())) return;
-        freeFromCine(p);
+        ConquestBossCine.skip(p);
     }
 
     /**
@@ -1468,7 +1368,7 @@ public final class ConquestRun {
         }
     }
 
-    private static void spawnBoss(ServerLevel l) {
+    static void spawnBoss(ServerLevel l) {
         bossSpawned = true;
         ConquestArenas.Job aj = arenaMode ? ConquestArenas.game() : null;
         BlockPos at = aj != null && aj.bossSpawn != null ? aj.bossSpawn : fort.world(fort.gen.summitX, fort.gen.summitY + 1, fort.gen.summitZ);
@@ -2055,7 +1955,7 @@ public final class ConquestRun {
         String obj;
         if (floor < 0) obj = WSLang.t("conquest.hud.enter");
         else if (floor >= floors()) obj = bossDead ? WSLang.t("conquest.hud.monolith") : WSLang.t("conquest.hud.boss");
-        else if (objDone) obj = WSLang.t("conquest.hud.stairs_open");
+        else if (objDone) obj = WSLang.t(floor == floors() - 1 ? "conquest.hud.lift_open" : "conquest.hud.stairs_open");
         else {
             FortressGen.Objective o = fort.gen.floors.get(floor).objective;
             obj = switch (o) {
@@ -2265,6 +2165,10 @@ public final class ConquestRun {
             e.setCanceled(true);
             return;
         }
+        if (ConquestCave.click(p, pos, e.getHand())) {   // 2.4 : foyer de la forge oubliée, nid d'abeilles
+            e.setCanceled(true);
+            return;
+        }
         if (e.getHand() == InteractionHand.MAIN_HAND && ConquestNook.click(p, fort, pos)) {   // 2.2 : mur discret du recoin
             e.setCanceled(true);
             return;
@@ -2300,7 +2204,7 @@ public final class ConquestRun {
             p.displayClientMessage(WSLang.c("conquest.only_here"), true);
             return false;
         }
-        BlockState cracked = fort.gen.theme.block("cracked");
+        BlockState cracked = fort.gen.crack();
         for (int[] c : fort.gen.crackedWalls) {
             BlockPos w = fort.world(c[0], c[1], c[2]);
             if (Math.abs(w.getX() - pos.getX()) > 2 || Math.abs(w.getZ() - pos.getZ()) > 2 || pos.getY() < w.getY() - 1 || pos.getY() > w.getY() + 4) continue;
@@ -2338,7 +2242,7 @@ public final class ConquestRun {
                 l.sendParticles(ParticleTypes.LARGE_SMOKE, face.x, face.y, face.z, 30, 0.8, 1, 0.8, 0.05);
                 l.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, cracked), face.x, face.y, face.z, 60, 0.8, 1, 0.8, 0.2);
                 ConquestFx.wallDebris(l, gone, cracked, nx, nz);
-                p.sendSystemMessage(WSLang.c("conquest.breach_done"));
+                p.sendSystemMessage(WSLang.c(ConquestCave.door(key) ? "conquest.cave.opened" : "conquest.breach_done"));
             });
             p.displayClientMessage(WSLang.c("conquest.breach_lit"), true);
             return true;
@@ -2377,6 +2281,7 @@ public final class ConquestRun {
         }
         if (p != null && p.isCreative()) return;
         e.setCanceled(true);
+        if (p instanceof ServerPlayer sp && ConquestCave.mine(l, e.getPos(), sp)) return;   // 2.4 : minerais de la mine abandonnée
         if (l.getBlockState(e.getPos()).is(Blocks.DECORATED_POT)) { breakJar(l, e.getPos()); return; }   // 2.2 : les jarres se cassent
         if (p != null) p.displayClientMessage(WSLang.c("conquest.unbreakable"), true);
     }
