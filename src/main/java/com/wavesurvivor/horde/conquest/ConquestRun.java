@@ -217,6 +217,7 @@ public final class ConquestRun {
         ConquestGarden.begin(l, f);   // événement du jardin (esprit, gardiens, fontaine aux vœux)
         ConquestLair.begin(f);        // 2.3 : Repaire (passage secret, mini-boss)
         ConquestCave.begin(l, f);     // 2.4 : grotte secrète
+        ConquestHouses.begin(l, f);   // 2.4 : tours, donjon et hameau visitables
         // Blocs utilitaires du mod (statuettes du Séraphin, Forge de guerre) et tonneau de lapis de la salle d'enchantement
         for (int[] u : f.gen.utilities) {
             BlockPos p = f.world(u[0], u[1], u[2]);
@@ -282,6 +283,7 @@ public final class ConquestRun {
         ConquestGarden.clear();
         ConquestLair.clear();
         ConquestCave.clear();
+        ConquestHouses.clear();
         ConquestChests.clear();
         ConquestStandards.clearCrusaderBanners();
         fort = null;
@@ -498,6 +500,7 @@ public final class ConquestRun {
         ConquestGarden.tick(l, team);
         ConquestLair.tick(l, team);
         ConquestCave.tick(l, team);
+        ConquestHouses.tick(l, team);
         if (now % 20 == 0) hud(server, l);
         minimap(l, team);
     }

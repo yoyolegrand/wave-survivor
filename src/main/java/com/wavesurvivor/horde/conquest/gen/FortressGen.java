@@ -504,6 +504,25 @@ public final class FortressGen {
     /** Cases de la salle ({@code BlockPos.asLong}, repère du plan). */
     public final java.util.Set<Long> caveCells = new java.util.HashSet<>();
 
+    // ─── 2.4 — Lieux visitables (gen/VisitPass) ───
+
+    /** Un lieu à visiter : sorte (tower, keep, house, ruin), pas de porte, coffre ou tonneau, places des habitants, cases intérieures ({@code BlockPos.asLong}). */
+    public record Visit(String kind, int[] door, int[] chest, boolean barrel, List<int[]> spots, java.util.Set<Long> cells) { }
+
+    public final List<Visit> visits = new ArrayList<>();
+    /** Grille entre l'arène du sommet et le donjon : levée quand le Boss est vaincu. */
+    public final List<int[]> keepGate = new ArrayList<>();
+    /** Puits du hameau, ou null. */
+    public int[] wellAt;
+    /** Banc d'essai : places de maison possibles. */
+    int houseSites;
+    /** Tours pleines posées au pied de la façade : {x, z, rayon × 10, haut}. */
+    final List<int[]> groundTowers = new ArrayList<>();
+    /** Colonnes des maisons et du puits : jamais remodelées ni plantées. */
+    final java.util.Set<Long> visitCols = new java.util.HashSet<>();
+
+    boolean flatAt(int x, int z) { return mountainFlat != null && mountainFlat.test(x, z); }
+
     /** Zones plates de la montagne (cour, clairière, allées) : jamais de Repaire dessous. */
     private MountainShaper.Flat mountainFlat;
 
@@ -823,7 +842,7 @@ public final class FortressGen {
         long ms = facadeSeed ^ 0x40E7A1L;
         BlockState[] soil = islandSoil();
         TerrainPass.Mask core = (x, z) -> x >= X0 - 5 && x <= XE + 5 && z >= Z0 - 3 && z <= ZE + 5 || z > ZE && Math.abs(x - XC) < 10 || m.capped(x, z) && z <= ZE
-                || Math.hypot(x - m.sumX, z - m.sumZ) < summitR + 8 || lairCols.contains(xz(x, z)) || lairMouth != null && Math.hypot(x - lairMouth[0], z - lairMouth[2]) < 7;
+                || Math.hypot(x - m.sumX, z - m.sumZ) < summitR + 8 || lairCols.contains(xz(x, z)) || visitCols.contains(xz(x, z)) || lairMouth != null && Math.hypot(x - lairMouth[0], z - lairMouth[2]) < 7;
         TerrainPass land = new TerrainPass(this, m.xmin - 6, m.zmin - 1, m.xmax + 6, ZE + 38, ms, soil, (x, z) -> core.test(x, z) || gardenCore(x, z));
         land.run((x, z) -> z > ZE && Math.abs(x - XC) < 10 || gardenCore(x, z), roadBlocks());
         int hiTree = Math.max(14, (8 * floorsCount + 46) * 6 / 10);
@@ -910,9 +929,9 @@ public final class FortressGen {
                 for (int z = Z0; z <= sz; z++)
                     if (f == F - 1 || x < sk[f + 1][0] || z > sk[f + 1][1]) set(x, yt, z, pave);
             // 4. Tours rondes aux deux bouts de la façade (pas à droite au dernier étage)
-            if (pyr) for (int tx : new int[]{fx0, fx1}) tower(tx, sz, 3, f == 0 ? G - 1 : y0 - 2, y0 + 12, true);   // tours aux deux bouts de chaque étage
+            if (pyr) for (int tx : new int[]{fx0, fx1}) foot(tx, sz, 3, f == 0 ? G - 1 : y0 - 2, y0 + 12);   // tours aux deux bouts de chaque étage
             else for (int tx : new int[]{sx, XE})
-                if (f < F - 1 || tx == sx) tower(tx, sz, 3.5, f == 0 ? G - 1 : y0 - 2, y0 + 12, true);   // ancrée dans la terrasse du dessous
+                if (f < F - 1 || tx == sx) foot(tx, sz, 3.5, f == 0 ? G - 1 : y0 - 2, y0 + 12);   // ancrée dans la terrasse du dessous
             // 5. Galerie de façade (étages ≥ 1) : 3 de large, 4 de haut, meurtrières à barreaux, reliée à la salle la plus proche
             if (f == 0) continue;
             if (front) for (int x = fx0 + 2; x <= fx1 - 2; x++) {
@@ -1027,7 +1046,7 @@ public final class FortressGen {
             if (x % 2 == 0) set(x, yS + 1, ZE, fw(x, yS + 1, ZE));
         }
         // Grandes tours au bord de la cour, là où la façade sort de la roche
-        for (int tx : new int[]{m.XC - m.WC, m.XC + m.WC}) tower(tx, ZE, 4.5, G - 1, G + 8 * F + 4, true);
+        for (int tx : new int[]{m.XC - m.WC, m.XC + m.WC}) foot(tx, ZE, 4.5, G - 1, G + 8 * F + 4);
     }
 
     /** Bordure des façades en montagne : rôle d'habillage f_trim (fiche §10.1). */
@@ -1279,7 +1298,7 @@ public final class FortressGen {
     }
 
     /** Position du donjon du sommet (posé après l'arène). */
-    private int[] keepAt;
+    int[] keepAt;
 
     private void keep() {
         int yS = G + floorsCount * FH;
@@ -1495,7 +1514,7 @@ public final class FortressGen {
         int X0 = cellX(f0.ox), XE = cellX(f0.ox + f0.w) - 1, Z0 = cellZ(f0.oz), ZE = cellZ(f0.oz + f0.h) - 1;
         mountainShaper.forEachColumn((x, z) -> {
             if (x >= X0 - 6 && x <= XE + 6 && z >= Z0 - 6 && z <= ZE + 6) return;   // la forteresse et ses tours passent devant
-            if (lairCols.contains(xz(x, z))) return;   // faille d'entrée du Repaire (voulue)
+            if (lairCols.contains(xz(x, z)) || visitCols.contains(xz(x, z))) return;   // maison encastrée dans la pente, faille d'entrée du Repaire (voulue)
             if (emptyAny(x, G - 1 + mountainShaper.top(x, z), z)) n[0]++;
         });
         return n[0];
@@ -1509,7 +1528,7 @@ public final class FortressGen {
      * 0 = bloque, 1 = traversable (air, torche, eau…), 2 = bas (tapis, neige ≤ 4, dalle) : traversable et on tient dessus,
      * 3 = haut (barrière, muret : 1,5 bloc) : bloque, et on ne peut pas monter dessus en sautant.
      */
-    private byte pass(BlockState s) {
+    byte pass(BlockState s) {
         if (s == null) return 1;
         return passCache.computeIfAbsent(s, st -> {
             var sh = st.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO);
@@ -1626,6 +1645,8 @@ public final class FortressGen {
     public int[] balcony;
     /** Toits habillés (coupé par le banc d'essai pour comparer). */
     static boolean roofs = true;
+    /** Lieux visitables (coupé par le banc d'essai pour comparer). */
+    static boolean visitable = true;
 
     /** Roche ou sol de la montagne (contre laquelle un toit peut venir s'appuyer). */
     boolean natural(BlockState s) { return s != null && rockBlocks.contains(s.getBlock()); }
@@ -1688,6 +1709,7 @@ public final class FortressGen {
             new LivingPass(this, facadeSeed).weather(cellX(f0.ox) - 8, cellX(f0.ox + f0.w) + 7, cellZ(f0.oz) - 8, cellZ(f0.oz + f0.h) + 7);
             lair();   // 2.3 : Repaire (passage secret et mini-boss), 1 fois sur 2
             if (!boss && (n >= 2 || forceCave != null)) new CavePass(this, facadeSeed).run();   // 2.4 : grotte secrète derrière un mur fissuré, 1 fois sur 3
+            if (!boss && visitable) new VisitPass(this, facadeSeed).run();   // 2.4 : tours, donjon et hameau visitables
         }
         if (lift != null) box(lift[0] - 1, lift[3] + 1, lift[1] - 1, lift[0] + 1, lift[3] + 1, lift[1] + 1, null);   // ni neige ni tapis sur le plateau du haut
         sealLava();
@@ -2819,7 +2841,7 @@ public final class FortressGen {
     }
 
     /** Sol de l'île selon le thème : {dessus, sous-sol, roche, cœur}. */
-    private BlockState[] islandSoil() { return soilOf(theme.id); }
+    BlockState[] islandSoil() { return soilOf(theme.id); }
 
     /** Sol d'une île d'un thème : {dessus, sous-sol, roche, cœur} (aussi pour les camps). */
     public static BlockState[] soilOf(String themeId) {
@@ -3364,6 +3386,12 @@ public final class FortressGen {
         set(cx, G + 8, z1 + 2, "A1".equals(facadeStyle) ? F_AMB : F_CDEEP);
         set(cx - 1, G + 7, z1 + 2, F_POL);
         set(cx + 1, G + 7, z1 + 2, F_POL);
+    }
+
+    /** Tour de façade ; celles qui partent du sol seront visitables (VisitPass). */
+    private void foot(int cx, int cz, double R, int yb, int yt) {
+        tower(cx, cz, R, yb, yt, true);
+        if (yb == G - 1) groundTowers.add(new int[]{cx, cz, (int) Math.round(R * 10), yt});
     }
 
     private void tower(int cx, int cz, double R, int yb, int yt, boolean cone) {

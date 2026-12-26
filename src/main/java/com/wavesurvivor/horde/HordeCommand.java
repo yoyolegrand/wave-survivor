@@ -386,6 +386,16 @@ public class HordeCommand {
                                             try { return conquestNext(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "theme")); }
                                             finally { com.wavesurvivor.horde.conquest.gen.FortressGen.forceLair = false; }
                                         })))
+                        // 2.4 — Lieux visitables (tours, donjon, maisons, ruines) : liste des portes, cliquer pour s'y rendre
+                        .then(Commands.literal("houses").executes(ctx -> {
+                                    var l = com.wavesurvivor.horde.conquest.ConquestHouses.doors();
+                                    if (l.isEmpty()) {
+                                        ctx.getSource().sendFailure(com.wavesurvivor.i18n.WSLang.c("conquest.house.cmd_none"));
+                                        return 0;
+                                    }
+                                    for (var c : l) ctx.getSource().sendSuccess(() -> c, false);
+                                    return l.size();
+                                }))
                         .then(Commands.literal("nemesis")
                                 .executes(ctx -> {
                                     boolean ok = com.wavesurvivor.horde.conquest.ConquestNemesis.forceHere();

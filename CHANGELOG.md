@@ -18,9 +18,12 @@
 - 🎬 **The Boss makes an entrance**: at the summit, the camera leaves your eyes, the Boss drops from the sky in front of it, roars and answers his first taunt. It also plays in the dedicated Boss arenas, and you can still hold Sneak to skip it.
 - ⛏ **Secret caves**: about one mountain fortress in three hides a large cave behind a cracked wall on the ground floor. Feel the draft, blow the wall open with a Breach Charge, and you may find an **abandoned mine** (ores you can really mine, in limited quantity), a **forest cave** (a healing spring and honey, no monsters), a **forgotten forge** (repairs all your gear and strengthens the item you hold, once per player) or an **underground lake** (a chest at the bottom of the water). Every cave holds a secret-room chest.
 - 💀 **Lairs worth finding**: one mountain fortress in two now hides a Lair (it was one in three), with a bigger chamber. Each theme has its own den: an ogre's den in stone, a frozen den, an ember nest in the Nether, a looted tomb in the desert, a web nest in the ruins and a sculk nest in the Rift, with giant ribs or spikes, trophies and a nest. The entrance is marked by two posts, one with a skull and one with a lantern, and lanterns light the tunnel.
+- 🗼 **Towers you can enter**: the towers at the foot of the mountain fortresses are now hollow, with a door on the courtyard, two to four floors, a ladder, furniture and a chest or a barrel of supplies at the top.
+- 🏚 **Abandoned hamlet**: up to three furnished houses with an attic, a collapsed one and a well now stand on the slopes, built in the materials of each theme (flat roofs with an awning in the desert). You can always walk there from the courtyard.
+- 🏰 **Summit keep**: it can be visited too, with the best chest at the very top. Its gate rises once the Boss is defeated, unless you climb the mountain to get there first. One to three monsters live in every tower, house and keep; they do not count towards the floor objective.
 - 🕊 **Grace and Taint rooms**: carved pillars in every corner, a ring around the statue and a large relief on the walls without a door: a winged seraph for Grace, a horned demon for Taint.
 - 📚 **Library**: the low shelves by the door now have side cabinets, plants, candles, skulls and hangings above them.
-- 🗼 **Summit keep**: turrets on all four corners, and windows, pilasters and ledges on every side, not just the front.
+- 🗼 **Better-looking summit keep**: turrets on all four corners, and windows, pilasters and ledges on every side, not just the front.
 - ✨ Subtle ambient particles for each theme when you are outdoors.
 
 ### 🔧 Fixes
