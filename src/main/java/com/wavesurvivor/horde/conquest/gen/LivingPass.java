@@ -85,7 +85,7 @@ final class LivingPass {
         for (int[] s : g.segments) {
             Random r = new Random(seed ^ 0xC0441D0L ^ (si++ * 0x9E3779B97F4A7C15L));
             int k = s[0], y0 = FortressGen.G + k * FortressGen.FH, u0 = s[2], u1 = s[3], len = u1 - u0 + 1;
-            BlockState pillar = g.r("pillar"), beam = g.r("wood");
+            BlockState pillar = g.inPillar(), beam = g.r("wood");
             // Tronçons libres : de part et d'autre de la grille (à 2 cases d'elle)
             List<int[]> runs = new ArrayList<>();
             for (int u = u0, st = -1; u <= u1 + 1; u++) {
@@ -118,7 +118,7 @@ final class LivingPass {
                 if (n >= 4) {
                     int u = a + 1 + r.nextInt(n - 3);
                     done = switch (r.nextInt(5)) {
-                        case 0, 1 -> alcove(s, u, side, y0);
+                        case 0, 1 -> alcove(s, u, side, y0, r);
                         case 2 -> walledDoor(s, u, side, y0, r);
                         case 3 -> breach(s, u, y0, sources);
                         default -> false;
@@ -157,7 +157,7 @@ final class LivingPass {
                         if (!wallCell) continue;
                         int x = X(s, u, w), z = Z(s, u, w);
                         BlockState cur = g.get(x, y, z);
-                        if (!g.faceWall(cur)) continue;
+                        if (!g.faceWall(cur) || nearFire(k, x, z, 5)) continue;   // pas de glace au bord d'un feu
                         double near = 0;
                         for (int[] src : sources) if (src[0] == k) near = Math.max(near, Math.max(0, 1 - Math.hypot(src[1] - x, src[2] - z) / 9));
                         if (noise(x * 0.35 + y * 0.2, y * 0.4 + z, 9) > t.veinT() - near * 0.3) g.set(x, y, z, t.vein());
@@ -210,23 +210,73 @@ final class LivingPass {
         BlockState[] pool = {b(Blocks.BARREL), b(Blocks.STRIPPED_SPRUCE_WOOD), b(Blocks.HAY_BLOCK)};
         for (int d = 0; d <= 1; d++) {
             int x = X(s, u - d, side), z = Z(s, u - d, side);
-            if (!g.empty(x, y0 + 1, z) || !g.empty(x, y0 + 2, z)) return;
+            if (!g.empty(x, y0 + 1, z) || !g.empty(x, y0 + 2, z) || nearFire(s[0], x, z, 4)) return;   // jamais devant un feu
             for (FortressGen.Attach t : g.attach) if (t.x() == x && t.z() == z && t.y() > y0 && t.y() <= y0 + 4) return;   // tenture au-dessus
             g.set(x, y0 + 1, z, pool[r.nextInt(d == 0 ? 1 : 3)]);
             if (d == 0 && r.nextBoolean()) g.set(x, y0 + 2, z, g.candles());
         }
     }
 
-    /** Alcôve creusée de 2 dans le massif (3 de large, 3 de haut), brasero au fond ; il faut du massif plein autour. */
-    private boolean alcove(int[] s, int u, int side, int y0) {
+    /** Feux déjà posés dans les couloirs {étage, x, z}. */
+    private final List<int[]> hearths = new ArrayList<>();
+
+    /** Un feu à moins de {@code d} cases, au même étage ? */
+    private boolean nearFire(int k, int x, int z, double d) {
+        for (int[] h : hearths) if (h[0] == k && Math.hypot(h[1] - x, h[2] - z) < d) return true;
+        return false;
+    }
+
+    /**
+     * Alcôve creusée de 2 dans le massif (3 de large, 3 de haut) ; il faut du massif plein autour. Au fond : un feu une fois sur
+     * deux (jamais deux feux à moins de 28 cases), sinon un autel votif, une réserve, des livres ou des jarres.
+     */
+    private boolean alcove(int[] s, int u, int side, int y0, Random r) {
         for (int du = -1; du <= 3; du++) for (int d = 2; d <= 4; d++) for (int y = y0; y <= y0 + 4; y++)
             if (g.empty(X(s, u + du, side * d), y, Z(s, u + du, side * d))) return false;
         for (int du = 0; du <= 2; du++) for (int d = 2; d <= 3; d++) {
             int x = X(s, u + du, side * d), z = Z(s, u + du, side * d);
             for (int y = y0 + 1; y <= y0 + 3; y++) g.set(x, y, z, null);
-            g.set(x, y0, z, "frost".equals(th) ? b(Blocks.BLUE_ICE) : g.r("floor2"));   // glace bleue : seulement en alcôve
+            g.set(x, y0, z, g.r("floor2"));
         }
-        g.set(X(s, u + 1, side * 3), y0 + 1, Z(s, u + 1, side * 3), t.fire());
+        int cx = X(s, u + 1, side * 3), cz = Z(s, u + 1, side * 3), ax = X(s, u, side * 3), az = Z(s, u, side * 3), bx = X(s, u + 2, side * 3), bz = Z(s, u + 2, side * 3);
+        int kind = r.nextInt(8);
+        if (kind < 4 && !nearFire(s[0], cx, cz, 28)) {
+            g.set(cx, y0, cz, g.ir("i_low"));   // foyer de pierre
+            g.set(cx, y0 + 1, cz, t.fire());
+            for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) for (int y = y0 + 1; y <= y0 + 4; y++) {   // ni glace ni neige autour
+                BlockState c = g.get(cx + dx, y, cz + dz);
+                if (c != null && FortressGen.cold(c)) g.set(cx + dx, y, cz + dz, c.is(Blocks.SNOW) ? null : g.inWall());
+            }
+            hearths.add(new int[]{s[0], cx, cz});
+            return true;
+        }
+        Direction out = s[1] == 1 ? (side > 0 ? Direction.NORTH : Direction.SOUTH) : (side > 0 ? Direction.WEST : Direction.EAST);
+        switch (kind % 4) {
+            case 0 -> {   // autel votif : socle, crâne entre deux bougies
+                for (int[] p : new int[][]{{ax, az}, {cx, cz}, {bx, bz}}) g.set(p[0], y0 + 1, p[1], g.r("trim"));
+                g.set(cx, y0 + 2, cz, b(Blocks.SKELETON_SKULL).setValue(SkullBlock.ROTATION, switch (out) { case NORTH -> 8; case EAST -> 12; case WEST -> 4; default -> 0; }));
+                g.set(ax, y0 + 2, az, g.candles());
+                g.set(bx, y0 + 2, bz, g.candles());
+            }
+            case 1 -> {   // réserve
+                g.set(ax, y0 + 1, az, b(Blocks.BARREL));
+                g.set(ax, y0 + 2, az, b(Blocks.BARREL));
+                g.set(cx, y0 + 1, cz, b(Blocks.HAY_BLOCK));
+                g.set(bx, y0 + 1, bz, b(Blocks.BARREL));
+                g.set(bx, y0 + 2, bz, g.candles());
+            }
+            case 2 -> {   // coin lecture
+                for (int[] p : new int[][]{{ax, az}, {bx, bz}}) { g.set(p[0], y0 + 1, p[1], b(Blocks.BOOKSHELF)); g.set(p[0], y0 + 2, p[1], b(Blocks.BOOKSHELF)); }
+                g.set(cx, y0 + 1, cz, b(Blocks.LECTERN).setValue(net.minecraft.world.level.block.LecternBlock.FACING, out));
+            }
+            default -> {   // jarres
+                g.set(ax, y0 + 1, az, b(Blocks.DECORATED_POT));
+                g.set(bx, y0 + 1, bz, b(Blocks.DECORATED_POT));
+                g.set(cx, y0 + 1, cz, g.r("trim"));
+                g.set(cx, y0 + 2, cz, b(Blocks.DECORATED_POT));
+            }
+        }
+        g.set(cx, y0 + 3, cz, lantern().setValue(LanternBlock.HANGING, true));
         return true;
     }
 
@@ -268,7 +318,7 @@ final class LivingPass {
 
     /** Éboulement : tas de blocs du thème contre un mur (la voie du milieu reste libre). */
     private void rubble(int[] s, int u, int side, int y0, Random r) {
-        BlockState[] pile = {g.r("cracked"), g.r("wall2"), g.r("wall")};
+        BlockState[] pile = {g.inCrack(), g.r("wall2"), g.inWall()};
         for (int du = 0; du <= 3; du++) {
             int x = X(s, u + du, side), z = Z(s, u + du, side);
             if (!g.empty(x, y0 + 1, z)) continue;

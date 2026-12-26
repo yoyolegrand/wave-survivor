@@ -79,6 +79,13 @@ public final class MountainShaper {
 
     public int depth(int x, int z) { return x < xmin || x > xmax || z < zmin || z > zmax ? 0 : DEP[I(x, z)]; }
 
+    /** Colonne retirée après coup (miette détachée par l'érosion) : elle ne fait plus partie de la montagne. */
+    void erase(int x, int z) {
+        if (x < xmin || x > xmax || z < zmin || z > zmax) return;
+        TT[I(x, z)] = 0;
+        DEP[I(x, z)] = 0;
+    }
+
     boolean capped(int x, int z) { return x >= xmin && x <= xmax && z >= zmin && z <= zmax && CV[I(x, z)] != 0; }
 
     /** Hauteur de la façade visible à la profondeur z (fiche §2.2). */

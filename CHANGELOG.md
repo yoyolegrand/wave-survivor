@@ -13,11 +13,20 @@
   - **Graveyard**: crooked tombs, dead trees and candles behind an iron fence, with a mausoleum at the end of the path.
 - ⛺ **Camps match the island**: the survivors' camp is built with the soil, plants and trees of the fortress theme.
 - 🕯 **Livelier interiors**: corridors have arches, hanging lanterns, carpets and small points of interest. Prison and trap rooms are now furnished, and Boss fortresses get the same treatment.
+- 🧱 **Interior walls match the castle**: rooms now have a darker base, a band along the top, pillars and a ceiling in the colors of the façade, in all 6 themes. The blocks can be changed in the editor (Conquest › Themes › Interior walls).
+- 🕊 **Grace and Taint rooms**: carved pillars in every corner, a ring around the statue and a large relief on the walls without a door: a winged seraph for Grace, a horned demon for Taint.
+- 📚 **Library**: the low shelves by the door now have side cabinets, plants, candles, skulls and hangings above them.
+- 🗼 **Summit keep**: turrets on all four corners, and windows, pilasters and ledges on every side, not just the front.
 - ✨ Subtle ambient particles for each theme when you are outdoors.
 
 ### 🔧 Fixes
+- 🗺 **Conquest map crash**: the game no longer crashes when the map shows a Warlord island (its bridge images could not be loaded).
 - 🔒 **Conquest stairs**: you could jump onto the staircase from behind and skip the locked gate; that side now has a railing.
+- 🔥 **Campfires in Conquest fortresses**: standing next to a lit campfire now gives Regeneration, as it already did at the camp (except during the Boss fight). Two fires no longer appear in the same stretch of corridor, and none burns on ice or snow.
+- 💬 Trying to break a block on a Conquest island now says that the place is protected by magic, instead of mentioning walls only.
 - 🧹 A piece of the previous island no longer stays under the end of the bridge.
+- 🪨 Small chunks of ground no longer float next to the edge of the islands.
+- ⛰ The edge of the islands now thins out towards the void, with hollows and small rock tips, instead of dropping in a straight wall (garden side included).
 - 🌸 **Rift**: chorus plants no longer break apart and litter the island with fruit.
 - 🌋 **Nether**: lava niches opened by a neighboring room no longer leak.
 - 🚶 The path to the garden is always connected to the main gate.

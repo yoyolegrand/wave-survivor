@@ -762,14 +762,14 @@
    "from_boss": false,
    "to_boss": true,
    "plank": {
-    "file": "bridges/acX_plank.png",
+    "file": "bridges/acx_plank.png",
     "anchor": [
      -44.8,
      203.8
     ]
    },
    "runes": {
-    "file": "bridges/acX_runes.png",
+    "file": "bridges/acx_runes.png",
     "anchor": [
      -39.8,
      213.8
@@ -782,14 +782,14 @@
    "from_boss": false,
    "to_boss": true,
    "plank": {
-    "file": "bridges/bcX_plank.png",
+    "file": "bridges/bcx_plank.png",
     "anchor": [
      -57.8,
      166.4
     ]
    },
    "runes": {
-    "file": "bridges/bcX_runes.png",
+    "file": "bridges/bcx_runes.png",
     "anchor": [
      -50.8,
      172.4
@@ -802,14 +802,14 @@
    "from_boss": false,
    "to_boss": true,
    "plank": {
-    "file": "bridges/ccX_plank.png",
+    "file": "bridges/ccx_plank.png",
     "anchor": [
      -90.0,
      61.2
     ]
    },
    "runes": {
-    "file": "bridges/ccX_runes.png",
+    "file": "bridges/ccx_runes.png",
     "anchor": [
      -82.0,
      69.2
@@ -822,14 +822,14 @@
    "from_boss": false,
    "to_boss": true,
    "plank": {
-    "file": "bridges/dcX_plank.png",
+    "file": "bridges/dcx_plank.png",
     "anchor": [
      -93.2,
      5.0
     ]
    },
    "runes": {
-    "file": "bridges/dcX_runes.png",
+    "file": "bridges/dcx_runes.png",
     "anchor": [
      -84.2,
      6.0
@@ -842,14 +842,14 @@
    "from_boss": false,
    "to_boss": true,
    "plank": {
-    "file": "bridges/ecX_plank.png",
+    "file": "bridges/ecx_plank.png",
     "anchor": [
      -87.2,
      -5.4
     ]
    },
    "runes": {
-    "file": "bridges/ecX_runes.png",
+    "file": "bridges/ecx_runes.png",
     "anchor": [
      -80.2,
      -4.4
@@ -862,14 +862,14 @@
    "from_boss": true,
    "to_boss": false,
    "plank": {
-    "file": "bridges/Xca_plank.png",
+    "file": "bridges/xca_plank.png",
     "anchor": [
      -152.0,
      -19.8
     ]
    },
    "runes": {
-    "file": "bridges/Xca_runes.png",
+    "file": "bridges/xca_runes.png",
     "anchor": [
      -144.0,
      -20.8
@@ -882,14 +882,14 @@
    "from_boss": true,
    "to_boss": false,
    "plank": {
-    "file": "bridges/Xcb_plank.png",
+    "file": "bridges/xcb_plank.png",
     "anchor": [
      -160.0,
      -3.8
     ]
    },
    "runes": {
-    "file": "bridges/Xcb_runes.png",
+    "file": "bridges/xcb_runes.png",
     "anchor": [
      -151.0,
      -4.8
@@ -902,14 +902,14 @@
    "from_boss": true,
    "to_boss": false,
    "plank": {
-    "file": "bridges/Xcc_plank.png",
+    "file": "bridges/xcc_plank.png",
     "anchor": [
      -155.0,
      77.2
     ]
    },
    "runes": {
-    "file": "bridges/Xcc_runes.png",
+    "file": "bridges/xcc_runes.png",
     "anchor": [
      -148.0,
      83.2
@@ -922,14 +922,14 @@
    "from_boss": true,
    "to_boss": false,
    "plank": {
-    "file": "bridges/Xcd_plank.png",
+    "file": "bridges/xcd_plank.png",
     "anchor": [
      -103.0,
      199.2
     ]
    },
    "runes": {
-    "file": "bridges/Xcd_runes.png",
+    "file": "bridges/xcd_runes.png",
     "anchor": [
      -98.0,
      207.2
@@ -942,14 +942,14 @@
    "from_boss": true,
    "to_boss": false,
    "plank": {
-    "file": "bridges/Xce_plank.png",
+    "file": "bridges/xce_plank.png",
     "anchor": [
      -84.0,
      242.2
     ]
    },
    "runes": {
-    "file": "bridges/Xce_runes.png",
+    "file": "bridges/xce_runes.png",
     "anchor": [
      -79.0,
      253.2

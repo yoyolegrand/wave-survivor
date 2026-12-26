@@ -3091,7 +3091,7 @@ public class HordeEditorScreen extends Screen {
     }
 
     /** 2.3 — Grille des rôles du thème : montagne (false) ou habillage des façades (true). */
-    private static boolean conqFaceRoles;
+    private static int conqRoleSet;
 
     private void conqThemes(JsonObject c, int x, int y) {
         var builtIn = com.wavesurvivor.horde.conquest.gen.FortressTheme.builtIn();
@@ -3137,17 +3137,19 @@ public class HordeEditorScreen extends Screen {
         }
         // 2.3 — Rôles de la montagne ou de l'habillage des façades (même grille 3 × 3, bouton pour basculer) et annexes
         int ry0 = my + 24;
-        boolean fset = conqFaceRoles;
-        label(x, ry0 + 2, "§6" + t(fset ? "ui.conq.froles" : "ui.conq.mroles"));
-        button(x + 8 + font.width(t(fset ? "ui.conq.froles" : "ui.conq.mroles")), ry0 - 3, 110, "⇄ " + t(fset ? "ui.conq.mroles" : "ui.conq.froles"),
-                () -> { conqFaceRoles = !conqFaceRoles; init(); });
+        int set = Math.floorMod(conqRoleSet, 3);   // 0 montagne, 1 façades, 2 murs intérieurs
+        boolean fset = set == 1, iset = set == 2;
+        String[] setKeys = {"ui.conq.mroles", "ui.conq.froles", "ui.conq.iroles"};
+        label(x, ry0 + 2, "§6" + t(setKeys[set]));
+        button(x + 8 + font.width(t(setKeys[set])), ry0 - 3, 110, "⇄ " + t(setKeys[(set + 1) % 3]),
+                () -> { conqRoleSet = (set + 1) % 3; init(); });
         ry0 += 12;
-        String[] mroles = fset ? com.wavesurvivor.horde.conquest.gen.FortressTheme.FROLES : com.wavesurvivor.horde.conquest.gen.FortressTheme.MROLES;
+        String[] mroles = iset ? com.wavesurvivor.horde.conquest.gen.FortressTheme.IROLES : fset ? com.wavesurvivor.horde.conquest.gen.FortressTheme.FROLES : com.wavesurvivor.horde.conquest.gen.FortressTheme.MROLES;
         for (int i = 0; i < mroles.length; i++) {
             String r = mroles[i];
             int cx = x + (i / 3) * (colW + 4), ry = ry0 + (i % 3) * 22;
             label(cx, ry + 5, "§7" + fitText(t("ui.conq.role." + r), lw - 4));
-            String def0 = fset ? com.wavesurvivor.horde.conquest.gen.FortressTheme.fDefault(base.id, r) : com.wavesurvivor.horde.conquest.gen.FortressTheme.mDefault(base.id, r);
+            String def0 = iset ? com.wavesurvivor.horde.conquest.gen.FortressTheme.iDefault(base.id, r, false) : fset ? com.wavesurvivor.horde.conquest.gen.FortressTheme.fDefault(base.id, r) : com.wavesurvivor.horde.conquest.gen.FortressTheme.mDefault(base.id, r);
             String def = def0.isEmpty() ? (fset ? "→ " + com.wavesurvivor.horde.conquest.gen.FortressTheme.fFallback(r) : "—") : def0;
             String val = HordeJson.str(o, r, "");
             String shown = val.isBlank() ? def0 : val;

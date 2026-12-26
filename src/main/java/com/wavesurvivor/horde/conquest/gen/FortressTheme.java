@@ -78,6 +78,55 @@ public final class FortressTheme {
         return "";
     }
 
+    /**
+     * 2.3.1 — Murs intérieurs (salles et couloirs) : bas du mur, mur courant, fissuré, accent rare, bandeau du haut, piliers, plafond.
+     * Accordés à l'extérieur du château. Vide = thème perso (murs unis comme avant).
+     */
+    public static final String[] IROLES = {"i_low", "i_mid", "i_crack", "i_acc", "i_top", "i_pil", "i_ceil"};
+
+    /** Valeur par défaut d'un rôle de mur intérieur ; {@code light} : château de Boss givré, dont la façade est en quartz et diorite. */
+    public static String iDefault(String themeId, String role, boolean light) {
+        String[] v = switch (themeId) {
+            case "frost" -> light
+                    ? new String[]{"quartz_bricks", "polished_diorite", "diorite", "packed_ice", "quartz_bricks", "quartz_pillar", "polished_diorite"}
+                    : new String[]{"deepslate_bricks", "stone_bricks", "cracked_stone_bricks", "packed_ice", "polished_deepslate", "calcite", "deepslate_tiles"};
+            case "stone" -> new String[]{"andesite", "stone_bricks", "cracked_stone_bricks", "mossy_stone_bricks", "polished_deepslate", "smooth_stone", "dark_oak_planks"};
+            case "nether" -> new String[]{"polished_blackstone_bricks", "nether_bricks", "cracked_nether_bricks", "red_nether_bricks", "polished_blackstone",
+                    "polished_basalt", "polished_blackstone_bricks"};
+            case "desert" -> new String[]{"terracotta", "cut_sandstone", "sandstone", "smooth_sandstone", "smooth_sandstone", "chiseled_sandstone", "acacia_planks"};
+            case "ruins" -> new String[]{"mossy_cobblestone", "stone_bricks", "cracked_stone_bricks", "moss_block", "mossy_stone_bricks", "andesite", "mossy_stone_bricks"};
+            case "rift" -> new String[]{"obsidian", "polished_blackstone_bricks", "cracked_polished_blackstone_bricks", "crying_obsidian", "polished_blackstone",
+                    "purpur_pillar", "polished_blackstone_bricks"};
+            default -> null;
+        };
+        if (v == null) return "";
+        for (int i = 0; i < IROLES.length; i++) if (IROLES[i].equals(role)) return "minecraft:" + v[i];
+        return "";
+    }
+
+    /** Rôle classique qui, s'il a été changé par le joueur, passe devant la valeur par défaut d'un rôle intérieur. */
+    private static String iBase(String role) {
+        return switch (role) {
+            case "i_crack" -> "cracked";
+            case "i_acc" -> "wall2";
+            case "i_pil" -> "pillar";
+            default -> "wall";
+        };
+    }
+
+    /** Les murs intérieurs de ce thème sont habillés (thèmes intégrés, ou thème perso qui règle « i_mid »). */
+    public boolean inlay() { return !iDefault(id, "i_mid", false).isEmpty() || roles.containsKey("i_mid"); }
+
+    /** Bloc d'un rôle de mur intérieur : réglé, sinon le mur changé par le joueur, sinon la valeur par défaut du thème. */
+    public BlockState inner(String role, boolean light) {
+        BlockState s = parse(roles.get(role));
+        if (s != null) return s;
+        String base = iBase(role), now = roles.get(base), def = iDefault(id, role, light);
+        for (FortressTheme t : defaults()) if (t.id.equals(id) && now != null && !now.equals(t.roles.get(base))) return block(base);
+        s = parse(def);
+        return s != null ? s : block(base);
+    }
+
     /** Végétation possible (rôle m_tree). */
     public static final String[] TREES = {"spruce", "oak", "oak_vines", "crimson", "cactus", "chorus"};
 
@@ -213,6 +262,7 @@ public final class FortressTheme {
             if (o != null) for (String r : ROLES) if (o.has(r) && !o.get(r).getAsString().isBlank()) t.roles.put(r, o.get(r).getAsString().trim());
             if (o != null) for (String r : MROLES) if (o.has(r) && !o.get(r).getAsString().isBlank()) t.roles.put(r, o.get(r).getAsString().trim());
             if (o != null) for (String r : FROLES) if (o.has(r) && !o.get(r).getAsString().isBlank()) t.roles.put(r, o.get(r).getAsString().trim());
+            if (o != null) for (String r : IROLES) if (o.has(r) && !o.get(r).getAsString().isBlank()) t.roles.put(r, o.get(r).getAsString().trim());
             readModels(o, t);
             for (int i = 0; i < w; i++) out.add(t);
         }
@@ -251,6 +301,7 @@ public final class FortressTheme {
                 for (String r : ROLES) if (o.has(r)) t.roles.put(r, o.get(r).getAsString());
                 for (String r : MROLES) if (o.has(r)) t.roles.put(r, o.get(r).getAsString());
                 for (String r : FROLES) if (o.has(r)) t.roles.put(r, o.get(r).getAsString());
+                for (String r : IROLES) if (o.has(r)) t.roles.put(r, o.get(r).getAsString());
                 readModels(o, t);
                 int w = o.has("weight") ? Math.max(0, o.get("weight").getAsInt()) : 1;
                 for (int i = 0; i < w; i++) out.add(t);

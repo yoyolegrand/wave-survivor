@@ -37,9 +37,10 @@ public final class ConquestCamp {
 
     @net.minecraftforge.eventbus.api.SubscribeEvent
     public static void onTick(net.minecraftforge.event.TickEvent.ServerTickEvent e) {
-        if (e.phase != net.minecraftforge.event.TickEvent.Phase.END || FIRES.isEmpty()) return;
+        if (e.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null || server.getTickCount() % 40 != 0) return;
+        fortressFires(server);
         for (Fire f : FIRES) {
             ServerLevel l = server.getLevel(f.dim());
             if (l == null || !l.isLoaded(f.pos())) continue;
@@ -47,11 +48,45 @@ public final class ConquestCamp {
             if (!st.is(Blocks.CAMPFIRE) || !st.getValue(net.minecraft.world.level.block.CampfireBlock.LIT)) continue;
             for (net.minecraft.server.level.ServerPlayer p : l.players()) {
                 if (p.isSpectator() || p.distanceToSqr(f.pos().getX() + 0.5, f.pos().getY() + 0.5, f.pos().getZ() + 0.5) > FIRE_RANGE * FIRE_RANGE) continue;
-                var cur = p.getEffect(net.minecraft.world.effect.MobEffects.REGENERATION);
-                if (cur != null && (cur.getAmplifier() > 0 || cur.getDuration() > 80)) continue;
-                if (cur == null) l.sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, p.getX(), p.getY() + 2, p.getZ(), 2, 0.3, 0.1, 0.3, 0);
-                p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 200, 0, true, true));
+                warm(l, p);
             }
+        }
+    }
+
+    /** Régénération I de 10 s, renouvelée tant qu'on reste près du feu. */
+    private static void warm(ServerLevel l, net.minecraft.server.level.ServerPlayer p) {
+        var cur = p.getEffect(net.minecraft.world.effect.MobEffects.REGENERATION);
+        if (cur != null && (cur.getAmplifier() > 0 || cur.getDuration() > 80)) return;
+        if (cur == null) l.sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, p.getX(), p.getY() + 2, p.getZ(), 2, 0.3, 0.1, 0.3, 0);
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 200, 0, true, true));
+    }
+
+    /**
+     * 2.4 — Feux de la forteresse et de son île (feux de camp et feux d'âme allumés, braseros compris) : même Régénération à 4 blocs,
+     * si rien ne sépare le joueur du feu. Pas pendant le combat du Boss (l'arène est entourée de braseros).
+     */
+    private static void fortressFires(net.minecraft.server.MinecraftServer server) {
+        ServerLevel l = server.getLevel(ConquestManager.DIM);
+        if (l == null || l.players().isEmpty() || ConquestRun.bossFight()) return;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (net.minecraft.server.level.ServerPlayer p : l.players()) {
+            if (p.isSpectator() || !p.isAlive()) continue;
+            BlockPos o = p.blockPosition();
+            search:
+            for (int dy = -1; dy <= 2; dy++)
+                for (int dx = -4; dx <= 4; dx++)
+                    for (int dz = -4; dz <= 4; dz++) {
+                        if (dx * dx + dz * dz > 16) continue;
+                        m.set(o.getX() + dx, o.getY() + dy, o.getZ() + dz);
+                        if (!l.isLoaded(m)) continue;
+                        BlockState st = l.getBlockState(m);
+                        if (!(st.getBlock() instanceof net.minecraft.world.level.block.CampfireBlock) || !st.getValue(net.minecraft.world.level.block.CampfireBlock.LIT)) continue;
+                        var hit = l.clip(new net.minecraft.world.level.ClipContext(p.getEyePosition(), net.minecraft.world.phys.Vec3.atCenterOf(m),
+                                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, p));
+                        if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS && !hit.getBlockPos().equals(m)) continue;
+                        warm(l, p);
+                        break search;
+                    }
         }
     }
 

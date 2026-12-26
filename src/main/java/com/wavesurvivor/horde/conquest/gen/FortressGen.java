@@ -861,7 +861,7 @@ public final class FortressGen {
         int F = floorsCount;
         int[][] sk = facadePos;
         int ZL = Math.max(Z0, sk[F - 1][1] - 18);
-        BlockState wall = r("wall"), pave = r("floor2");
+        BlockState wall = filler(), pave = r("floor2");
         boolean pyr = model == Model.PYRAMID;
         for (int f = 0; f < F; f++) {
             Floor fl = floors.get(f);
@@ -922,7 +922,7 @@ public final class FortressGen {
         int X0 = cellX(f0.ox), XE = cellX(f0.ox + f0.w) - 1, Z0 = cellZ(f0.oz), ZE = cellZ(f0.oz + f0.h) - 1;
         int F = floorsCount;
         MountainShaper m = mountainShaper;
-        BlockState wall = r("wall"), acc = faceTrim(), win = r("rune"), pave = r("floor2");
+        BlockState wall = filler(), acc = faceTrim(), win = r("rune"), pave = r("floor2");
         BlockState bars = Blocks.IRON_BARS.defaultBlockState();
         // Massif : toute la grille, à chaque étage, hors salles (la paroi a quelque chose derrière elle)
         for (int f = 1; f < F; f++) {
@@ -1019,6 +1019,16 @@ public final class FortressGen {
         });
     }
 
+    /** Bloc d'un rôle de mur intérieur (2.3.1). Le château de Boss givré a une façade claire : ses murs intérieurs aussi. */
+    BlockState ir(String role) { return fcache.computeIfAbsent(role, k -> theme.inner(k, model == null && !single)); }
+
+    private Boolean inlaid;
+
+    private boolean inlaid() { return inlaid != null ? inlaid : (inlaid = theme.inlay()); }
+
+    /** Remplissage du massif : ce qu'on voit au fond d'une niche ou d'une porte percée s'accorde aux murs intérieurs. */
+    private BlockState filler() { return model != null && inlaid() ? ir("i_mid") : r("wall"); }
+
     /**
      * Matière d'un mur en dégradé (fiche §10.1) : socle sombre au pied, fissures et accents plus nombreux en bas, mur courant au-dessus.
      * Bruit lissé à la position (aucun tirage : même rendu à chaque génération).
@@ -1050,6 +1060,7 @@ public final class FortressGen {
     boolean faceWall(BlockState s) {
         if (s == null) return false;
         if (s.equals(r("wall")) || s.equals(r("wall2"))) return true;
+        if (inlaid()) for (String k : new String[]{"i_low", "i_mid", "i_crack", "i_acc"}) if (s.equals(ir(k))) return true;
         if (model == null) return false;
         for (String k : new String[]{"f_base", "f_low", "f_mid", "f_crack", "f_acc2"}) if (s.equals(fr(k))) return true;
         return false;
@@ -1289,7 +1300,37 @@ public final class FortressGen {
         set(cx, ya, cz, r("fence"));
         set(cx, ya + 1, cz, r("fence"));
         attach.add(new Attach(cx, ya + 2, cz, theme.standingBanner(), false));
-        for (int sx : new int[]{-5, 5}) tower(cx + sx, cz + 5, 1.8, yS + 10, yS + h, true);   // échauguettes
+        for (int sx : new int[]{-5, 5}) for (int sz : new int[]{-5, 5}) tower(cx + sx, cz + sz, 1.8, yS + 10, yS + h, true);   // échauguettes aux 4 angles
+        for (int side = 0; side < 4; side++) keepFace(cx, cz, yS, h, side, win);
+    }
+
+    /**
+     * 2.4 — Relief d'une face du donjon carré (0 sud, 1 nord, 2 est, 3 ouest) : soubassement, pilastres, cordon à mi-hauteur,
+     * trois fenêtres par niveau avec appui et linteau, mâchicoulis sous le toit. Seulement dans le vide : le terrain est gardé.
+     */
+    private void keepFace(int cx, int cz, int yS, int h, int side, BlockState win) {
+        BlockState trim = faceTrim(), sB = slab(trim, false), sT = slab(trim, true), base = fr("f_base"), low = fr("f_low"), light = fr("f_light");
+        for (int u = -6; u <= 6; u++) {
+            int a = Math.abs(u);
+            boolean pil = a == 5 || a == 1, bay = a == 3 || a == 0;
+            for (int y = yS + 1; y < yS + h; y++) {
+                int r = y - yS;
+                BlockState s = null;
+                if (r == 1) s = base;
+                else if (r == 9) s = pil ? trim : sB;                                   // cordon
+                else if (r == h - 1) s = pil ? trim : a % 2 == 0 ? sT : null;           // mâchicoulis
+                else if (a == 6) continue;
+                else if (pil) s = r == 2 ? base : r == 3 || r == 10 ? low : r == 8 || r == h - 2 || a == 5 && r % 2 == 0 && !"nether".equals(theme.id) ? light : fw(cx + u, y, cz + side);
+                else if (r == 2) s = sB;
+                else if (bay && (r == 3 || r == 11)) s = sT;                            // appuis
+                else if (bay && (r == 6 || r == 14)) s = sB;                            // linteaux
+                if (s == null) continue;
+                int x = side == 0 || side == 1 ? cx + u : side == 2 ? cx + 6 : cx - 6, z = side == 0 ? cz + 6 : side == 1 ? cz - 6 : cz + u;
+                if (emptyAny(x, y, z)) put(x, y, z, s);
+            }
+        }
+        for (int y : new int[]{yS + 4, yS + 5, yS + 12, yS + 13})
+            for (int u : new int[]{-3, 0, 3}) set(side == 0 || side == 1 ? cx + u : side == 2 ? cx + 5 : cx - 5, y, side == 0 ? cz + 5 : side == 1 ? cz - 5 : cz + u, win);
     }
 
     /** Pyramide : ~10 fenêtres de 1 × 2 creusées dans la roche (bloc lumineux, appui), sur la première roche vue de l'avant. */
@@ -2850,6 +2891,10 @@ public final class FortressGen {
                 for (int z = fp[2]; z <= fp[3]; z++) {
                     double rv = rnd.nextDouble();   // un seul tirage par case (plan identique quel que soit le thème)
                     boolean outer = x - fp[0] < 3 || fp[1] - x < 3 || z - fp[2] < 3 || fp[3] - z < 3;
+                    if (inlaid() && (!outer || model != null && facadeStyle == null)) {   // 2.3.1 : cœur du massif accordé aux murs intérieurs
+                        set(x, y, z, ir(rv < 0.03 ? "i_acc" : rv < 0.12 ? "i_crack" : "i_mid"));
+                        continue;
+                    }
                     BlockState ow = outer && facadeTheme != null ? ThemeFacades.outerWall(facadeTheme, rv) : null;   // 2.2 : palette pondérée du thème en façade
                     set(x, y, z, ow != null ? ow : rv < worn ? wall2 : wall);   // blocs abîmés (Faille : 7 % fendus)
                 }
@@ -2864,6 +2909,45 @@ public final class FortressGen {
         }
         for (long[] e : fl.edges) corridor(fl, e[0], e[1], false);
         if (fl.secret != null) corridor(fl, fl.secret[0], fl.secret[1], true);
+        if (inlaid()) for (Room rm : fl.rooms) panel(rm);
+    }
+
+    /**
+     * 2.3.1 — Murs d'une salle : bas du mur, mur courant (quelques fissures, accents rares), bandeau en haut, piliers aux angles et au
+     * milieu des grands pans, plafond. Seulement les blocs déjà pleins : passages et murs secrets gardés. Aucun tirage : bruit à la position.
+     */
+    private void panel(Room rm) {
+        int y0 = rm.y0, a0 = rm.a0(), a1 = rm.a1(), b0 = rm.b0(), b1 = rm.b1();
+        for (int x = a0; x <= a1; x++) for (int s : new int[]{b0 - 1, b1 + 1}) panelColumn(rm, x, s, Math.abs(x - rm.cx), rm.sx / 2);
+        for (int z = b0; z <= b1; z++) for (int s : new int[]{a0 - 1, a1 + 1}) panelColumn(rm, s, z, Math.abs(z - rm.cz), rm.sz / 2);
+        BlockState ceil = ir("i_ceil");
+        for (int x = a0; x <= a1; x++) for (int z = b0; z <= b1; z++) if (!empty(x, y0 + INNER + 1, z)) set(x, y0 + INNER + 1, z, ceil);
+    }
+
+    /** Une colonne de mur, à {@code d} cases du milieu du pan ({@code half} = demi-longueur). */
+    private void panelColumn(Room rm, int x, int z, int d, int half) {
+        boolean pil = d == half || half >= 8 && d == (half + 2) / 2;
+        for (int h = 1; h <= INNER; h++) {
+            int y = rm.y0 + h;
+            if (empty(x, y, z) || secretWall(x, y, z)) continue;
+            double t = IslandShaper.hash(x * 31L + y, z * 17L - y, facadeSeed + 77);
+            set(x, y, z, ir(h == INNER ? "i_top" : pil && h > 1 ? "i_pil" : h == 1 ? "i_low" : t < 0.025 ? "i_acc" : t < 0.11 ? "i_crack" : "i_mid"));
+        }
+    }
+
+    /** Pan fissuré d'une salle secrète : l'indice doit rester lisible. */
+    private boolean secretWall(int x, int y, int z) {
+        for (int[] c : crackedWalls) if (Math.abs(x - c[0]) <= 1 && Math.abs(z - c[2]) <= 1 && y >= c[1] && y <= c[1] + 3) return true;
+        return false;
+    }
+
+    /** Bas des deux murs d'une case de couloir. */
+    private void skirting(int x, int y0, int z, boolean alongX) {
+        if (!inlaid()) return;
+        for (int w : new int[]{-2, 2}) {
+            int px = alongX ? x : x + w, pz = alongX ? z + w : z;
+            if (!empty(px, y0 + 1, pz) && !secretWall(px, y0 + 1, pz)) set(px, y0 + 1, pz, ir("i_low"));
+        }
     }
 
     /** Grille de 3 × 4 en barreaux en travers du couloir ({@code alongX} : couloir le long de x). */
@@ -2899,6 +2983,7 @@ public final class FortressGen {
                 markInterior(x, y0 + 1, zc - 1, x, y0 + 4, zc + 1);
                 box(x, y0 + 1, zc - 1, x, y0 + 4, zc + 1, null);
                 box(x, y0, zc - 1, x, y0, zc + 1, r("floor2"));
+                skirting(x, y0, zc, true);
                 if (!secret && Math.floorMod(x, 3) == 0) set(x, y0 + 5, zc, r("rune"));   // lumière au plafond
             }
             if (!secret && living && cu0 <= cu1) segments.add(new int[]{fl.k, 1, cu0, cu1, zc, 0});
@@ -2909,7 +2994,7 @@ public final class FortressGen {
             if (secret) {
                 Room rs = ra.kind == Kind.SECRET ? ra : rb, host = rs == ra ? rb : ra;
                 int wx = rs.cx > host.cx ? host.a1() + 1 : host.a0() - 1;
-                box(wx, y0 + 1, zc - 1, wx, y0 + 4, zc + 1, r("cracked"));
+                box(wx, y0 + 1, zc - 1, wx, y0 + 4, zc + 1, inlaid() ? ir("i_crack") : r("cracked"));
                 crackedWalls.add(new int[]{wx, y0 + 1, zc});
             }
         } else {
@@ -2921,6 +3006,7 @@ public final class FortressGen {
                 markInterior(xc - 1, y0 + 1, z, xc + 1, y0 + 4, z);
                 box(xc - 1, y0 + 1, z, xc + 1, y0 + 4, z, null);
                 box(xc - 1, y0, z, xc + 1, y0, z, r("floor2"));
+                skirting(xc, y0, z, false);
                 if (!secret && Math.floorMod(z, 3) == 0) set(xc, y0 + 5, z, r("rune"));   // lumière au plafond
             }
             if (!secret && living && cu0 <= cu1) segments.add(new int[]{fl.k, 0, cu0, cu1, xc, 0});
@@ -2931,7 +3017,7 @@ public final class FortressGen {
             if (secret) {
                 Room rs = ra.kind == Kind.SECRET ? ra : rb, host = rs == ra ? rb : ra;
                 int wz = rs.cz > host.cz ? host.b1() + 1 : host.b0() - 1;
-                box(xc - 1, y0 + 1, wz, xc + 1, y0 + 4, wz, r("cracked"));
+                box(xc - 1, y0 + 1, wz, xc + 1, y0 + 4, wz, inlaid() ? ir("i_crack") : r("cracked"));
                 crackedWalls.add(new int[]{xc, y0 + 1, wz});
             }
         }
@@ -3657,6 +3743,13 @@ public final class FortressGen {
         for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) if (empty(x, y, z)) set(x, y, z, r("carpet"));
     }
 
+    /** Pilier et bloc fissuré du décor des salles, accordés aux murs intérieurs. */
+    BlockState inPillar() { return inlaid() ? ir("i_pil") : r("pillar"); }
+
+    BlockState inCrack() { return inlaid() ? ir("i_crack") : r("cracked"); }
+
+    BlockState inWall() { return inlaid() ? ir("i_mid") : r("wall"); }
+
     private void decorate(Room rm) {
         int y0 = rm.y0, a0 = rm.a0(), a1 = rm.a1(), b0 = rm.b0(), b1 = rm.b1(), cx = rm.cx, cz = rm.cz;
         Kind kd = rm.kind;
@@ -3670,7 +3763,7 @@ public final class FortressGen {
             for (int dx : new int[]{-4, 4})
                 for (int dz : new int[]{-4, 4}) {
                     int px = cx + dx - (dx < 0 ? 1 : 0), pz = cz + dz - (dz < 0 ? 1 : 0);
-                    box(px, y0 + 1, pz, px + 1, y0 + INNER, pz + 1, r("pillar"));
+                    box(px, y0 + 1, pz, px + 1, y0 + INNER, pz + 1, inPillar());
                     box(px, y0 + 1, pz, px + 1, y0 + 1, pz + 1, r("trim"));
                 }
             if (rng.nextDouble() < 0.6) carpetLine(cx - 1, b0 + 1, cx + 1, b1 - 1, y0 + 1);
@@ -3681,10 +3774,10 @@ public final class FortressGen {
         }
         if (kd == Kind.GALLERY) {
             if (rm.sx > rm.sz) {
-                for (int dx = -8; dx <= 8; dx += 4) for (int dz : new int[]{-3, 3}) box(cx + dx, y0 + 1, cz + dz, cx + dx, y0 + INNER, cz + dz, r("pillar"));
+                for (int dx = -8; dx <= 8; dx += 4) for (int dz : new int[]{-3, 3}) box(cx + dx, y0 + 1, cz + dz, cx + dx, y0 + INNER, cz + dz, inPillar());
                 carpetLine(a0 + 1, cz - 1, a1 - 1, cz + 1, y0 + 1);
             } else {
-                for (int dz = -8; dz <= 8; dz += 4) for (int dx : new int[]{-3, 3}) box(cx + dx, y0 + 1, cz + dz, cx + dx, y0 + INNER, cz + dz, r("pillar"));
+                for (int dz = -8; dz <= 8; dz += 4) for (int dx : new int[]{-3, 3}) box(cx + dx, y0 + 1, cz + dz, cx + dx, y0 + INNER, cz + dz, inPillar());
                 carpetLine(cx - 1, b0 + 1, cx + 1, b1 - 1, y0 + 1);
             }
         }
@@ -3732,7 +3825,7 @@ public final class FortressGen {
                 if (!free2(x, y0 + 1, z)) continue;
                 double roll = rng.nextDouble();
                 if (roll < 0.45) set(x, y0 + 1, z, Blocks.DECORATED_POT.defaultBlockState());
-                else if (roll < 0.75) { set(x, y0 + 1, z, r("pillar")); set(x, y0 + 2, z, (r("torch").is(Blocks.SOUL_TORCH) ? Blocks.SOUL_LANTERN : Blocks.LANTERN).defaultBlockState()); }
+                else if (roll < 0.75) { set(x, y0 + 1, z, inPillar()); set(x, y0 + 2, z, (r("torch").is(Blocks.SOUL_TORCH) ? Blocks.SOUL_LANTERN : Blocks.LANTERN).defaultBlockState()); }
                 else { set(x, y0 + 1, z, Blocks.BARREL.defaultBlockState()); set(x, y0 + 2, z, candles()); }
             }
             for (int[] c : new int[][]{{a0, b0}, {a1, b0}, {a0, b1}, {a1, b1}})   // toiles en hauteur
@@ -3753,7 +3846,7 @@ public final class FortressGen {
         if (kd == Kind.ALTAR) {   // Tenir l'autel : estrade à 2 niveaux, autel à rune, 4 braseros
             box(cx - 3, y0 + 1, cz - 3, cx + 3, y0 + 1, cz + 3, r("floor2"));
             box(cx - 2, y0 + 2, cz - 2, cx + 2, y0 + 2, cz + 2, r("floor"));
-            set(cx, y0 + 3, cz, r("pillar"));
+            set(cx, y0 + 3, cz, inPillar());
             set(cx, y0 + 4, cz, r("rune"));
             for (int[] d : new int[][]{{-3, -3}, {3, -3}, {-3, 3}, {3, 3}}) brazier(cx + d[0], y0 + 2, cz + d[1]);
         }
@@ -3777,7 +3870,7 @@ public final class FortressGen {
                     else if (d < 1.6) set(x, y0, z, Blocks.REDSTONE_BLOCK.defaultBlockState());
                 }
             for (int[] d : new int[][]{{-6, 0}, {6, 0}, {0, -6}, {0, 6}}) {
-                box(cx + d[0], y0 + 1, cz + d[1], cx + d[0], y0 + 3, cz + d[1], r("pillar"));
+                box(cx + d[0], y0 + 1, cz + d[1], cx + d[0], y0 + 3, cz + d[1], inPillar());
                 set(cx + d[0], y0 + 4, cz + d[1], r("campfire"));
             }
         }
@@ -3790,7 +3883,7 @@ public final class FortressGen {
                     if (d < 2) continue;
                     boolean stone = d == 3 && (dx == 0 || dz == 0);   // pierre de gué au milieu de la douve, sur les 4 axes
                     if (stone) {
-                        set(cx + dx, y0, cz + dz, r("cracked"));
+                        set(cx + dx, y0, cz + dz, inCrack());
                         trapTiles.add(new int[]{cx + dx, y0, cz + dz});
                     } else {
                         set(cx + dx, y0, cz + dz, Blocks.LAVA.defaultBlockState());
@@ -3814,17 +3907,20 @@ public final class FortressGen {
                 if (Math.max(Math.abs(x - cx), Math.abs(z - cz)) <= 5) continue;
                 if (empty(x, y0 + 1, z)) set(x, y0 + 1, z, Blocks.STONE_PRESSURE_PLATE.defaultBlockState());
             }
-            box(a0 + 2, y0 + 1, b1 - 2, a0 + 7, y0 + 1, b1 - 2, r("pillar"));   // pilier effondré
+            box(a0 + 2, y0 + 1, b1 - 2, a0 + 7, y0 + 1, b1 - 2, inPillar());   // pilier effondré
             set(a0 + 8, y0 + 1, b1 - 3, r("wall2"));
         }
         utilityRoom(rm);
         lights(rm);
         furnish(rm);
+        dryHearths(rm);
         Placement pl = single ? preset
                 : kd == Kind.STAIRS ? (rm.stairVariant == null ? null : new Placement(rm.stairVariant.variant(), rm.stairRot))   // 2.2 : aligné sur l'escalier
                 : picker != null ? picker.pick(kd, rm.sx, rm.sz, theme.id, rng) : null;
+        if (rm.kind == Kind.CHAPEL_GRACE || rm.kind == Kind.CHAPEL_TAINT) new SanctumDecor(this, rm).build(pl == null);   // 2.4
         if (pl != null) applyVariant(rm, pl);
         else if (living) RoomKits.apply(this, rm, new Random(facadeSeed ^ 0x7001E5L ^ ((long) rm.cx * 73856093L) ^ ((long) rm.cz * 19349663L) ^ rm.y0));   // 2.3 : rôle de la salle
+        if (pl == null) dryHearths(rm);
     }
 
     /** Case (x, z) de la salle pour la case (vx, vz) du variant tourné de {@code rot} quarts de tour (sens horaire). */
@@ -3861,6 +3957,18 @@ public final class FortressGen {
     }
 
     /** Remplace le décor généré de la salle par le variant (les cases gardées restent celles du générateur). */
+    /** Un feu ne brûle jamais sur la neige ou la glace : foyer de pierre dessous. */
+    private void dryHearths(Room rm) {
+        for (int x = rm.a0(); x <= rm.a1(); x++)
+            for (int z = rm.b0(); z <= rm.b1(); z++)
+                for (int y = rm.y0 + 1; y <= rm.y0 + 3; y++) {
+                    BlockState s = get(x, y, z), u = get(x, y - 1, z);
+                    if (s != null && u != null && s.getBlock() instanceof net.minecraft.world.level.block.CampfireBlock && cold(u)) set(x, y - 1, z, ir("i_low"));
+                }
+    }
+
+    static boolean cold(BlockState s) { return s.is(Blocks.ICE) || s.is(Blocks.PACKED_ICE) || s.is(Blocks.BLUE_ICE) || s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.SNOW); }
+
     private void applyVariant(Room rm, Placement pl) {
         RoomVariant v = pl.variant();
         int rot = pl.rot() & 3;
@@ -4040,7 +4148,7 @@ public final class FortressGen {
         Collections.shuffle(spots, rng);
         int n = 0;
         for (int[] s : spots) {
-            if (n >= 2) break;
+            if (n >= 2 || rm.kind == Kind.CHAPEL_GRACE || rm.kind == Kind.CHAPEL_TAINT) break;   // chapelles : murs gardés pour les reliefs
             int wx = s[0] - s[2], wz = s[1] - s[3], y = y0 + 2;   // case du mur derrière l'emplacement
             if (empty(wx, y, wz) || !empty(s[0], y, s[1]) || !empty(s[0], y - 1, s[1]) || stairZone(s[0], y0 + 1, s[1])) continue;   // jamais au pied d'un escalier
             int bx = wx - s[2], bz = wz - s[3];
@@ -4068,14 +4176,14 @@ public final class FortressGen {
                 BlockState carpet = (grace ? Blocks.YELLOW_CARPET : Blocks.PURPLE_CARPET).defaultBlockState();
                 for (int z = cz + 2; z <= rm.b1() - 1; z++) if (free2(cx, y, z)) set(cx, y, z, carpet);
                 for (int[] d : new int[][]{{-2, -2}, {2, -2}, {-2, 2}, {2, 2}}) if (free2(cx + d[0], y, cz + d[1])) {
-                    set(cx + d[0], y, cz + d[1], r("pillar"));
+                    set(cx + d[0], y, cz + d[1], inPillar());
                     set(cx + d[0], y + 1, cz + d[1], candles());
                 }
                 BlockState bench = r("wood");
                 for (int z = cz + 1; z <= cz + 4; z += 3)
                     for (int x : new int[]{cx - 4, cx - 3, cx + 3, cx + 4}) if (free2(x, y, z)) set(x, y, z, bench);
                 if (!grace) for (int[] d : new int[][]{{-4, -4}, {4, -4}}) if (free2(cx + d[0], y, cz + d[1])) set(cx + d[0], y, cz + d[1], Blocks.SOUL_CAMPFIRE.defaultBlockState());
-                if (grace) for (int[] d : new int[][]{{-4, -4}, {4, -4}}) if (free2(cx + d[0], y, cz + d[1])) { set(cx + d[0], y, cz + d[1], r("pillar")); set(cx + d[0], y + 1, cz + d[1], soulOrNot); }
+                if (grace) for (int[] d : new int[][]{{-4, -4}, {4, -4}}) if (free2(cx + d[0], y, cz + d[1])) { set(cx + d[0], y, cz + d[1], inPillar()); set(cx + d[0], y + 1, cz + d[1], soulOrNot); }
             }
             case ENCHANT -> {
                 // Table au centre, anneau de bibliothèques à 2 cases (ouvert au sud), lutrins, enclume, tonneau de lapis
@@ -4091,7 +4199,7 @@ public final class FortressGen {
                     set(cx + d[0], y, cz + d[1], Blocks.LECTERN.defaultBlockState().setValue(LecternBlock.FACING, Direction.SOUTH));
                 if (free2(cx - 4, y, cz + 4)) set(cx - 4, y, cz + 4, Blocks.ANVIL.defaultBlockState());
                 if (free2(cx + 4, y, cz + 4)) { set(cx + 4, y, cz + 4, Blocks.BARREL.defaultBlockState()); utilities.add(new int[]{cx + 4, y, cz + 4, U_LAPIS, 0}); }
-                for (int[] d : new int[][]{{-3, 0}, {3, 0}}) if (free2(cx + d[0], y, cz + d[1])) { set(cx + d[0], y, cz + d[1], r("pillar")); set(cx + d[0], y + 1, cz + d[1], candles()); }
+                for (int[] d : new int[][]{{-3, 0}, {3, 0}}) if (free2(cx + d[0], y, cz + d[1])) { set(cx + d[0], y, cz + d[1], inPillar()); set(cx + d[0], y + 1, cz + d[1], candles()); }
                 // Coin du mage (Iron's Spells, si installé) : table d'inscription, forge à parchemins, enclume arcanique (hors des allées)
                 utilities.add(new int[]{cx - 5, y, cz + 2, U_IRONS_INSCRIPTION, 1});
                 utilities.add(new int[]{cx + 5, y, cz - 2, U_IRONS_SCROLL_FORGE, 3});
@@ -4246,7 +4354,7 @@ public final class FortressGen {
                 set(x2, y, z2, rng.nextBoolean() ? skull() : Blocks.COBWEB.defaultBlockState());
             }
             default -> {   // gravats
-                set(x, y, z, r("cracked"));
+                set(x, y, z, inCrack());
                 if (rng.nextBoolean()) set(x, y + 1, z, r("wall2"));
                 set(x2, y, z2, rng.nextBoolean() ? r("wall2") : Blocks.COBBLESTONE.defaultBlockState());
             }

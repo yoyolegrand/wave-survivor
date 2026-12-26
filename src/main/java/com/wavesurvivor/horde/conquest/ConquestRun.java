@@ -176,6 +176,9 @@ public final class ConquestRun {
 
     public static boolean summitCleared() { return bossDead; }
 
+    /** Combat du Boss en cours. */
+    static boolean bossFight() { return fort != null && bossSpawned && !bossDead; }
+
     // ─── Début / fin ───
 
     /** L'équipe arrive sur la forteresse {@code f} : coffres remplis, étage 0 en attente de la première entrée. */

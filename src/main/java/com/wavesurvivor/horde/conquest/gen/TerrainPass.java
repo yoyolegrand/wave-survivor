@@ -1,5 +1,9 @@
 package com.wavesurvivor.horde.conquest.gen;
 
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BushBlock;
@@ -9,9 +13,10 @@ import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -243,6 +248,7 @@ final class TerrainPass {
             top[i] = G - 1 - (int) Math.ceil(O[i] * 0.8);
             fresh.add(i);
         }
+        crumbs();   // un cap ne tient parfois que par un coin : il flotterait
     }
 
     private final Set<Integer> fresh = new HashSet<>();
@@ -250,24 +256,38 @@ final class TerrainPass {
     private void clear(int i) {
         int x = i / nz + x0, z = i % nz + z0;
         for (int y = top[i] + 2; y >= G - 60; y--) if (!g.emptyAny(x, y, z)) g.put(x, y, z, null);
+        if (g.mountainShaper != null) g.mountainShaper.erase(x, z);
         cls[i] = VOID;
         top[i] = NONE;
     }
 
-    /** Miettes détachées par l'érosion : retirées (un morceau d'île tient toujours au reste). */
+    /**
+     * Miettes détachées : retirées (un morceau d'île tient toujours au reste par un côté, pas seulement par un coin). Un morceau qui
+     * porte une case LOCKED (bâtiment, arbre) est gardé.
+     */
     private void crumbs() {
         boolean[] seen = new boolean[cls.length];
-        ArrayDeque<Integer> q = new ArrayDeque<>();
-        for (int i = 0; i < cls.length; i++) if (cls[i] == LOCKED || cls[i] == SLOPE) { seen[i] = true; q.add(i); }
-        while (!q.isEmpty()) {
-            int i = q.poll(), x = i / nz + x0, z = i % nz + z0;
-            for (int[] o : N4) {
-                if (!in(x + o[0], z + o[1])) continue;
-                int j = I(x + o[0], z + o[1]);
-                if (!seen[j] && cls[j] == FREE) { seen[j] = true; q.add(j); }
+        List<List<Integer>> loose = new ArrayList<>();
+        int main = 0;
+        for (int s = 0; s < cls.length; s++) {
+            if (seen[s] || cls[s] == VOID) continue;
+            List<Integer> part = new ArrayList<>();
+            boolean locked = false;
+            seen[s] = true;
+            part.add(s);
+            for (int k = 0; k < part.size(); k++) {
+                int i = part.get(k), x = i / nz + x0, z = i % nz + z0;
+                locked |= cls[i] == LOCKED;
+                for (int[] o : N4) {
+                    if (!in(x + o[0], z + o[1])) continue;
+                    int j = I(x + o[0], z + o[1]);
+                    if (!seen[j] && cls[j] != VOID) { seen[j] = true; part.add(j); }
+                }
             }
+            main = Math.max(main, part.size());
+            if (!locked) loose.add(part);
         }
-        for (int i = 0; i < cls.length; i++) if (cls[i] == FREE && !seen[i]) clear(i);
+        for (List<Integer> part : loose) if (part.size() < main) for (int i : part) clear(i);
     }
 
     // ─── 4. Hauteurs ───
@@ -347,15 +367,103 @@ final class TerrainPass {
             for (int y = G - 1; y >= G - 60; y--) if (!g.emptyAny(x, y, z)) bottom = y;
             for (int y = G - 2; y > bottom; y--) if (g.emptyAny(x, y, z)) g.put(x, y, z, soil[2]);
         }
-        // Dessous du bord : la terre s'épaissit vers l'intérieur au lieu de finir en plaque, et rien n'est creux derrière
+        // Dessous du bord : une lèvre mince qui s'épaissit vers l'intérieur, avec des creux et de petites pointes (jamais une tranche droite)
+        underside();
+        // Deux colonnes voisines du bord se touchent toujours : la plus haute descend jusqu'au dessus de la plus basse
         for (int i = 0; i < cls.length; i++) {
-            if (cls[i] != FREE || edge[i] > 7) continue;
-            int x = i / nz + x0, z = i % nz + z0, h = top[i], bottom = h;
-            for (int y = h; y >= G - 40; y--) if (!g.emptyAny(x, y, z)) bottom = y;
-            int thick = (int) Math.round(1.2 + edge[i] * 1.3 + (fbm(x, z, 0.14, seed + 430) - 0.2) * 5 + (IslandShaper.hash(x, z, seed + 431) - 0.5) * 0.7);
-            int to = Math.min(h - thick, edge[i] <= 3 ? bottom : h);
-            for (int y = h - 1; y >= to; y--) if (g.emptyAny(x, y, z)) g.put(x, y, z, h - y <= 2 ? soil[1] : h - y > 9 ? soil[3] : soil[2]);
+            if (cls[i] != FREE && cls[i] != SLOPE || edge[i] > 4) continue;
+            int x = i / nz + x0, z = i % nz + z0, low = top[i], bottom = top[i];
+            for (int[] o : N4) if (in(x + o[0], z + o[1]) && cls[I(x + o[0], z + o[1])] == FREE) low = Math.min(low, top[I(x + o[0], z + o[1])]);
+            while (!g.emptyAny(x, bottom - 1, z)) bottom--;
+            for (int y = bottom - 1; y >= low; y--) g.put(x, y, z, soil[2]);
         }
+        boolean[] land = new boolean[cls.length];
+        for (int i = 0; i < land.length; i++) land[i] = cls[i] != VOID;
+        float[] off = distance(land);
+        for (int i = 0; i < cls.length; i++) if (off[i] <= 6 && edge[i] <= 12) scraps(i);
+    }
+
+    /** Cases déjà reconnues comme tenant à l'île (évite de les reparcourir). */
+    private final LongOpenHashSet held = new LongOpenHashSet();
+
+    /** Bouts de roche restés sous un creux de la colonne (ou débordant sous le vide) et qui ne tiennent plus à rien : retirés. */
+    private void scraps(int i) {
+        int x = i / nz + x0, z = i % nz + z0, y = cls[i] == VOID ? G - 1 : Math.min(top[i], G - 1);
+        if (cls[i] != VOID) while (y > G - 60 && !g.emptyAny(x, y, z)) y--;
+        for (; y > G - 60; y--) {
+            if (g.emptyAny(x, y, z)) continue;
+            LongOpenHashSet seen = new LongOpenHashSet();
+            LongArrayList part = new LongArrayList();
+            long s = BlockPos.asLong(x, y, z);
+            seen.add(s);
+            part.add(s);
+            boolean loose = true;
+            for (int k = 0; k < part.size() && loose; k++) {
+                long p = part.getLong(k);
+                loose = part.size() <= 80 && !held.contains(p) && carvable(g.getAny(BlockPos.getX(p), BlockPos.getY(p), BlockPos.getZ(p)));
+                for (Direction d : DIRS) {
+                    long q = BlockPos.offset(p, d);
+                    if (!g.emptyAny(BlockPos.getX(q), BlockPos.getY(q), BlockPos.getZ(q)) && seen.add(q)) part.add(q);
+                }
+            }
+            if (loose) for (long p : part) g.put(BlockPos.getX(p), BlockPos.getY(p), BlockPos.getZ(p), null);
+            else held.addAll(part);
+            while (y > G - 60 && !g.emptyAny(x, y, z)) y--;
+        }
+    }
+
+    private static final Direction[] DIRS = Direction.values();
+
+    /** Épaisseur voulue sous le bord, à la distance {@code e} du vide (1 = dernière case). */
+    private double lip(int x, int z, double e) {
+        double lobe = fbm(x, z, 0.11, seed + 430), tooth = IslandDecor.spike(x, z, seed + 432, 8, 8);
+        return 1 + e * (0.4 + 1.5 * lobe) + e * e * 0.06 + tooth * Math.min(1, Math.max(0, e - 1) / 2) + (IslandShaper.hash(x, z, seed + 431) - 0.5) * 0.8;
+    }
+
+    /**
+     * Taille le dessous du bord (y compris sous l'enclos du jardin). L'île est une coque creuse : chaque colonne est ensuite rebouchée
+     * jusqu'au-dessus du dessous de ses voisines, sinon on verrait l'intérieur par la tranche.
+     */
+    private void underside() {
+        int[] bot = new int[cls.length];
+        for (int i = 0; i < cls.length; i++) {
+            if (cls[i] == VOID || edge[i] > 15) continue;
+            int x = i / nz + x0, z = i % nz + z0, h = roof(i), b = G - 60;
+            while (b < h && g.emptyAny(x, b, z)) b++;
+            if (edge[i] <= 10) {
+                int low = h - Math.max(cls[i] == FREE ? 2 : 4, (int) Math.round(lip(x, z, edge[i]))) + 1;
+                while (b < low && (g.emptyAny(x, b, z) || carvable(g.getAny(x, b, z)))) g.put(x, b++, z, null);
+                if (cls[i] == FREE && edge[i] <= 7) b = Math.min(b, low);   // bord trop mince : il s'épaissit
+            }
+            bot[i] = b;
+        }
+        for (int i = 0; i < cls.length; i++) {
+            if (cls[i] == VOID || edge[i] > 14) continue;
+            int x = i / nz + x0, z = i % nz + z0, h = roof(i), up = bot[i] + 1;
+            for (int[] o : N4) {
+                if (!in(x + o[0], z + o[1])) continue;
+                int j = I(x + o[0], z + o[1]);
+                up = Math.max(up, cls[j] == VOID ? h : bot[j]);
+            }
+            for (int y = Math.min(up, h - 1); y >= bot[i]; y--) if (g.emptyAny(x, y, z)) g.put(x, y, z, h - y > 9 ? soil[3] : soil[2]);
+            if (cls[i] != FREE || edge[i] > 3 || rock[i]) continue;
+            // Couche de terre d'épaisseur variable : pas de bande brune régulière tout autour de l'île
+            int dirt = (int) Math.round(fbm(x, z, 0.21, seed + 433) * 4 - 0.6);
+            for (int y = h - 1; y >= h - 4; y--) {
+                BlockState s = g.getAny(x, y, z);
+                if (s != null && (s.equals(soil[1]) || s.equals(soil[2]))) g.put(x, y, z, h - y <= dirt ? soil[1] : soil[2]);
+            }
+        }
+    }
+
+    /** Dessus de la partie « île » d'une colonne (la montagne posée dessus ne compte pas). */
+    private int roof(int i) { return cls[i] == FREE ? top[i] : Math.min(top[i], G - 1); }
+
+    /** Roche et terre d'île, avec ce qui pend dessous : le reste (fondation, bassin) n'est jamais entamé. */
+    private boolean carvable(BlockState s) {
+        Block b = s.getBlock();
+        return natural.contains(b) || b == Blocks.ANDESITE || b == Blocks.TUFF || b == Blocks.MOSS_BLOCK || b == Blocks.COBBLESTONE
+                || b == Blocks.POINTED_DRIPSTONE || b == Blocks.ROOTED_DIRT || b == Blocks.HANGING_ROOTS;
     }
 
     /** Sol sur lequel une petite plante tient dans tous les thèmes (sinon elle est retirée avec l'ancien sol). */

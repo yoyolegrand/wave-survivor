@@ -309,7 +309,7 @@ final class RoomKits {
     }
 
     private void barracks() {
-        BlockState wall = g.r("wall"), mantel = g.r("trim");
+        BlockState wall = g.inWall(), mantel = g.r("trim");
         fill(4, 1, 1, 10, 4, 2, wall);   // cheminée de 7 de large : âtre 3 × 2, manteau, hotte
         hole(6, 1, 1, 8, 2, 2);
         fire(7, 1, 1);
@@ -334,7 +334,7 @@ final class RoomKits {
     }
 
     private void kitchen() {
-        BlockState wall = g.r("wall"), mantel = g.r("trim");
+        BlockState wall = g.inWall(), mantel = g.r("trim");
         fill(3, 1, 1, 11, 4, 2, wall);   // âtre large : feu, chaudron, chaîne
         hole(5, 1, 1, 9, 3, 2);
         fire(7, 1, 1);
@@ -369,7 +369,7 @@ final class RoomKits {
             back(x, y, -1, b(Blocks.PEARLESCENT_FROGLIGHT));
         }
         for (int x : new int[]{5, 13}) banner(x, 4, 1, in());
-        for (int x : new int[]{3, 15}) for (int z : new int[]{6, 10, 14}) for (int y = 1; y <= 6; y++) P(x, y, z, g.r("pillar"));
+        for (int x : new int[]{3, 15}) for (int z : new int[]{6, 10, 14}) for (int y = 1; y <= 6; y++) P(x, y, z, g.inPillar());
         for (int z : new int[]{7, 9, 11, 13}) {   // bancs, allée centrale
             for (int x = 1; x <= 5; x++) if (x != 3) P(x, 1, z, bench());
             for (int x = 13; x <= 17; x++) if (x != 15) P(x, 1, z, bench());
@@ -389,21 +389,50 @@ final class RoomKits {
         P(8, 4, 2, b(Blocks.SMOOTH_QUARTZ_SLAB)); P(10, 4, 2, b(Blocks.SMOOTH_QUARTZ_SLAB));
         for (int x : new int[]{5, 13}) banner(x, 5, 1, in());
         for (int x = 8; x <= 10; x++) for (int z = 6; z <= 17; z++) P(x, 1, z, g.r("carpet"));
-        for (int x : new int[]{3, 15}) for (int z : new int[]{8, 12, 16}) for (int y = 1; y <= 6; y++) P(x, y, z, g.r("pillar"));
+        for (int x : new int[]{3, 15}) for (int z : new int[]{8, 12, 16}) for (int y = 1; y <= 6; y++) P(x, y, z, g.inPillar());
         fire(4, 2, 5); fire(14, 2, 5);
         stand(6, 2, 4); stand(12, 2, 4);   // gardes
         lamp(6, 11, false); lamp(12, 11, false); lamp(9, 15, false);
     }
 
+    /** Plante en pot du thème. */
+    private BlockState plant() {
+        return b(switch (g.theme.id) {
+            case "frost" -> Blocks.POTTED_SPRUCE_SAPLING;
+            case "nether" -> Blocks.POTTED_CRIMSON_FUNGUS;
+            case "desert" -> Blocks.POTTED_CACTUS;
+            case "rift" -> Blocks.POTTED_WITHER_ROSE;
+            default -> Blocks.POTTED_FERN;
+        });
+    }
+
+    /** Orientation d'un crâne posé qui regarde vers {@code d}. */
+    private static int skullTo(Direction d) { return switch (d) { case NORTH -> 8; case EAST -> 12; case WEST -> 4; default -> 0; }; }
+
     private void library() {
         for (int x = 1; x <= S; x++) {   // rayonnages pleine hauteur coupés par 3 colonnes, bougies dessus
-            if (x == 6 || x == 11 || x == 16) { for (int y = 1; y <= 6; y++) P(x, y, 1, g.r("pillar")); continue; }
+            if (x == 6 || x == 11 || x == 16) { for (int y = 1; y <= 6; y++) P(x, y, 1, g.inPillar()); continue; }
             for (int y = 1; y <= 4; y++) P(x, y, 1, (x + y) % 3 == 0 ? b(Blocks.CHISELED_BOOKSHELF) : b(Blocks.BOOKSHELF));
             if (x % 5 == 3) P(x, 5, 1, g.candles());
         }
-        for (int x = 2; x <= S - 1; x++) {   // rayonnages de 2 de haut en face
-            if (x == 6 || x == 11 || x == 16) { for (int y = 1; y <= 6; y++) P(x, y, D, g.r("pillar")); continue; }
-            P(x, 1, D, b(Blocks.BOOKSHELF)); P(x, 2, D, b(Blocks.BOOKSHELF));
+        // En face (côté porte) : rayonnages bas, meublés au-dessus. Travées du bord : deux meubles hauts qui encadrent une desserte et
+        // une tenture ; travées près de la porte : desserte et tenture.
+        Direction wall = in().getOpposite();
+        for (int x = 1; x <= S; x++) {
+            if (x == 6 || x == 11 || x == 16) { for (int y = 1; y <= 6; y++) P(x, y, D, g.inPillar()); continue; }
+            int m = Math.min(x, S + 1 - x);   // même décor des deux côtés de la porte
+            boolean tall = m == 2 || m == 5;
+            for (int y = 1; y <= (tall ? 4 : 2); y++) P(x, y, D, (x * 2 + y) % 5 == 0 ? b(Blocks.CHISELED_BOOKSHELF) : b(Blocks.BOOKSHELF));
+            switch (m) {
+                case 1 -> P(x, 3, D, b(Blocks.DECORATED_POT));
+                case 2 -> P(x, 5, D, g.candles());
+                case 3 -> { P(x, 3, D, plant()); banner(x, 5, D, wall); }
+                case 4 -> { P(x, 3, D, g.candles()); banner(x, 5, D, wall); }
+                case 5 -> P(x, 5, D, b(Blocks.SKELETON_SKULL).setValue(net.minecraft.world.level.block.SkullBlock.ROTATION, skullTo(wall)));
+                case 7 -> { P(x, 3, D, b(g.r("torch").is(Blocks.SOUL_TORCH) ? Blocks.SOUL_LANTERN : Blocks.LANTERN)); banner(x, 5, D, wall); }
+                case 8 -> { P(x, 3, D, plant()); banner(x, 5, D, wall); }
+                default -> { }
+            }
         }
         for (int x = 2; x <= 18; x++) for (int z = 4; z <= 6; z++) P(x, 1, z, g.r("carpet"));
         BlockState lect = Blocks.LECTERN.defaultBlockState().setValue(LecternBlock.HAS_BOOK, true).setValue(LecternBlock.FACING, in().getOpposite());
@@ -415,7 +444,7 @@ final class RoomKits {
     }
 
     private void prison() {
-        BlockState wall = g.r("wall"), bars = b(Blocks.IRON_BARS);
+        BlockState wall = g.inWall(), bars = b(Blocks.IRON_BARS);
         for (int x : new int[]{5, 10, 15, 20}) fill(x, 1, 1, x, 6, 4, wall);   // 4 cellules de 4
         for (int x = 1; x <= S; x++) {
             if (x == 5 || x == 10 || x == 15 || x == 20) continue;
@@ -453,7 +482,7 @@ final class RoomKits {
 
     /** 2.3.1 — Geôle du captif (17 × 17) : cellules au fond, poste de garde, râtelier, cages suspendues ; la grande cage du centre reste. */
     private void jail() {
-        BlockState wall = g.r("wall");
+        BlockState wall = g.inWall();
         for (int x : new int[]{1, 5, 9, 13, 17}) fill(x, 1, 1, x, 6, 3, wall);   // 4 cellules de 3 × 3
         for (int i = 0; i < 4; i++) {
             int x0 = 2 + i * 4;
@@ -472,7 +501,7 @@ final class RoomKits {
         // Râtelier de lances contre un mur latéral
         for (int z = 11; z <= 13; z++) { BlockState k = z == 12 ? fence() : b(Blocks.LIGHTNING_ROD); P(17, 1, z, k); P(17, 2, z, k); }
         // Colonnes et cages suspendues (au-dessus des têtes)
-        for (int x : new int[]{4, 14}) for (int z : new int[]{6, 12}) for (int y = 1; y <= 6; y++) P(x, y, z, g.r("pillar"));
+        for (int x : new int[]{4, 14}) for (int z : new int[]{6, 12}) for (int y = 1; y <= 6; y++) P(x, y, z, g.inPillar());
         for (int[] c : new int[][]{{5, 9}, {13, 9}}) { P(c[0], 6, c[1], b(Blocks.CHAIN)); P(c[0], 5, c[1], b(Blocks.SKELETON_SKULL)); }
         fire(4, 1, 5); fire(14, 1, 5);
         lamp(5, 15, false); lamp(13, 15, false); lamp(9, 5, false);
@@ -481,14 +510,14 @@ final class RoomKits {
     /** 2.3.1 — Salle piégée : colonnes d'angle à chaînes, restes d'imprudents, blocs tombés de la voûte (couronne extérieure seulement). */
     private void trapworks() {
         for (int x : new int[]{2, 16}) for (int z : new int[]{2, 16}) {
-            for (int y = 1; y <= 6; y++) P(x, y, z, g.r("pillar"));
+            for (int y = 1; y <= 6; y++) P(x, y, z, g.inPillar());
             int in = x == 2 ? 1 : -1, iz = z == 2 ? 1 : -1;
             P(x + in, 6, z, g.r("trim")); P(x, 6, z + iz, g.r("trim"));
             P(x + in, 5, z + iz, b(Blocks.CHAIN)); P(x + in, 6, z + iz, b(Blocks.CHAIN));
         }
         for (int x : new int[]{7, 11}) for (int z : new int[]{7, 11}) { P(x, 6, z, b(Blocks.CHAIN)); P(x, 5, z, b(Blocks.CHAIN)); }   // au-dessus de la douve
         P(3, 1, 3, b(Blocks.SKELETON_SKULL)); P(15, 1, 14, b(Blocks.BONE_BLOCK)); P(14, 1, 15, b(Blocks.SKELETON_SKULL));
-        P(15, 1, 3, g.r("cracked")); P(14, 1, 2, g.r("cracked")); P(15, 1, 2, g.r("cracked")); P(15, 2, 2, bench());
+        P(15, 1, 3, g.inCrack()); P(14, 1, 2, g.inCrack()); P(15, 1, 2, g.inCrack()); P(15, 2, 2, bench());
         P(1, 6, 1, b(Blocks.COBWEB)); P(17, 6, 1, b(Blocks.COBWEB)); P(1, 6, 17, b(Blocks.COBWEB));
         banner(6, 4, 1, in()); banner(12, 4, 1, in());
     }
