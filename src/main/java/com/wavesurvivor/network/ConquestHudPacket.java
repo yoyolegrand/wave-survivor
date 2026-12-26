@@ -23,9 +23,12 @@ public class ConquestHudPacket {
     public final int lives, maxLives, relief, loot;
     /** Joueur à terre (en attente d'être relevé). */
     public final boolean down;
+    /** 2.4 — Quête de l'ermite : texte (vide = aucune) et état (0 en cours, 1 remplie, 2 ratée). */
+    public final String quest;
+    public final int questState;
 
     public ConquestHudPacket(boolean show, String title, String objective, int state, int cur, int max,
-                             int lives, int maxLives, boolean down, int relief, int loot) {
+                             int lives, int maxLives, boolean down, int relief, int loot, String quest, int questState) {
         this.show = show;
         this.title = title;
         this.objective = objective;
@@ -37,9 +40,11 @@ public class ConquestHudPacket {
         this.down = down;
         this.relief = relief;
         this.loot = loot;
+        this.quest = quest;
+        this.questState = questState;
     }
 
-    public static ConquestHudPacket hide() { return new ConquestHudPacket(false, "", "", 0, 0, 0, 0, 0, false, 0, 0); }
+    public static ConquestHudPacket hide() { return new ConquestHudPacket(false, "", "", 0, 0, 0, 0, 0, false, 0, 0, "", 0); }
 
     /** Part remplie de la jauge (0 … 1). */
     public float progress() { return max <= 0 ? 1f : Math.max(0f, Math.min(1f, cur / (float) max)); }
@@ -56,11 +61,13 @@ public class ConquestHudPacket {
         b.writeBoolean(down);
         b.writeVarInt(relief);
         b.writeVarInt(loot);
+        b.writeUtf(quest, 256);
+        b.writeVarInt(questState);
     }
 
     public static ConquestHudPacket decode(FriendlyByteBuf b) {
         return new ConquestHudPacket(b.readBoolean(), b.readUtf(256), b.readUtf(512), b.readVarInt(), b.readVarInt(), b.readVarInt(),
-                b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readVarInt(), b.readVarInt());
+                b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readUtf(256), b.readVarInt());
     }
 
     public static void handle(ConquestHudPacket pkt, Supplier<NetworkEvent.Context> ctx) {

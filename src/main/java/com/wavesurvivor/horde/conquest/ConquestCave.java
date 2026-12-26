@@ -94,6 +94,9 @@ public final class ConquestCave {
     /** Bas du mur fissuré qui cache la grotte (null = pas de grotte dans cette forteresse). */
     public static BlockPos doorPos() { return fort == null ? null : at(fort.gen.caveDoor); }
 
+    /** Au moins un minerai de la mine a été extrait. */
+    static boolean minedSome() { return fort != null && oresLeft < fort.gen.caveOres.size(); }
+
     static boolean door(BlockPos p) { return p.equals(doorPos()); }
 
     private static boolean inside(Entity e) {
@@ -265,6 +268,7 @@ public final class ConquestCave {
                 : s.is(Blocks.EMERALD_ORE) || s.is(Blocks.DEEPSLATE_EMERALD_ORE) ? new ItemStack(Items.EMERALD, 1 + RNG.nextInt(2))
                 : s.is(Blocks.IRON_ORE) || s.is(Blocks.DEEPSLATE_IRON_ORE) ? new ItemStack(Items.IRON_INGOT, 2 + RNG.nextInt(2)) : new ItemStack(Items.GOLD_INGOT, 1 + RNG.nextInt(2));
         oresLeft--;
+        ConquestHermit.mined(p);   // 2.4 : quête de l'ermite
         BlockState rest = fort.gen.theme.id.equals("nether") ? Blocks.BLACKSTONE.defaultBlockState() : Blocks.COBBLED_DEEPSLATE.defaultBlockState();
         ItemStack tool = p.getMainHandItem();
         // Au tick suivant : l'annulation de la casse renvoie d'abord l'ancien bloc au client. La veine épuisée laisse de la roche (paroi étanche).

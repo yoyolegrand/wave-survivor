@@ -521,6 +521,27 @@ public final class FortressGen {
     /** Colonnes des maisons et du puits : jamais remodelées ni plantées. */
     final java.util.Set<Long> visitCols = new java.util.HashSet<>();
 
+    // ─── 2.4 — Ermite de la montagne (gen/HermitPass, règles dans ConquestHermit) ───
+
+    /** Quête imposée pour les tests (« relics », « flawless », « timed », « mine »), sinon null. */
+    public static String forceHermit;
+    /** Quête proposée par l'ermite (null = pas d'ermite). */
+    public String hermitQuest;
+    /** Place de l'ermite {x, y des pieds, z, devant x, devant z} ; arrivée du sentier au camp ; première case du sentier hors de la cour. */
+    public int[] hermit, hermitDoor, hermitStart;
+    /** Cases du sentier {x, y des pieds, z}, de la cour au camp. */
+    public final List<int[]> hermitTrail = new ArrayList<>();
+    /** Banc d'essai : cairns posés. */
+    int hermitMarks;
+
+    /** Sentier de l'ermite : aucune branche d'arbre à hauteur de tête. */
+    private void clearTrail() {
+        for (int[] c : hermitTrail) for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int y = c[1]; y <= c[1] + 3; y++) {
+            BlockState s = getAny(c[0] + dx, y, c[2] + dz);
+            if (s != null && s.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock) put(c[0] + dx, y, c[2] + dz, null);
+        }
+    }
+
     boolean flatAt(int x, int z) { return mountainFlat != null && mountainFlat.test(x, z); }
 
     /** Zones plates de la montagne (cour, clairière, allées) : jamais de Repaire dessous. */
@@ -1714,6 +1735,7 @@ public final class FortressGen {
         if (lift != null) box(lift[0] - 1, lift[3] + 1, lift[1] - 1, lift[0] + 1, lift[3] + 1, lift[1] + 1, null);   // ni neige ni tapis sur le plateau du haut
         sealLava();
         if (model == null) dressIsland(); else dressMountain();
+        clearTrail();
         settleChorus();
     }
 

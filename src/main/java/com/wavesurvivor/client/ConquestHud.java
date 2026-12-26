@@ -54,7 +54,8 @@ public final class ConquestHud implements IGuiOverlay {
         if (obj.isEmpty()) obj = List.of(FormattedCharSequence.EMPTY);
         if (obj.size() > 3) obj = obj.subList(0, 3);
         int extra = (obj.size() - 1) * 10;
-        int h = 70 + extra;
+        boolean quest = !d.quest.isEmpty();   // 2.4 : quête de l'ermite, sur sa propre ligne en bas
+        int h = 70 + extra + (quest ? 14 : 0);
         panel(g, x, y, WIDTH, h);
 
         // En-tête : bannière + titre en capitales
@@ -106,6 +107,12 @@ public final class ConquestHud implements IGuiOverlay {
         float px = lootX + 13;
         px += drawMid(g, font, d.loot + " PR", INTER_BOLD, px, mid, GOLD, true, 1f);
         if (px + 5 + width(font, WSLang.t("conquest.hud3.loot"), INTER) <= x + WIDTH - 3) drawMid(g, font, WSLang.t("conquest.hud3.loot"), INTER, px + 5, mid, GREY, false, 1f);
+        if (quest) {
+            int qc = d.questState == 1 ? GREEN : d.questState == 2 ? GREY : TEAL;
+            blit(g, tex("separator"), x + 7, y + 65 + extra, 164, 1, 128, 2, TEAL, 0.35f);
+            icon(g, "icon_compass", x + 7, y + 69 + extra, qc);
+            drawMid(g, font, d.quest, INTER_BOLD, x + 20, y + 74 + extra, d.questState == 0 ? TEXT : qc, true, Math.min(1f, 152f / Math.max(1, width(font, d.quest, INTER_BOLD))));
+        }
         bottom = y + h;
     }
 }

@@ -25,13 +25,14 @@ final class VisitPass {
     private static final int G = FortressGen.G, NONE = Integer.MIN_VALUE;
 
     /** Matières d'une maison : soubassement, mur, poteau, plancher, tuiles (escalier et bloc plein), voilage, meuble du thème. */
-    private record Pal(BlockState base, BlockState wall, BlockState post, BlockState floor, BlockState tile, BlockState full, BlockState cloth, BlockState accent) { }
+    record Pal(BlockState base, BlockState wall, BlockState post, BlockState floor, BlockState tile, BlockState full, BlockState cloth, BlockState accent) { }
 
     private final FortressGen g;
     private final MountainShaper m;
+    private final long seed;
     private final Random r;
     private final String th;
-    private final Pal p;
+    final Pal p;
     private final boolean flat, ruined;
     /** Cases vidées : rien ne doit y rester accroché. */
     private final Set<Long> carved = new HashSet<>();
@@ -40,6 +41,7 @@ final class VisitPass {
     VisitPass(FortressGen g, long seed) {
         this.g = g;
         this.m = g.mountainShaper;
+        this.seed = seed;
         this.r = new Random(seed ^ 0x70B5L);
         this.th = g.theme.id;
         this.flat = "desert".equals(th);
@@ -68,31 +70,32 @@ final class VisitPass {
         towers();
         keep();
         hamlet();
+        new HermitPass(g, this, seed).run();   // l'ermite et son sentier : après le hameau, qu'ils contournent
         g.attach.removeIf(a -> carved.contains(k3(a.x(), a.y(), a.z())));   // liane ou bannière restée dans une ouverture
         g.attach.addAll(late);
     }
 
     // ─── Outils ───
 
-    private void air(int x, int y, int z) {
+    void air(int x, int y, int z) {
         g.put(x, y, z, null);
         carved.add(k3(x, y, z));
     }
 
-    private void hang(int x, int y, int z, BlockState s) { late.add(new FortressGen.Attach(x, y, z, s, false)); }
+    void hang(int x, int y, int z, BlockState s) { late.add(new FortressGen.Attach(x, y, z, s, false)); }
 
-    private boolean solid(int x, int y, int z) {
+    boolean solid(int x, int y, int z) {
         BlockState s = g.getAny(x, y, z);
         return s != null && s.isSolid();
     }
 
     /** Rien, ou une petite plante : on passe et on peut l'enlever. */
-    private boolean clear(int x, int y, int z) {
+    boolean clear(int x, int y, int z) {
         BlockState s = g.getAny(x, y, z);
         return s == null || !(s.getBlock() instanceof LiquidBlock) && (g.pass(s) == 1 || s.getBlock() instanceof SnowLayerBlock || s.getBlock() instanceof CarpetBlock);
     }
 
-    private BlockState lantern(boolean hanging) {
+    BlockState lantern(boolean hanging) {
         return b(g.theme.wallTorch().is(Blocks.SOUL_WALL_TORCH) ? Blocks.SOUL_LANTERN : Blocks.LANTERN).setValue(LanternBlock.HANGING, hanging);
     }
 
@@ -100,7 +103,7 @@ final class VisitPass {
         return barrel ? b(Blocks.BARREL).setValue(BarrelBlock.FACING, Direction.UP) : b(Blocks.CHEST).setValue(ChestBlock.FACING, face);
     }
 
-    private BlockState carpet() { return g.r("carpet"); }
+    BlockState carpet() { return g.r("carpet"); }
 
     // ─── 1. Tours et donjon ───
 
@@ -289,15 +292,15 @@ final class VisitPass {
 
     // ─── 2. Hameau ───
 
-    private int x0, z0, nx, nz;
-    private int[] surf;
-    private boolean[] walk;
+    int x0, z0, nx, nz;
+    int[] surf;
+    boolean[] walk;
     private Set<Long> dug;
 
-    private int I(int x, int z) { return x < x0 || z < z0 || x >= x0 + nx || z >= z0 + nz ? -1 : (x - x0) * nz + z - z0; }
+    int I(int x, int z) { return x < x0 || z < z0 || x >= x0 + nx || z >= z0 + nz ? -1 : (x - x0) * nz + z - z0; }
 
     /** Dernier bloc plein du sol naturel, ou {@link #NONE} (vide, bâtiment, liquide). */
-    private int surf(int x, int z) { int i = I(x, z); return i < 0 ? NONE : surf[i]; }
+    int surf(int x, int z) { int i = I(x, z); return i < 0 ? NONE : surf[i]; }
 
     /** Une place de maison : milieu du mur de façade, direction de la porte, profondeur, premier niveau d'air, coût du terrain. */
     private record Site(int x, int z, int dx, int dz, int f, double cost) {
@@ -339,7 +342,7 @@ final class VisitPass {
         for (long c : g.caveCells) dug.add(FortressGen.xz(BlockPos.getX(c), BlockPos.getZ(c)));
     }
 
-    private boolean banned(int x, int z) {
+    boolean banned(int x, int z) {
         if (x >= m.X0 - 9 && x <= m.XE + 9 && z >= m.Z0 - 9 && z <= m.ZE + 12 || g.flatAt(x, z)) return true;
         int[] b = g.gardenBox;
         if (b != null && x >= b[0] - 4 && x <= b[2] + 4 && z >= b[1] - 4 && z <= b[3] + 4) return true;
@@ -425,7 +428,7 @@ final class VisitPass {
 
     private Direction toU(Site s, int sign) { return Direction.fromDelta(-s.dz * sign, 0, s.dx * sign); }
 
-    private BlockState post(Direction.Axis a) { return p.post.hasProperty(RotatedPillarBlock.AXIS) ? p.post.setValue(RotatedPillarBlock.AXIS, a) : p.post; }
+    BlockState post(Direction.Axis a) { return p.post.hasProperty(RotatedPillarBlock.AXIS) ? p.post.setValue(RotatedPillarBlock.AXIS, a) : p.post; }
 
     /** Maison à colombages : pièce du bas, échelle, grenier sous le toit (terrasse et auvent dans le désert). */
     private void house(Site s, boolean barrel) {

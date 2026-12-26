@@ -145,6 +145,7 @@ public final class ConquestLives {
         }
         UUID id = p.getUUID();
         ConquestBonus.deathsHere++;
+        ConquestHermit.onDeath(p);   // 2.4 : quête « personne ne tombe »
         int left = lives(id);
         ConquestStandards.onLifeLost(p);
         boolean survivor = false;   // 2.2 : Survivant (Vétéran) remplacé par Sursis (le coup mortel est évité, aucune vie ne revient)

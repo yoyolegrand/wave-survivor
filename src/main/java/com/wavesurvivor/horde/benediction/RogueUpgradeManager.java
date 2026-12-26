@@ -326,6 +326,9 @@ public class RogueUpgradeManager {
         p.playNotifySound(SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1.0f, 1.0f);
     }
 
+    /** Un choix de bénédiction est en attente pour ce joueur. */
+    public static boolean choosing(UUID id) { return PENDING.containsKey(id); }
+
     public static void dropPending(UUID id) { PENDING.remove(id); }
 
     /** 2.2 — /ws benediction reopen : rouvre le menu en attente (fermé par Échap) avec les mêmes cartes. Faux s'il n'y en a pas. */

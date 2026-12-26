@@ -218,6 +218,7 @@ public final class ConquestRun {
         ConquestLair.begin(f);        // 2.3 : Repaire (passage secret, mini-boss)
         ConquestCave.begin(l, f);     // 2.4 : grotte secrète
         ConquestHouses.begin(l, f);   // 2.4 : tours, donjon et hameau visitables
+        ConquestHermit.begin(l, f);   // 2.4 : ermite de la montagne et sa quête
         // Blocs utilitaires du mod (statuettes du Séraphin, Forge de guerre) et tonneau de lapis de la salle d'enchantement
         for (int[] u : f.gen.utilities) {
             BlockPos p = f.world(u[0], u[1], u[2]);
@@ -284,6 +285,7 @@ public final class ConquestRun {
         ConquestLair.clear();
         ConquestCave.clear();
         ConquestHouses.clear();
+        ConquestHermit.clear(level(server));
         ConquestChests.clear();
         ConquestStandards.clearCrusaderBanners();
         fort = null;
@@ -344,6 +346,12 @@ public final class ConquestRun {
     private static ServerLevel level(MinecraftServer server) { return server == null ? null : server.getLevel(ConquestManager.DIM); }
 
     // ─── Géométrie ───
+
+    /** Étage en cours (−1 avant la première entrée, nombre d'étages au sommet). */
+    static int floorNow() { return floor; }
+
+    /** L'équipe n'est pas encore au sommet : l'ermite peut encore proposer sa quête. */
+    static boolean climbing() { return fort != null && floor < floors() && !bossSpawned; }
 
     private static int floors() { return fort == null ? 0 : fort.gen.floorsCount; }
 
@@ -501,6 +509,7 @@ public final class ConquestRun {
         ConquestLair.tick(l, team);
         ConquestCave.tick(l, team);
         ConquestHouses.tick(l, team);
+        ConquestHermit.tick(l, team);
         if (now % 20 == 0) hud(server, l);
         minimap(l, team);
     }
@@ -1916,7 +1925,7 @@ public final class ConquestRun {
             com.wavesurvivor.network.NetworkHandler.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p),
                     new com.wavesurvivor.network.ConquestHudPacket(true, title, obj, state, count[0], count[1],
                             ConquestLives.lives(id), ConquestLives.maxLives(id), ConquestLives.down(id), ConquestStandards.relief(p),
-                            ConquestLoot.worth(p)));
+                            ConquestLoot.worth(p), ConquestHermit.hud(), ConquestHermit.hudState()));
         }
         for (ServerBossEvent b : BARS.values()) b.removeAllPlayers();   // ancienne barre du haut (parties en cours)
         BARS.clear();
@@ -1983,6 +1992,11 @@ public final class ConquestRun {
     @SubscribeEvent
     public static void onInteractEntity(PlayerInteractEvent.EntityInteract e) {
         if (e.getEntity() instanceof ServerPlayer gp && ConquestGarden.interact(gp, e.getTarget())) {   // esprit égaré du jardin
+            e.setCanceled(true);
+            e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+            return;
+        }
+        if (e.getEntity() instanceof ServerPlayer hp && ConquestHermit.interact(hp, e.getTarget(), e.getHand())) {   // 2.4 : quête de l'ermite
             e.setCanceled(true);
             e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
             return;

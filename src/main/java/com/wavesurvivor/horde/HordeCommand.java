@@ -396,6 +396,34 @@ public class HordeCommand {
                                     for (var c : l) ctx.getSource().sendSuccess(() -> c, false);
                                     return l.size();
                                 }))
+                        // 2.4 — Ermite de la montagne : où est son camp ? Avec une quête et un thème : forteresse suivante avec cet ermite
+                        .then(Commands.literal("hermit").executes(ctx -> {
+                                    net.minecraft.core.BlockPos d = com.wavesurvivor.horde.conquest.ConquestHermit.where();
+                                    if (d == null) {
+                                        ctx.getSource().sendFailure(com.wavesurvivor.i18n.WSLang.c("conquest.hermit.cmd_none"));
+                                        return 0;
+                                    }
+                                    ctx.getSource().sendSuccess(() -> com.wavesurvivor.i18n.WSLang.c("conquest.hermit.cmd_ok", d.getX(), d.getY(), d.getZ()), false);
+                                    return 1;
+                                })
+                                .then(Commands.argument("quest", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                        .suggests((c, sb) -> net.minecraft.commands.SharedSuggestionProvider.suggest(HERMIT_QUESTS, sb))
+                                        .then(Commands.argument("theme", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                                .suggests((c, sb) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.List.of("stone", "nether", "frost", "desert", "rift", "ruins"), sb))
+                                                .executes(ctx -> {
+                                                    String q = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "quest");
+                                                    if (!HERMIT_QUESTS.contains(q)) {
+                                                        ctx.getSource().sendFailure(com.wavesurvivor.i18n.WSLang.c("conquest.hermit.cmd_quest", String.join(", ", HERMIT_QUESTS)));
+                                                        return 0;
+                                                    }
+                                                    com.wavesurvivor.horde.conquest.gen.FortressGen.forceHermit = q;
+                                                    if (q.equals("mine")) com.wavesurvivor.horde.conquest.gen.FortressGen.forceCave = "mine";
+                                                    try { return conquestNext(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "theme")); }
+                                                    finally {
+                                                        com.wavesurvivor.horde.conquest.gen.FortressGen.forceHermit = null;
+                                                        com.wavesurvivor.horde.conquest.gen.FortressGen.forceCave = null;
+                                                    }
+                                                }))))
                         .then(Commands.literal("nemesis")
                                 .executes(ctx -> {
                                     boolean ok = com.wavesurvivor.horde.conquest.ConquestNemesis.forceHere();
@@ -933,6 +961,8 @@ public class HordeCommand {
      * /ws info : ouvre le WaveInspectionScreen côté client.
      * Accessible à tous les joueurs (permission 0). Doit être exécutée en jeu par un joueur.
      */
+    private static final java.util.List<String> HERMIT_QUESTS = java.util.List.of("relics", "flawless", "timed", "mine");
+
     private static int conquestNext(CommandSourceStack src, String theme) {
         boolean ok = com.wavesurvivor.horde.conquest.ConquestManager.nextFortress(src.getServer(), theme);
         src.sendSuccess(() -> com.wavesurvivor.i18n.WSLang.c(ok ? "conquest.cmd_next" : "conquest.cmd_next_busy"), true);
