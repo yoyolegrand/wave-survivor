@@ -369,6 +369,23 @@ public class HordeCommand {
                                                     try { return conquestNext(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "theme")); }
                                                     finally { com.wavesurvivor.horde.conquest.gen.FortressGen.forceCave = null; }
                                                 }))))
+                        // 2.4 — Repaire : où est l'entrée ? Avec un thème : forteresse suivante avec un Repaire
+                        .then(Commands.literal("lair").executes(ctx -> {
+                                    net.minecraft.core.BlockPos d = com.wavesurvivor.horde.conquest.ConquestLair.mouthPos();
+                                    if (d == null) {
+                                        ctx.getSource().sendFailure(com.wavesurvivor.i18n.WSLang.c("conquest.lair.cmd_none"));
+                                        return 0;
+                                    }
+                                    ctx.getSource().sendSuccess(() -> com.wavesurvivor.i18n.WSLang.c("conquest.lair.cmd_ok", d.getX(), d.getY(), d.getZ()), false);
+                                    return 1;
+                                })
+                                .then(Commands.argument("theme", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                        .suggests((c, sb) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.List.of("stone", "nether", "frost", "desert", "rift", "ruins"), sb))
+                                        .executes(ctx -> {
+                                            com.wavesurvivor.horde.conquest.gen.FortressGen.forceLair = true;
+                                            try { return conquestNext(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "theme")); }
+                                            finally { com.wavesurvivor.horde.conquest.gen.FortressGen.forceLair = false; }
+                                        })))
                         .then(Commands.literal("nemesis")
                                 .executes(ctx -> {
                                     boolean ok = com.wavesurvivor.horde.conquest.ConquestNemesis.forceHere();

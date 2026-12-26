@@ -28,7 +28,7 @@ import java.util.Random;
 import java.util.UUID;
 
 /**
- * 2.3 — LE REPAIRE : passage secret creusé dans la montagne (1 forteresse de montagne sur 3, jamais la 1re ni une forteresse
+ * 2.3 — LE REPAIRE : passage secret creusé dans la montagne (1 forteresse de montagne sur 2, jamais la 1re ni une forteresse
  * de boss ; voir {@code FortressGen.lair()}). Une faille au pied d'une pente (un peu de vent et de poussière en sortent) mène par
  * un boyau à une salle en dôme. Le premier joueur qui y entre : le boyau se referme (grille), un élite renforcé (le plus fort du
  * pool, PV et dégâts de la chasse ×1,5, 2 compétences de plus) apparaît, barre de vie. Victoire : la grille se lève, roulette des
@@ -62,6 +62,13 @@ public final class ConquestLair {
     static void begin(ConquestFortress f) {
         clear();
         if (f.gen.lair != null) fort = f;
+    }
+
+    /** Entrée du Repaire de la forteresse en cours (commande de test), ou null. */
+    public static BlockPos mouthPos() {
+        if (fort == null) return null;
+        int[] m = fort.gen.lairMouth;
+        return fort.world(m[0], m[1], m[2]);
     }
 
     private static BlockPos center() { int[] c = fort.gen.lair; return fort.world(c[0], c[1], c[2]); }

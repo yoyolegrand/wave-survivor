@@ -477,8 +477,10 @@ public final class FortressGen {
     /** Annexe tirée pour la clairière du flanc est (« garden », « none »…). */
     public String annex;
 
-    // ─── 2.3 — Le Repaire : passage secret dans la montagne vers un mini-boss (1 forteresse de montagne sur 3) ───
+    // ─── 2.3 — Le Repaire : passage secret dans la montagne vers un mini-boss (1 forteresse de montagne sur 2) ───
 
+    /** Repaire imposé pour les tests. */
+    public static boolean forceLair;
     /** Salle du Repaire {cx, y du sol des pieds, cz, rayon} (null = pas de Repaire). */
     public int[] lair;
     /** Entrée du boyau, côté extérieur {x, y des pieds, z}. */
@@ -506,18 +508,23 @@ public final class FortressGen {
     private MountainShaper.Flat mountainFlat;
 
     /**
-     * Cherche une place dans la montagne (creuse : on construit nos propres parois) : une salle en dôme de rayon 7 sous au moins
-     * 10 blocs de montagne, loin de la forteresse, puis un boyau de 2 × 3 en ligne droite jusqu'au pied d'une pente (l'entrée
+     * Cherche une place dans la montagne (creuse : on construit nos propres parois) : une salle en dôme de rayon 9 (sinon 8, sinon 7) sous
+     * assez de montagne, loin de la forteresse, puis un boyau de 2 × 3 en ligne droite jusqu'au pied d'une pente (l'entrée
      * finit en faille à ciel ouvert là où la montagne est basse). Tirage dérivé : le plan de la forteresse ne change pas.
      */
     private void lair() {
         MountainShaper m = mountainShaper;
-        if (m == null || boss || n < 2) return;
+        if (m == null || boss || n < 2 && !forceLair) return;
         Random r = new Random(facadeSeed ^ 0x1A12E5L);
-        if (r.nextInt(3) != 0) return;
+        if (!r.nextBoolean() && !forceLair) return;
+        for (int wide = 1; wide >= 0; wide--)   // d'abord une entrée bien dégagée, loin du vide et du château
+            for (int R = 9; R >= 7; R--) if (lair(m, r, R, R == 9 ? 8 : 7, wide == 1)) return;
+    }
+
+    /** Repaire de rayon {@code R} et de hauteur {@code H} ; faux si aucune place. */
+    private boolean lair(MountainShaper m, Random r, int R, int H, boolean wide) {
         Floor f0 = floors.get(0);
         int X0 = cellX(f0.ox), XE = cellX(f0.ox + f0.w) - 1, Z0 = cellZ(f0.oz), ZE = cellZ(f0.oz + f0.h) - 1;
-        final int R = 7, H = 7;
         java.util.function.BiPredicate<Integer, Integer> banned = (x, z) -> (x >= X0 - 10 && x <= XE + 10 && z >= Z0 - 10 && z <= ZE + 12)
                 || (mountainFlat != null && mountainFlat.test(x, z)) || (gardenBox != null && x >= gardenBox[0] - 3 && x <= gardenBox[2] + 3 && z >= gardenBox[1] - 3 && z <= gardenBox[3] + 3);
         List<int[]> cand = new ArrayList<>();
@@ -553,11 +560,17 @@ public final class FortressGen {
                     int x = (int) Math.floor(cx + 0.5 + ux * s), z = (int) Math.floor(cz + 0.5 + uz * s);
                     if (m.depth(x, z) < 3 || m.top(x, z) > 1) ground = false;
                 }
+                if (wide) for (double s = exit; s <= exit + 8 && ground; s += 1)
+                    for (int w = -4; w <= 4 && ground; w += 2) {
+                        int x = (int) Math.floor(cx + 0.5 + ux * s - uz * w), z = (int) Math.floor(cz + 0.5 + uz * s + ux * w);
+                        if (m.depth(x, z) < 2 || Math.abs(w) <= 2 && m.top(x, z) > 2 || banned.test(x, z)) ground = false;
+                    }
                 if (!ground) continue;
                 carveLair(cx, cz, R, H, ux, uz, exit, r);
-                return;
+                return true;
             }
         }
+        return false;
     }
 
     private void carveLair(int cx, int cz, int R, int H, double ux, double uz, double exit, Random r) {
@@ -609,14 +622,10 @@ public final class FortressGen {
             double d = Math.hypot(p[0] - cx, p[2] - cz);
             if (d > R + 0.3 && d <= R + 1.8 && p[1] <= G + 2) lairGate.add(p);
         }
-        // Décor : arène de pierre au centre, 4 braseros, toiles dans le boyau
-        for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) if (dx * dx + dz * dz <= 10) put(cx + dx, G - 1, cz + dz, r("floor2"));
-        for (int[] d : new int[][]{{R - 2, 0}, {-(R - 2), 0}, {0, R - 2}, {0, -(R - 2)}}) put(cx + d[0], G, cz + d[1], r("campfire"));
-        for (int k = 0; k < 3; k++) {
-            double s = R + 3 + r.nextDouble() * Math.max(1, exit - R - 6);
-            int x = (int) Math.floor(cx + 0.5 + ux * s), z = (int) Math.floor(cz + 0.5 + uz * s);
-            if (inside.contains(key.apply(x).apply(G + 2).apply(z)) && G - 1 + m.top(x, z) > G + 3) put(x, G + 2, z, Blocks.COBWEB.defaultBlockState());
-        }
+        // Décor du thème et entrée marquée
+        java.util.Set<Long> cells = new java.util.HashSet<>();
+        for (long kk : inside) { int[] p = dec.apply(kk); cells.add(net.minecraft.core.BlockPos.asLong(p[0], p[1], p[2])); }
+        new LairPass(this, cx, cz, R, ux, uz, exit, cells, r).run();
         lair = new int[]{cx, G, cz, R};
         lairMouth = new int[]{(int) Math.floor(cx + 0.5 + ux * exit), G, (int) Math.floor(cz + 0.5 + uz * exit)};
     }
@@ -1405,7 +1414,7 @@ public final class FortressGen {
         java.util.Set<Long> in = new java.util.HashSet<>();
         for (int[] c : cells) in.add(xz(c[0], c[1]));
         for (int[] c : cells) {
-            boolean closed = true;   // bassin fermé : chaque voisin est du bassin ou du sol (la lave ne déborde pas)
+            boolean closed = !emptyAny(c[0], G - 2, c[1]);   // bassin fermé : fond plein, et chaque voisin est du bassin ou du sol (la lave ne déborde pas)
             for (int[] o : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}})
                 if (!in.contains(xz(c[0] + o[0], c[1] + o[1])) && emptyAny(c[0] + o[0], G - 1, c[1] + o[1])) closed = false;
             setAny(c[0], G - 1, c[1], closed ? pool : stream);
@@ -1677,7 +1686,7 @@ public final class FortressGen {
         if (model != null) {   // 2.3 : usure des façades (neige, stalactites, lianes, veines)
             Floor f0 = floors.get(0);
             new LivingPass(this, facadeSeed).weather(cellX(f0.ox) - 8, cellX(f0.ox + f0.w) + 7, cellZ(f0.oz) - 8, cellZ(f0.oz + f0.h) + 7);
-            lair();   // 2.3 : Repaire (passage secret et mini-boss), 1 fois sur 3
+            lair();   // 2.3 : Repaire (passage secret et mini-boss), 1 fois sur 2
             if (!boss && (n >= 2 || forceCave != null)) new CavePass(this, facadeSeed).run();   // 2.4 : grotte secrète derrière un mur fissuré, 1 fois sur 3
         }
         if (lift != null) box(lift[0] - 1, lift[3] + 1, lift[1] - 1, lift[0] + 1, lift[3] + 1, lift[1] + 1, null);   // ni neige ni tapis sur le plateau du haut

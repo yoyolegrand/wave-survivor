@@ -17,6 +17,7 @@
 - 🛗 **Runic lift to the summit**: the last staircase is gone. Once the final floor is complete, a column of light wakes up in a rune cage: step in and it carries the whole team up to the Boss arena, then the floor closes behind you. After the victory, sneak on the runes to go back down.
 - 🎬 **The Boss makes an entrance**: at the summit, the camera leaves your eyes, the Boss drops from the sky in front of it, roars and answers his first taunt. It also plays in the dedicated Boss arenas, and you can still hold Sneak to skip it.
 - ⛏ **Secret caves**: about one mountain fortress in three hides a large cave behind a cracked wall on the ground floor. Feel the draft, blow the wall open with a Breach Charge, and you may find an **abandoned mine** (ores you can really mine, in limited quantity), a **forest cave** (a healing spring and honey, no monsters), a **forgotten forge** (repairs all your gear and strengthens the item you hold, once per player) or an **underground lake** (a chest at the bottom of the water). Every cave holds a secret-room chest.
+- 💀 **Lairs worth finding**: one mountain fortress in two now hides a Lair (it was one in three), with a bigger chamber. Each theme has its own den: an ogre's den in stone, a frozen den, an ember nest in the Nether, a looted tomb in the desert, a web nest in the ruins and a sculk nest in the Rift, with giant ribs or spikes, trophies and a nest. The entrance is marked by two posts, one with a skull and one with a lantern, and lanterns light the tunnel.
 - 🕊 **Grace and Taint rooms**: carved pillars in every corner, a ring around the statue and a large relief on the walls without a door: a winged seraph for Grace, a horned demon for Taint.
 - 📚 **Library**: the low shelves by the door now have side cabinets, plants, candles, skulls and hangings above them.
 - 🗼 **Summit keep**: turrets on all four corners, and windows, pilasters and ledges on every side, not just the front.
@@ -31,7 +32,7 @@
 - 🪨 Small chunks of ground no longer float next to the edge of the islands.
 - ⛰ The edge of the islands now thins out towards the void, with hollows and small rock tips, instead of dropping in a straight wall (garden side included).
 - 🌸 **Rift**: chorus plants no longer break apart and litter the island with fruit.
-- 🌋 **Nether**: lava niches opened by a neighboring room no longer leak.
+- 🌋 **Nether**: lava niches opened by a neighboring room no longer leak, and neither does the lava pool at the foot of the pyramid fortresses.
 - 🚶 The path to the garden is always connected to the main gate.
 - ⛰ **Conquest cliff fortresses**: the scree on the sides of the façade no longer ends in a tall, hollow sheet of rock in the courtyard or at the start of the garden path; it now slopes gently down to the ground, without steep steps on the flanks.
 
