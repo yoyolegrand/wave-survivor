@@ -1,5 +1,5 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "wavesurvivor:item/depths_compass/held",
   "textures": {
     "layer0": "wavesurvivor:item/depths_compass/depths_compass_05"
   }

@@ -195,7 +195,7 @@ public final class ConquestTaunt {
             for (ServerPlayer p : l.players()) if (WATCH.contains(p.getUUID())) free(p, false);
             WATCH.clear();
         }
-        if (!(l.getEntity(actor) instanceof LivingEntity e)) {
+        if (!((actor == null ? null : l.getEntity(actor)) instanceof LivingEntity e)) {
             if (t > at(END)) clear(l.getServer());
             return;
         }
@@ -224,9 +224,8 @@ public final class ConquestTaunt {
         if (!walks && t >= at(WALK) + 6 || e.getZ() <= exitZ + 0.01 || t > at(END) + 60) {
             l.sendParticles(ParticleTypes.LARGE_SMOKE, e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 60, 0.7, e.getBbHeight() / 3, 0.7, 0.02);
             e.discard();
-            actor = null;
+            actor = null;   // parti avant la fin de la scène : les joueurs sont libérés à l'heure prévue
             if (t > at(END)) clear(l.getServer());
-            else actor = new UUID(0, 0);   // parti avant la fin de la scène : les joueurs sont libérés à l'heure prévue
         }
     }
 
