@@ -29,6 +29,7 @@ import java.util.UUID;
 
 /**
  * 2.4 — Règles des lieux visitables (terrain : {@code gen/VisitPass}) : tours de façade, donjon du sommet, maisons et ruines du hameau.
+ * Bâtiments des toits et repaire du Boss (gen/RoofVisit) : même règle, derrière leur propre grille.
  * Un coffre (butin par joueur) ou un tonneau de vivres dans chacun. Un à trois monstres apparaissent au premier joueur qui entre ; ils ne
  * comptent pas dans l'objectif de l'étage. La grille entre l'arène et le donjon se lève quand le Boss est vaincu ; avant cela, on ne
  * rejoint le donjon qu'en escaladant la montagne.
@@ -59,6 +60,12 @@ public final class ConquestHouses {
         clear();
         if (f.gen.visits.isEmpty()) return;
         fort = f;
+        for (int[] c : f.gen.looseBarrels) {   // tonneaux oubliés dans les bâtiments des toits
+            BlockPos p = at(c);
+            if (!(l.getBlockEntity(p) instanceof Container ct)) continue;
+            ConquestLoot.fill(ct, f.n, ConquestLoot.Chest.BARREL, RNG);
+            ConquestChests.track(ct, p, ConquestLoot.Chest.BARREL, f.n, false);
+        }
         for (FortressGen.Visit v : f.gen.visits) {
             BlockPos p = at(v.chest());
             if (!(l.getBlockEntity(p) instanceof Container ct)) continue;
@@ -92,7 +99,11 @@ public final class ConquestHouses {
     static void tick(ServerLevel l, List<ServerPlayer> team) {
         if (fort == null) return;
         ticks++;
-        if (!gateOpen && ConquestRun.summitCleared() && !fort.gen.keepGate.isEmpty()) openGate(l, team);
+        if (!gateOpen && ConquestRun.summitCleared()) {
+            gateOpen = true;
+            raise(l, team, fort.gen.keepGate, "conquest.house.gate");
+            raise(l, team, fort.gen.roofGate, "conquest.house.roof_gate");
+        }
         List<FortressGen.Visit> vs = fort.gen.visits;
         for (ServerPlayer p : team)
             for (int i = 0; i < vs.size(); i++) {
@@ -105,16 +116,16 @@ public final class ConquestHouses {
         if (ticks % 4 == 0) leash(l);
     }
 
-    private static void openGate(ServerLevel l, List<ServerPlayer> team) {
-        gateOpen = true;
-        for (int[] c : fort.gen.keepGate) {
+    private static void raise(ServerLevel l, List<ServerPlayer> team, List<int[]> gate, String msg) {
+        if (gate.isEmpty()) return;
+        for (int[] c : gate) {
             BlockPos p = at(c);
             if (!l.getBlockState(p).is(Blocks.IRON_BARS)) continue;
             l.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
             l.sendParticles(ParticleTypes.CLOUD, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 4, 0.2, 0.3, 0.2, 0.01);
         }
-        l.playSound(null, at(fort.gen.keepGate.get(0)), SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1.5f, 0.6f);
-        for (ServerPlayer p : team) p.sendSystemMessage(WSLang.c("conquest.house.gate"));
+        l.playSound(null, at(gate.get(0)), SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1.5f, 0.6f);
+        for (ServerPlayer p : team) p.sendSystemMessage(WSLang.c(msg));
     }
 
     /** Premier joueur dans un lieu : un à trois habitants, assez petits pour y tenir. */

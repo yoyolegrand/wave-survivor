@@ -94,6 +94,9 @@ public final class ConquestCave {
     /** Bas du mur fissuré qui cache la grotte (null = pas de grotte dans cette forteresse). */
     public static BlockPos doorPos() { return fort == null ? null : at(fort.gen.caveDoor); }
 
+    /** Entrée à trouver (Boussole des profondeurs) : null sans grotte ou une fois que quelqu'un y est entré. */
+    static BlockPos toFind() { return awake ? null : doorPos(); }
+
     /** Au moins un minerai de la mine a été extrait. */
     static boolean minedSome() { return fort != null && oresLeft < fort.gen.caveOres.size(); }
 
@@ -116,11 +119,38 @@ public final class ConquestCave {
             if (SEEN.add(p.getUUID())) welcome(l, p);
             if (!awake) wake(l);
             if ("forest".equals(fort.gen.cave)) spring(l, p);
+            if ("mine".equals(fort.gen.cave) && RNG.nextInt(6) == 0) {   // la mine travaille : poussière qui tombe de la voûte, bois qui grince
+                l.sendParticles(ParticleTypes.WHITE_ASH, p.getX() + RNG.nextInt(9) - 4, p.getY() + 4, p.getZ() + RNG.nextInt(9) - 4, 24, 0.7, 0.4, 0.7, 0.01);
+                if (RNG.nextInt(5) == 0) l.playSound(null, p.blockPosition().offset(RNG.nextInt(13) - 6, 4, RNG.nextInt(13) - 6), RNG.nextBoolean() ? SoundEvents.WOOD_STEP : SoundEvents.CHAIN_STEP, SoundSource.AMBIENT, 0.7f, 0.5f);
+            }
         }
         if (ticks % 4 == 0) leash(l);
+        if (awake && ticks % 2 == 0) mood(l);
         if ("forest".equals(fort.gen.cave) && ticks % 2 == 0) {
             BlockPos h = at(fort.gen.caveHeart);
             if (l.hasNearbyAlivePlayer(h.getX(), h.getY(), h.getZ(), 24)) l.sendParticles(ParticleTypes.HAPPY_VILLAGER, h.getX() + 0.5, h.getY() + 1.2, h.getZ() + 0.5, 3, 1.4, 0.3, 1.4, 0);
+        }
+    }
+
+    /** Vie de la grotte autour du joueur : rayon de lumière sur la source, embruns des cascades, fumée et ronflement du foyer. */
+    private static void mood(ServerLevel l) {
+        String k = fort.gen.cave;
+        if ("mine".equals(k)) return;
+        BlockPos h = at("lake".equals(k) ? fort.gen.caveAt : fort.gen.caveHeart);
+        if (!l.hasNearbyAlivePlayer(h.getX(), h.getY(), h.getZ(), 26)) return;
+        if ("forest".equals(k)) l.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1f, 0.93f, 0.62f), 0.7f), h.getX() + 0.5, h.getY() + 6, h.getZ() + 0.5, 14, 0.8, 2.8, 0.8, 0);
+        if ("forge".equals(k)) {
+            l.sendParticles(ParticleTypes.LAVA, h.getX() + 0.5 + fort.gen.caveDoor[3] * 0.8, h.getY() + 1.6, h.getZ() + 0.5 + fort.gen.caveDoor[4] * 0.8, 2, 0.6, 0.4, 0.6, 0);
+            l.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, h.getX() + 0.5 + fort.gen.caveDoor[3] * 0.9, h.getY() + 6.5, h.getZ() + 0.5 + fort.gen.caveDoor[4] * 0.9, 1, 0.5, 0.2, 0.5, 0.005);
+            if (ticks % 8 == 0) l.playSound(null, h, SoundEvents.BLASTFURNACE_FIRE_CRACKLE, SoundSource.AMBIENT, 1.4f, 0.6f);
+        }
+        boolean lava = "forge".equals(k);
+        int n = 0;
+        for (int[] f : fort.gen.falls) {   // pied des chutes
+            if (f[1] != com.wavesurvivor.horde.conquest.gen.FortressGen.G + 1 || !fort.gen.caveCells.contains(BlockPos.asLong(f[0], f[1], f[2]))) continue;
+            BlockPos p = at(f);
+            l.sendParticles(lava ? ParticleTypes.SMOKE : ParticleTypes.CLOUD, p.getX() + 0.5, p.getY() + 0.2, p.getZ() + 0.5, 2, 0.5, 0.1, 0.5, 0.01);
+            if (n++ == 0 && !lava && ticks % 4 == 0) l.playSound(null, p, SoundEvents.WATER_AMBIENT, SoundSource.AMBIENT, 0.9f, 0.9f);
         }
     }
 

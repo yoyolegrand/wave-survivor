@@ -343,6 +343,10 @@ public class NetworkHandler {
         CHANNEL.registerMessage(id++, HearthHudPacket.class, HearthHudPacket::encode, HearthHudPacket::decode, HearthHudPacket::handle);
         // 2.4 — Provocation du Boss à l'arrivée sur une île de la Conquête (S→C)
         CHANNEL.registerMessage(id++, TauntCinePacket.class, TauntCinePacket::encode, TauntCinePacket::decode, TauntCinePacket::handle);
+        // 2.4 — Ermite de la montagne : dialogue (S→C), quête acceptée (C→S), bannière d'annonce (S→C)
+        CHANNEL.registerMessage(id++, HermitPackets.Dialog.class, HermitPackets.Dialog::encode, HermitPackets.Dialog::decode, HermitPackets.Dialog::handle);
+        CHANNEL.registerMessage(id++, HermitPackets.Accept.class, HermitPackets.Accept::encode, HermitPackets.Accept::decode, HermitPackets.Accept::handle);
+        CHANNEL.registerMessage(id++, HermitPackets.Banner.class, HermitPackets.Banner::encode, HermitPackets.Banner::decode, HermitPackets.Banner::handle);
 
         WaveSurvivorMod.LOGGER.info("[Network] Channel 'main' enregistré (protocol v{}, {} packets)",
                 PROTOCOL_VERSION, id);

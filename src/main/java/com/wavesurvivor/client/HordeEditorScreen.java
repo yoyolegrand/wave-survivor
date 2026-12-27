@@ -3510,7 +3510,7 @@ public class HordeEditorScreen extends Screen {
     private void conqChances(JsonObject c, int x, int y) {
         JsonObject all = HordeJson.obj(c, "chestChances");
         String[] kinds = com.wavesurvivor.horde.conquest.ConquestLoot.CHEST_KINDS, keys = com.wavesurvivor.horde.conquest.ConquestLoot.CHANCE_KEYS;
-        int lw = 90, cw = Math.max(52, (W - 24 - lw) / keys.length);
+        int lw = 90, cw = Math.max(44, (W - 24 - lw) / keys.length);
         for (int j = 0; j < keys.length; j++) label(x + lw + j * cw, y, "§7" + fitText(t("ui.conq.chance." + keys[j]), cw - 4));
         y += 14;
         for (int i = 0; i < kinds.length; i++) {

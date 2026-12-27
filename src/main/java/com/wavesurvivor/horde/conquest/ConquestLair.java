@@ -71,6 +71,9 @@ public final class ConquestLair {
         return fort.world(m[0], m[1], m[2]);
     }
 
+    /** Entrée à trouver (Boussole des profondeurs) : null sans Repaire ou une fois son gardien vaincu. */
+    static BlockPos toFind() { return st == St.DONE ? null : mouthPos(); }
+
     private static BlockPos center() { int[] c = fort.gen.lair; return fort.world(c[0], c[1], c[2]); }
 
     private static boolean inChamber(Entity e, double extra) {

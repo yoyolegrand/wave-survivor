@@ -46,6 +46,11 @@ public class ClientModEvents {
                     new net.minecraft.resources.ResourceLocation("angle"),
                     new net.minecraft.client.renderer.item.CompassItemPropertyFunction((level, stack, entity) ->
                             com.wavesurvivor.horde.conquest.ConquestConsumableItem.lootTarget(stack)));
+            // 2.4 — Boussole des profondeurs : Repaire et grotte secrète
+            net.minecraft.client.renderer.item.ItemProperties.register(com.wavesurvivor.registry.ModItems.DEPTHS_COMPASS.get(),
+                    new net.minecraft.resources.ResourceLocation("angle"),
+                    new net.minecraft.client.renderer.item.CompassItemPropertyFunction((level, stack, entity) ->
+                            com.wavesurvivor.horde.conquest.DepthsCompassItem.needle(stack)));
             net.minecraft.client.renderer.item.ItemProperties.register(com.wavesurvivor.registry.ModItems.VESTIGE_COMPASS.get(),
                     new net.minecraft.resources.ResourceLocation("angle"),
                     new net.minecraft.client.renderer.item.CompassItemPropertyFunction((level, stack, entity) -> VestigeClient.target));
@@ -80,6 +85,7 @@ public class ClientModEvents {
         event.registerAboveAll("ws_event_feed", EventFeedOverlay.INSTANCE);
         event.registerAboveAll("ws_threat_bar", ThreatBarOverlay.INSTANCE);   // 2.3 : menace des villages
         event.registerAboveAll("ws_recall_stone", RecallStoneOverlay.INSTANCE);   // 2.3 : Pierre de rappel (barre de progression)
+        event.registerAboveAll("ws_quest_banner", QuestBannerOverlay.INSTANCE);   // 2.4 : annonce des quêtes de l'ermite
         event.registerAboveAll("ws_conquest_minimap", ConquestMinimap.INSTANCE);   // 2.2 : carte de l'étage (sous le fil)
     }
 

@@ -386,6 +386,23 @@ public class HordeCommand {
                                             try { return conquestNext(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "theme")); }
                                             finally { com.wavesurvivor.horde.conquest.gen.FortressGen.forceLair = false; }
                                         })))
+                        // 2.4 — Crypte : où est le mausolée ? Avec un thème : forteresse suivante avec une crypte
+                        .then(Commands.literal("crypt").executes(ctx -> {
+                                    net.minecraft.core.BlockPos d = com.wavesurvivor.horde.conquest.ConquestCrypt.doorPos();
+                                    if (d == null) {
+                                        ctx.getSource().sendFailure(com.wavesurvivor.i18n.WSLang.c("conquest.crypt.cmd_none"));
+                                        return 0;
+                                    }
+                                    ctx.getSource().sendSuccess(() -> com.wavesurvivor.i18n.WSLang.c("conquest.crypt.cmd_ok", d.getX(), d.getY(), d.getZ()), false);
+                                    return 1;
+                                })
+                                .then(Commands.argument("theme", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                        .suggests((c, sb) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.List.of("stone", "nether", "frost", "desert", "rift", "ruins"), sb))
+                                        .executes(ctx -> {
+                                            com.wavesurvivor.horde.conquest.gen.FortressGen.forceCrypt = true;
+                                            try { return conquestNext(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "theme")); }
+                                            finally { com.wavesurvivor.horde.conquest.gen.FortressGen.forceCrypt = false; }
+                                        })))
                         // 2.4 — Lieux visitables (tours, donjon, maisons, ruines) : liste des portes, cliquer pour s'y rendre
                         .then(Commands.literal("houses").executes(ctx -> {
                                     var l = com.wavesurvivor.horde.conquest.ConquestHouses.doors();

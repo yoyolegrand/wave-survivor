@@ -79,6 +79,12 @@ public final class MountainShaper {
 
     public int depth(int x, int z) { return x < xmin || x > xmax || z < zmin || z > zmax ? 0 : DEP[I(x, z)]; }
 
+    /** Dessous de l'île renflé après coup (crypte). */
+    void deepen(int x, int z, int d) {
+        if (x < xmin || x > xmax || z < zmin || z > zmax || DEP[I(x, z)] <= 0) return;
+        DEP[I(x, z)] = (short) Math.max(DEP[I(x, z)], d);
+    }
+
     /** Colonne retirée après coup (miette détachée par l'érosion) : elle ne fait plus partie de la montagne. */
     void erase(int x, int z) {
         if (x < xmin || x > xmax || z < zmin || z > zmax) return;

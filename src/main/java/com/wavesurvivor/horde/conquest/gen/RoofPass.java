@@ -35,6 +35,14 @@ final class RoofPass {
 
     /** Balcon : {x, y du sol + 1, z où se tient le Boss, z de l'arche, z au fond du passage}, ou null. */
     int[] balcony;
+    /** Un corps de bâtiment posé : emprise des murs, premier bloc d'air, longueur le long de x, sur le toit du haut. */
+    record House(int x0, int z0, int x1, int z1, int yb, boolean along, boolean top) { }
+    /** Bâtiments à rendre visitables ({@link RoofVisit}). */
+    final List<House> houses = new ArrayList<>();
+    /** Pavillon du Boss : {x de l'axe, premier bloc d'air, z du mur du fond, sol du toit}, ou null. */
+    int[] den;
+    /** Grandes tours : {x, z, rayon × 10, haut}. */
+    final List<int[]> towers = new ArrayList<>();
 
     private boolean noble;
     private int x0, z0, nx, nz, yt;
@@ -276,6 +284,7 @@ final class RoofPass {
         take(bx - 6, zb, bx + 6, z0 + nz - 1, 3);
         for (int x = bx - 2; x <= bx + 2; x++) for (int z = z0; z < zb; z++) if (in(x, z) && mask[I(x, z)] && lift == 0) lane.add(x * 100000L + z);
         balcony = new int[]{bx, yb, bz + 1, zw, zi + 1};
+        den = new int[]{bx, yb, zb, yt};
     }
 
     /** Colonnes du masque libres (sans la marge du chemin de ronde). */
@@ -299,6 +308,7 @@ final class RoofPass {
             k++;
             if (!free(c[0] - R - 1, c[1] - R - 1, c[0] + R + 1, c[1] + R + 1)) continue;
             g.roofTower(c[0], c[1], R - 0.4, yt + 1, yt + h, 40 + k);
+            towers.add(new int[]{c[0], c[1], (int) Math.round((R - 0.4) * 10), yt + h});
             take(c[0] - R, c[1] - R, c[0] + R, c[1] + R, 2);
         }
     }
@@ -338,7 +348,8 @@ final class RoofPass {
         int w = Math.min(p[2] - p[0], p[3] - p[1]) + 1, l = Math.max(p[2] - p[0], p[3] - p[1]) + 1;
         take(p[0], p[1], p[2], p[3], w >= 9 ? 3 : 2);
         int yb = yt + 1, low = top ? 3 : 2;
-        if (flat) { terraceHouse(p, along, yb + low + 1 + r.nextInt(3)); return; }
+        if (flat) { terraceHouse(p, along, yb + low + 1 + r.nextInt(3), top); return; }
+        houses.add(new House(p[0], p[1], p[2], p[3], yb, along, top));
         List<Comp> cs = new ArrayList<>();
         // Sections de hauteurs différentes le long du faîte : le toit n'est jamais d'une seule ligne
         int parts = l >= 25 ? 3 : l >= 17 ? 2 : 1, a = along ? p[0] : p[1], prev = -1;
@@ -537,12 +548,13 @@ final class RoofPass {
 
     private static final Block[][] CLOTH = {{Blocks.ORANGE_WOOL, Blocks.WHITE_WOOL}, {Blocks.CYAN_WOOL, Blocks.WHITE_WOOL}, {Blocks.RED_WOOL, Blocks.YELLOW_WOOL}};
 
-    private void terraceHouse(int[] p, boolean along, int y1) {
+    private void terraceHouse(int[] p, boolean along, int y1, boolean roofTop) {
         int l = along ? p[2] - p[0] + 1 : p[3] - p[1] + 1, w = along ? p[3] - p[1] + 1 : p[2] - p[0] + 1, parts = l >= 23 ? 3 : l >= 13 ? 2 : 1, a = along ? p[0] : p[1];
         int dome = r.nextInt(parts);
         for (int k = 0; k < parts; k++) {
             int b = k == parts - 1 ? along ? p[2] : p[3] : a + l / parts - 1;
             int ax = along ? a : p[0], az = along ? p[1] : a, bx = along ? b : p[2], bz = along ? p[3] : b;
+            houses.add(new House(ax, az, bx, bz, yt + 1, bx - ax >= bz - az, roofTop));   // chaque corps a ses quatre murs
             int top = y1 + (k == dome ? 2 : r.nextInt(3)), cx = (ax + bx) / 2, cz = (az + bz) / 2;
             for (int x = ax; x <= bx; x++) for (int z = az; z <= bz; z++) {
                 boolean ex = x == ax || x == bx, ez = z == az || z == bz;

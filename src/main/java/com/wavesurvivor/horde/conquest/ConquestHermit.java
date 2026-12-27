@@ -4,6 +4,9 @@ import com.wavesurvivor.horde.benediction.RogueUpgradeManager;
 import com.wavesurvivor.horde.conquest.gen.FortressGen;
 import com.wavesurvivor.horde.merchant.WsVillagers;
 import com.wavesurvivor.i18n.WSLang;
+import com.wavesurvivor.network.EventFeedPacket;
+import com.wavesurvivor.network.HermitPackets;
+import com.wavesurvivor.network.NetworkHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -26,6 +29,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.network.PacketDistributor;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -39,8 +43,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * 2.4 — L'ermite de la montagne (terrain : {@code gen/HermitPass}). Clic droit : il propose une quête ; un second clic l'accepte pour toute
- * l'équipe. Quatre quêtes, toujours facultatives : retrouver trois reliques cachées dans les salles, vaincre le Boss sans qu'aucun joueur
+ * 2.4 — L'ermite de la montagne (terrain : {@code gen/HermitPass}). Clic droit : une fenêtre de dialogue s'ouvre, avec sa quête et un
+ * bouton pour l'accepter au nom de l'équipe. Quatre quêtes, toujours facultatives : retrouver trois reliques cachées dans les salles, vaincre le Boss sans qu'aucun joueur
  * ne meure, le vaincre avant la fin d'un temps, rapporter un minerai de la mine abandonnée. Quête remplie et Boss vaincu : un coffre
  * (butin par joueur) apparaît près du Monolithe, avec des Sceaux de conquête et une bénédiction rare au moins pour chacun.
  */
@@ -65,9 +69,8 @@ public final class ConquestHermit {
     /** Reliques restantes : place → rang dans {@link #RELICS} ; entité affichée. */
     private static final Map<BlockPos, Integer> HIDDEN = new HashMap<>();
     private static final Map<BlockPos, UUID> SHOWN = new HashMap<>();
-    /** Joueurs qui ont déjà entendu la proposition : instant du clic (évite d'accepter sur un double-clic). */
-    private static final Map<UUID, Long> OFFERED = new HashMap<>();
-    private static final Set<UUID> HINTED = new HashSet<>(), BLESS = new HashSet<>();
+    /** Joueurs qui l'ont déjà rencontré (salut dit une seule fois), prévenus du sentier, en attente de leur bénédiction. */
+    private static final Set<UUID> MET = new HashSet<>(), HINTED = new HashSet<>(), BLESS = new HashSet<>();
 
     static void clear(ServerLevel l) {
         if (l != null) {
@@ -84,7 +87,7 @@ public final class ConquestHermit {
         chest = null;
         HIDDEN.clear();
         SHOWN.clear();
-        OFFERED.clear();
+        MET.clear();
         HINTED.clear();
         BLESS.clear();
     }
@@ -133,48 +136,94 @@ public final class ConquestHermit {
 
     // ─── Dialogue ───
 
-    private static void say(ServerPlayer p, String key, Object... args) {
-        p.sendSystemMessage(WSLang.c("conquest.hermit.says", WSLang.t(key, args)));
-    }
-
-    private static void sayAll(ServerLevel l, String key, Object... args) {
-        for (ServerPlayer p : l.players()) if (ConquestManager.member(p.getUUID())) say(p, key, args);
-    }
-
     private static int minutes() { return fort.gen.floorsCount >= 3 ? 4 : 3; }
+
+    private static int seals() { return 4 + fort.n / 2; }
+
+    private static String key(String end) { return "conquest.hermit." + quest() + end; }
+
+    private static List<ServerPlayer> members(ServerLevel l) { return l.players().stream().filter(p -> ConquestManager.member(p.getUUID())).toList(); }
+
+    /** Ce que l'ermite répond en ce moment (hors premier salut). */
+    private static String speech() {
+        return switch (st) {
+            case IDLE -> WSLang.t(ConquestRun.climbing() ? key(".offer") : "conquest.hermit.late", minutes());
+            case ACTIVE -> WSLang.t(key(carried ? ".back" : ".wait"), minutes(), HIDDEN.size());
+            case DONE -> WSLang.t(rewarded || ConquestRun.summitCleared() ? "conquest.hermit.farewell" : "conquest.hermit.done_wait");
+            case FAILED -> WSLang.t("conquest.hermit.failed");
+        };
+    }
+
+    /** Avancement affiché sur la fiche de quête. */
+    private static String progress() {
+        return switch (st) {
+            case IDLE -> "";
+            case DONE -> WSLang.t("conquest.hermit.ui.done");
+            case FAILED -> WSLang.t("conquest.hermit.ui.failed");
+            case ACTIVE -> switch (quest()) {
+                case "relics" -> WSLang.t("conquest.hermit.ui.relics", total - HIDDEN.size(), total);
+                case "flawless" -> WSLang.t("conquest.hermit.ui.flawless");
+                case "timed" -> ConquestRun.bossFight() ? WSLang.t("conquest.hermit.ui.timed", timeLeft / 1200, String.format("%02d", timeLeft / 20 % 60)) : WSLang.t("conquest.hermit.ui.timed_wait");
+                default -> WSLang.t(carried ? "conquest.hermit.ui.mine_got" : "conquest.hermit.ui.mine");
+            };
+        };
+    }
+
+    /** Envoie la fenêtre de dialogue ; {@code open} faux = mise à jour de ceux qui l'ont déjà sous les yeux. */
+    private static void dialog(ServerPlayer p, boolean open, String speech) {
+        Entity h = hermit == null ? null : WsVillagers.find(p.serverLevel(), hermit);
+        int state = switch (st) {
+            case IDLE -> ConquestRun.climbing() ? HermitPackets.OFFER : HermitPackets.TALK;
+            case ACTIVE -> HermitPackets.ACTIVE;
+            case DONE -> HermitPackets.DONE;
+            case FAILED -> HermitPackets.FAILED;
+        };
+        int mask = -1;
+        if (quest().equals("relics") && st != St.IDLE) {
+            mask = (1 << RELICS.length) - 1;
+            for (int r : HIDDEN.values()) mask &= ~(1 << r);
+        }
+        HermitPackets.Dialog pkt = new HermitPackets.Dialog(open, h == null ? -1 : h.getId(), state, speech, quest(), WSLang.t(key(".title")), WSLang.t(key(".goal"), minutes()), progress(),
+                seals(), ConquestRules.blessInt("hermitRarity", 1), mask, members(p.serverLevel()).size() > 1);
+        NetworkHandler.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), pkt);
+    }
+
+    /** L'état de la quête a changé : les fenêtres ouvertes suivent. */
+    private static void refresh(ServerLevel l, ServerPlayer except) {
+        for (ServerPlayer p : members(l)) if (p != except) dialog(p, false, speech());
+    }
+
+    /** Bannière d'annonce pour toute l'équipe. */
+    private static void banner(ServerLevel l, int kind, String over, String under) {
+        HermitPackets.Banner pkt = new HermitPackets.Banner(kind, over, WSLang.t(key(".title")), under);
+        for (ServerPlayer p : members(l)) NetworkHandler.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), pkt);
+    }
 
     /** @return vrai si l'entité visée est l'ermite (le clic est alors annulé). */
     static boolean interact(ServerPlayer p, Entity target, InteractionHand hand) {
         if (!target.getPersistentData().getBoolean(TAG)) return false;
         if (hand != InteractionHand.MAIN_HAND || fort == null || !ConquestManager.member(p.getUUID())) return true;
         ServerLevel l = p.serverLevel();
-        long now = l.getGameTime();
-        switch (st) {
-            case IDLE -> {
-                if (!ConquestRun.climbing()) { say(p, "conquest.hermit.late"); break; }
-                Long t = OFFERED.get(p.getUUID());
-                if (t == null) {
-                    OFFERED.put(p.getUUID(), now);
-                    say(p, "conquest.hermit.hello");
-                    say(p, "conquest.hermit." + quest() + ".offer", minutes());
-                    p.sendSystemMessage(WSLang.c("conquest.hermit.accept"));
-                } else if (now - t >= 15) accept(l, p);
-                else return true;
-            }
-            case ACTIVE -> {
-                if (carried) finish(l);
-                else say(p, "conquest.hermit." + quest() + ".wait", minutes(), HIDDEN.size());
-            }
-            case DONE -> say(p, rewarded ? "conquest.hermit.farewell" : "conquest.hermit.done_wait");
-            case FAILED -> say(p, "conquest.hermit.failed");
-        }
+        if (st == St.ACTIVE && carried) finish(l);
+        boolean hello = st == St.IDLE && ConquestRun.climbing() && MET.add(p.getUUID());
+        dialog(p, true, hello ? WSLang.t("conquest.hermit.hello") + " " + speech() : speech());
         l.playSound(null, target.blockPosition(), st == St.FAILED ? SoundEvents.VILLAGER_NO : SoundEvents.VILLAGER_AMBIENT, SoundSource.NEUTRAL, 1f, 0.75f);
         return true;
+    }
+
+    /** Bouton « Accepter » de la fenêtre : refusé si la quête n'est plus à prendre ou si le joueur s'est éloigné. */
+    public static void acceptFrom(ServerPlayer p) {
+        if (fort == null || fort.gen.hermit == null || !ConquestManager.member(p.getUUID()) || !p.isAlive() || p.isSpectator() || !ConquestManager.inDim(p)) return;
+        if (p.distanceToSqr(Vec3.atCenterOf(at(fort.gen.hermit))) > 10 * 10) return;
+        if (st == St.IDLE && ConquestRun.climbing()) accept(p.serverLevel(), p);
+        else dialog(p, false, speech());   // un coéquipier a été plus rapide, ou le Boss est déjà là
     }
 
     private static void accept(ServerLevel l, ServerPlayer p) {
         st = St.ACTIVE;
         timeLeft = minutes() * 60 * 20;
+        banner(l, 0, WSLang.t("conquest.hermit.banner.accepted", p.getGameProfile().getName()), WSLang.t(key(".goal"), minutes()));
+        for (ServerPlayer o : members(l)) o.playNotifySound(SoundEvents.UI_TOAST_IN, SoundSource.PLAYERS, 1f, 0.8f);
         switch (quest()) {
             case "relics" -> hide(l);
             case "mine" -> {
@@ -183,13 +232,9 @@ public final class ConquestHermit {
             }
             default -> { }
         }
-        for (ServerPlayer o : l.players()) {
-            if (!ConquestManager.member(o.getUUID())) continue;
-            o.sendSystemMessage(WSLang.c("conquest.hermit.accepted", p.getGameProfile().getName(), WSLang.t("conquest.hermit." + quest() + ".goal", minutes())));
-            o.playNotifySound(SoundEvents.UI_TOAST_IN, SoundSource.PLAYERS, 1f, 0.8f);
-        }
         if (carried) finish(l);
-        else say(p, "conquest.hermit." + quest() + ".go", minutes());
+        dialog(p, false, st == St.ACTIVE ? WSLang.t(key(".go"), minutes()) : speech());
+        refresh(l, p);
     }
 
     // ─── Suivi ───
@@ -251,20 +296,23 @@ public final class ConquestHermit {
     static void mined(ServerPlayer p) {
         if (fort == null || st != St.ACTIVE || carried || !"mine".equals(quest())) return;
         carried = true;
-        for (ServerPlayer o : p.serverLevel().players()) if (ConquestManager.member(o.getUUID())) o.sendSystemMessage(WSLang.c("conquest.hermit.mine.got", p.getGameProfile().getName()));
+        for (ServerPlayer o : members(p.serverLevel()))
+            EventFeedPacket.toPlayer(o, WSLang.c("conquest.hermit.mine.got", p.getGameProfile().getName()), "minecraft:iron_pickaxe", EventFeedPacket.HORDE, true);
+        refresh(p.serverLevel(), null);
     }
 
     private static void finish(ServerLevel l) {
         st = St.DONE;
-        for (ServerPlayer p : l.players()) if (ConquestManager.member(p.getUUID())) {
-            p.sendSystemMessage(WSLang.c(ConquestRun.summitCleared() ? "conquest.hermit.done_now" : "conquest.hermit.done"));
-            p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.7f, 1.2f);
-        }
+        banner(l, 1, WSLang.t("conquest.hermit.banner.done"), WSLang.t(ConquestRun.summitCleared() ? "conquest.hermit.done_now" : "conquest.hermit.done"));
+        for (ServerPlayer p : members(l)) p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.7f, 1.2f);
+        refresh(l, null);
     }
 
     private static void fail(ServerLevel l, String key, Object... args) {
         st = St.FAILED;
-        sayAll(l, key, args);
+        banner(l, 2, WSLang.t("conquest.hermit.banner.failed"), WSLang.t(key, args));
+        for (ServerPlayer p : members(l)) p.playNotifySound(SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.8f, 0.7f);
+        refresh(l, null);
     }
 
     // ─── Récompense ───
@@ -285,11 +333,11 @@ public final class ConquestHermit {
             l.playSound(null, p, SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, 1f, 1.5f);
             break;
         }
-        int seals = 4 + fort.n / 2;
+        int seals = seals();
         for (ServerPlayer p : l.players()) {
             if (!ConquestManager.member(p.getUUID())) continue;
             give(p, ConquestLoot.stack("wavesurvivor:conquest_seal", seals));
-            p.sendSystemMessage(WSLang.c("conquest.hermit.reward", seals));
+            EventFeedPacket.toPlayer(p, WSLang.c("conquest.hermit.reward", seals), "wavesurvivor:conquest_seal", EventFeedPacket.BLESSING, true);
             BLESS.add(p.getUUID());
         }
         ConquestChronicle.event("event", "chronicle.ev.hermit", WSLang.t("conquest.hermit." + quest() + ".title"), fort.n);
@@ -320,8 +368,8 @@ public final class ConquestHermit {
             }
             if (at != null) HIDDEN.put(at, i);
         }
-        if (HIDDEN.isEmpty()) finish(l);   // aucune salle libre : l'équipe n'y est pour rien
         total = HIDDEN.size();
+        if (HIDDEN.isEmpty()) finish(l);   // aucune salle libre : l'équipe n'y est pour rien
     }
 
     private static int total;
@@ -394,11 +442,13 @@ public final class ConquestHermit {
     private static void take(ServerLevel l, BlockPos p, ServerPlayer who) {
         Entity e = SHOWN.containsKey(p) ? l.getEntity(SHOWN.remove(p)) : null;
         if (e != null) e.discard();
-        HIDDEN.remove(p);
+        String relic = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(RELICS[HIDDEN.remove(p)]).toString();
         l.sendParticles(ParticleTypes.WAX_OFF, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 14, 0.3, 0.3, 0.3, 0.1);
         l.playSound(null, p, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 1f, 1.3f);
-        for (ServerPlayer o : l.players()) if (ConquestManager.member(o.getUUID())) o.sendSystemMessage(WSLang.c("conquest.hermit.relics.found", who.getGameProfile().getName(), total - HIDDEN.size(), total));
+        for (ServerPlayer o : members(l))
+            EventFeedPacket.toPlayer(o, WSLang.c("conquest.hermit.relics.found", who.getGameProfile().getName(), total - HIDDEN.size(), total), relic, EventFeedPacket.HORDE, false);
         if (HIDDEN.isEmpty()) finish(l);
+        else refresh(l, null);
     }
 
     // ─── Encart à l'écran ───

@@ -25,8 +25,10 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.PacketDistributor;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
@@ -51,7 +53,23 @@ final class ConquestBossCine {
     private static UUID main;
     private static final Set<UUID> WATCH = new HashSet<>(), NO_AI = new HashSet<>(), SAFE = new HashSet<>();
 
+    /** Vrai pendant la création du Boss ; {@code LIFTED} : ce qui a été placé directement dans le ciel, et où il serait apparu. */
+    private static boolean placing;
+    private static final Map<UUID, Vec3> LIFTED = new HashMap<>();
+
     private ConquestBossCine() {}
+
+    /**
+     * Une entité va rejoindre le monde : si c'est le Boss de la scène (ou sa monture), elle y entre directement à son point de départ dans
+     * le ciel. Sinon les joueurs la voient un instant au sol, là où le jeu l'a d'abord posée, avant sa chute.
+     */
+    static void joining(Entity e) {
+        if (!placing || !(e instanceof Mob) || Math.abs(e.getY() - spot.y) > 6 || Math.hypot(e.getX() - spot.x, e.getZ() - spot.z) > 5) return;
+        LIFTED.put(e.getUUID(), e.position());
+        e.moveTo(spot.x, e.getY() + drop, spot.z, yaw, 0);
+        e.setYHeadRot(yaw);
+        e.setYBodyRot(yaw);
+    }
 
     static boolean active() { return t >= 0; }
 
@@ -204,20 +222,39 @@ final class ConquestBossCine {
             shake(l, 0.25f, 8);
         }
         if (now == SPAWN) {
-            ConquestRun.spawnBoss(l);
+            LIFTED.clear();
+            placing = true;
+            try { ConquestRun.spawnBoss(l); } finally { placing = false; }
             for (UUID id : ConquestRun.bossIds()) if (l.getEntity(id) instanceof LivingEntity e) {
                 if (e instanceof Mob m && !m.isNoAi()) { m.setNoAi(true); NO_AI.add(id); }   // figé jusqu'à l'éveil
                 if (!e.isInvulnerable()) { e.setInvulnerable(true); SAFE.add(id); }
-                if (main == null) { main = id; land = new Vec3(spot.x, e.getY(), spot.z); }   // pile au centre du cadre (il apparaît jusqu'à 2 blocs à côté)
+                if (main == null) {   // pile au centre du cadre
+                    main = id;
+                    Vec3 g = LIFTED.get(id);
+                    land = new Vec3(spot.x, g != null ? g.y : e.getY(), spot.z);
+                    if (e.getRootVehicle() instanceof Mob m && m != e) {   // sa monture tombe et reste figée avec lui
+                        if (!m.isNoAi()) { m.setNoAi(true); NO_AI.add(m.getUUID()); }
+                        if (!m.isInvulnerable()) { m.setInvulnerable(true); SAFE.add(m.getUUID()); }
+                    }
+                }
             }
+            for (Map.Entry<UUID, Vec3> en : LIFTED.entrySet()) {   // un sbire venu avec lui : à sa place, au sol
+                Entity o = l.getEntity(en.getKey());
+                if (o != null && !SAFE.contains(en.getKey()) && !en.getKey().equals(main)) o.teleportTo(en.getValue().x, en.getValue().y, en.getValue().z);
+            }
+            LIFTED.clear();
             if (main == null) { clear(l); return; }
             if (drop > 0) l.playSound(null, c, SoundEvents.ELYTRA_FLYING, SoundSource.HOSTILE, 0.7f, 1.6f);
         }
         if (now >= SPAWN && main != null && l.getEntity(main) instanceof LivingEntity e) {
             double k = Math.min(1, (now - SPAWN) / (double) (LAND - SPAWN));
-            if (now <= LAND) e.teleportTo(land.x, land.y + drop * (1 - k * k), land.z);   // il tombe de plus en plus vite
+            Entity root = e.getRootVehicle();   // lui-même, ou sa monture
+            if (now <= LAND) root.teleportTo(land.x, land.y + drop * (1 - k * k), land.z);   // il tombe de plus en plus vite
+            root.setDeltaMovement(Vec3.ZERO);
+            root.fallDistance = 0;
             e.setDeltaMovement(Vec3.ZERO);
             e.fallDistance = 0;
+            if (root instanceof LivingEntity mount && mount != e) pose(mount, 0);
             pose(e, now >= CLOSE && now < OVER ? (float) Math.sin(now * 0.12) * 8 : 0);
             if (now < LAND) l.sendParticles(war ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.FLAME, e.getX(), e.getY() + height / 2, e.getZ(), 6, 0.4, height / 4, 0.4, 0.02);
             if (now > LAND && now % 5 == 0) l.sendParticles(ParticleTypes.ENCHANT, e.getX(), e.getY() + e.getBbHeight() * 0.6, e.getZ(), 8, 0.6, 0.8, 0.6, 0.6);
@@ -249,7 +286,7 @@ final class ConquestBossCine {
     private static void wake(ServerLevel l) {
         for (UUID id : NO_AI) if (l.getEntity(id) instanceof Mob m) m.setNoAi(false);
         for (UUID id : SAFE) { Entity e = l.getEntity(id); if (e != null) e.setInvulnerable(false); }
-        if (main != null && t < LAND && l.getEntity(main) != null) l.getEntity(main).teleportTo(land.x, land.y, land.z);
+        if (main != null && t < LAND && l.getEntity(main) != null) l.getEntity(main).getRootVehicle().teleportTo(land.x, land.y, land.z);
     }
 
     private static void pose(LivingEntity e, float turn) {

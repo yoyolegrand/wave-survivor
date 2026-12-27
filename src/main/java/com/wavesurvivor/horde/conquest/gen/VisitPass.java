@@ -71,8 +71,32 @@ final class VisitPass {
         keep();
         hamlet();
         new HermitPass(g, this, seed).run();   // l'ermite et son sentier : après le hameau, qu'ils contournent
+        flush();
+    }
+
+    /** Retire ce qui pendait dans les ouvertures, puis accroche le reste. */
+    void flush() {
         g.attach.removeIf(a -> carved.contains(k3(a.x(), a.y(), a.z())));   // liane ou bannière restée dans une ouverture
         g.attach.addAll(late);
+    }
+
+    /** Garde un seul objet par case (le premier posé), libre et tenu : rien ne flotte ni ne tombe en objet à la construction. */
+    void tidy() {
+        java.util.Map<Long, FortressGen.Attach> at = new java.util.LinkedHashMap<>();
+        for (FortressGen.Attach a : late) if (g.emptyAny(a.x(), a.y(), a.z())) at.putIfAbsent(k3(a.x(), a.y(), a.z()), a);
+        boolean again = true;
+        while (again) again = at.values().removeIf(a -> {
+            BlockState s = a.state();
+            if (s.is(Blocks.LADDER) || s.is(Blocks.COBWEB) || s.getBlock() instanceof WallTorchBlock || s.getBlock() instanceof WallBannerBlock) return false;
+            boolean hung = s.is(Blocks.CHAIN) || s.getBlock() instanceof LanternBlock && s.getValue(LanternBlock.HANGING);
+            if (!hung) return !solid(a.x(), a.y() - 1, a.z());
+            FortressGen.Attach up = at.get(k3(a.x(), a.y() + 1, a.z()));
+            BlockState roof = g.getAny(a.x(), a.y() + 1, a.z());
+            boolean held = roof != null && roof.isFaceSturdy(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO, Direction.DOWN, SupportType.CENTER);
+            return !held && (up == null || !up.state().is(Blocks.CHAIN));
+        });
+        late.clear();
+        late.addAll(at.values());
     }
 
     // ─── Outils ───
@@ -99,7 +123,7 @@ final class VisitPass {
         return b(g.theme.wallTorch().is(Blocks.SOUL_WALL_TORCH) ? Blocks.SOUL_LANTERN : Blocks.LANTERN).setValue(LanternBlock.HANGING, hanging);
     }
 
-    private BlockState box(boolean barrel, Direction face) {
+    BlockState box(boolean barrel, Direction face) {
         return barrel ? b(Blocks.BARREL).setValue(BarrelBlock.FACING, Direction.UP) : b(Blocks.CHEST).setValue(ChestBlock.FACING, face);
     }
 
@@ -159,7 +183,7 @@ final class VisitPass {
      * Creuse une tour : murs gardés, 2 à 4 niveaux reliés par une échelle en face de la porte, meubles le long des murs, coffre tout en haut.
      * @param y0 sol du bas (bloc plein) ; {@code yt} plafond ; {@code shift} : décalage vers l'avant par rapport au fût (rayon + décalage) ; {@code sure} : porte imposée, sans contrôle du terrain devant.
      */
-    private boolean hollow(int cx, int cz, double R, double shift, boolean square, int y0, int yt, int[][] dirs, boolean sure, String kind, boolean barrel) {
+    boolean hollow(int cx, int cz, double R, double shift, boolean square, int y0, int yt, int[][] dirs, boolean sure, String kind, boolean barrel) {
         int rr = (int) Math.ceil(R), ri = 0;
         while (inside(ri + 1, 0, R, square)) ri++;
         if (!square) for (int dx = -rr; dx <= rr; dx++) for (int dz = -rr; dz <= rr; dz++) {
@@ -303,7 +327,7 @@ final class VisitPass {
     int surf(int x, int z) { int i = I(x, z); return i < 0 ? NONE : surf[i]; }
 
     /** Une place de maison : milieu du mur de façade, direction de la porte, profondeur, premier niveau d'air, coût du terrain. */
-    private record Site(int x, int z, int dx, int dz, int f, double cost) {
+    record Site(int x, int z, int dx, int dz, int f, double cost) {
         int X(int u, int v) { return x - dz * u - dx * v; }
 
         int Z(int u, int v) { return z + dx * u - dz * v; }
@@ -316,7 +340,7 @@ final class VisitPass {
     private static final int DEPTH = 7;
 
     /** Hauteur du sol et cases que l'on rejoint à pied depuis la cour (une marche d'un bloc au plus, dans les deux sens). */
-    private void survey() {
+    void survey() {
         x0 = m.xmin; z0 = m.zmin;
         nx = m.xmax - m.xmin + 1; nz = m.zmax - m.zmin + 1;
         surf = new int[nx * nz];
@@ -342,6 +366,18 @@ final class VisitPass {
         for (long c : g.caveCells) dug.add(FortressGen.xz(BlockPos.getX(c), BlockPos.getZ(c)));
     }
 
+    private Set<Long> cave;
+
+    /** Colonne de la grotte secrète (ses puits descendent sous le sol). */
+    boolean caveAt(int x, int z) {
+        if (cave == null) {
+            cave = new HashSet<>();
+            for (long c : g.caveCells) cave.add(FortressGen.xz(BlockPos.getX(c), BlockPos.getZ(c)));
+        }
+        for (int dx = -2; dx <= 2; dx += 2) for (int dz = -2; dz <= 2; dz += 2) if (cave.contains(FortressGen.xz(x + dx, z + dz))) return true;
+        return false;
+    }
+
     boolean banned(int x, int z) {
         if (x >= m.X0 - 9 && x <= m.XE + 9 && z >= m.Z0 - 9 && z <= m.ZE + 12 || g.flatAt(x, z)) return true;
         int[] b = g.gardenBox;
@@ -350,7 +386,7 @@ final class VisitPass {
         return dug.contains(FortressGen.xz(x, z)) || m.depth(x, z) < 3;
     }
 
-    private Site site(int x, int z, int dx, int dz) {
+    Site site(int x, int z, int dx, int dz) {
         int h = surf(x + dx, z + dz);
         if (h == NONE || !walk[I(x + dx, z + dz)]) return null;
         Site s = new Site(x, z, dx, dz, h + 1, 0);
@@ -410,12 +446,12 @@ final class VisitPass {
         if (best.size() >= 2) well(best);
     }
 
-    private void reserve(Site s) {
+    void reserve(Site s) {
         for (int v = -3; v <= DEPTH + 1; v++) for (int u = -5; u <= 5; u++) if (v >= -1 || Math.abs(u) <= 2) g.visitCols.add(FortressGen.xz(s.X(u, v), s.Z(u, v)));
     }
 
     /** Sol plein, fondations jusqu'au terrain, volume vidé. */
-    private void ground(Site s, int high) {
+    void ground(Site s, int high) {
         for (int v = 0; v < DEPTH; v++) for (int u = -3; u <= 3; u++) {
             int X = s.X(u, v), Z = s.Z(u, v);
             for (int y = s.f; y <= s.f + high; y++) air(X, y, Z);

@@ -230,9 +230,10 @@ public final class ConquestTaunt {
         }
     }
 
-    /** Figurant resté dans une sauvegarde (jeu coupé pendant la scène) : jamais rechargé. */
+    /** Figurant resté dans une sauvegarde (jeu coupé pendant la scène) : jamais rechargé. Boss du sommet : placé avant d'entrer dans le monde. */
     @SubscribeEvent
     public static void onJoin(EntityJoinLevelEvent ev) {
         if (!ev.getLevel().isClientSide && ev.loadedFromDisk() && ev.getEntity().getTags().contains(TAG)) ev.setCanceled(true);
+        else if (!ev.getLevel().isClientSide && !ev.loadedFromDisk()) ConquestBossCine.joining(ev.getEntity());
     }
 }

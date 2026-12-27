@@ -217,6 +217,7 @@ public final class ConquestRun {
         ConquestGarden.begin(l, f);   // événement du jardin (esprit, gardiens, fontaine aux vœux)
         ConquestLair.begin(f);        // 2.3 : Repaire (passage secret, mini-boss)
         ConquestCave.begin(l, f);     // 2.4 : grotte secrète
+        ConquestCrypt.begin(l, f);    // 2.4 : crypte sous l'île
         ConquestHouses.begin(l, f);   // 2.4 : tours, donjon et hameau visitables
         ConquestHermit.begin(l, f);   // 2.4 : ermite de la montagne et sa quête
         // Blocs utilitaires du mod (statuettes du Séraphin, Forge de guerre) et tonneau de lapis de la salle d'enchantement
@@ -284,6 +285,7 @@ public final class ConquestRun {
         ConquestGarden.clear();
         ConquestLair.clear();
         ConquestCave.clear();
+        ConquestCrypt.clear(level(server));
         ConquestHouses.clear();
         ConquestHermit.clear(level(server));
         ConquestChests.clear();
@@ -508,6 +510,7 @@ public final class ConquestRun {
         ConquestGarden.tick(l, team);
         ConquestLair.tick(l, team);
         ConquestCave.tick(l, team);
+        ConquestCrypt.tick(l, team);
         ConquestHouses.tick(l, team);
         ConquestHermit.tick(l, team);
         if (now % 20 == 0) hud(server, l);
@@ -1436,7 +1439,8 @@ public final class ConquestRun {
             return;
         }
         l.playSound(null, at, SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.5f, 0.8f);
-        l.sendParticles(ParticleTypes.LARGE_SMOKE, at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, 60, 1, 1.5, 1, 0.05);
+        if (!ConquestBossCine.active())   // dans sa scène il tombe du ciel : pas de nuage d'apparition au sol
+            l.sendParticles(ParticleTypes.LARGE_SMOKE, at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, 60, 1, 1.5, 1, 0.05);
     }
 
     /** Boss vaincu : clé du gardien, Monolithe et coffre du gardien au centre de l'arène. */
@@ -2179,6 +2183,10 @@ public final class ConquestRun {
             return;
         }
         if (e.getHand() == InteractionHand.MAIN_HAND && ConquestVault.click(p, fort, pos)) {   // 2.2 : porte de la salle forte (crochetage)
+            e.setCanceled(true);
+            return;
+        }
+        if (ConquestCrypt.click(p, pos, e.getHand())) {   // 2.4 : grilles de la crypte
             e.setCanceled(true);
             return;
         }

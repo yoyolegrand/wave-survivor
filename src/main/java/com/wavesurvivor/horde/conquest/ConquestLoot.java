@@ -94,6 +94,7 @@ public final class ConquestLoot {
         if (rng.nextInt(100) < chance(kind, "heart")) out.add(stack("wavesurvivor:" + camp + "_heart", 1));
         if (rng.nextInt(100) < chance(kind, "ankh")) out.add(stack("wavesurvivor:conquest_ankh", 1));
         if (rng.nextInt(100) < chance(kind, "vial")) out.add(stack("wavesurvivor:conquest_vial", 1));
+        if (rng.nextInt(100) < chance(kind, "depths")) out.add(stack("wavesurvivor:depths_compass", 1));
         int size = c.getContainerSize();
         List<Integer> slots = new ArrayList<>();
         for (int i = 0; i < size; i++) slots.add(i);
@@ -235,14 +236,14 @@ public final class ConquestLoot {
         return b != null && b.has(key) ? b.get(key).getAsInt() : def;
     }
 
-    /** Sortes de coffre réglables et leurs chances d'origine : reliquary, shards, shardsMax, fragment, heart, ankh, vial. */
+    /** Sortes de coffre réglables et leurs chances d'origine : reliquary, shards, shardsMax, fragment, heart, ankh, vial, depths (Boussole des profondeurs). */
     public static final String[] CHEST_KINDS = {"normal", "bonus", "secret", "guardian"};
-    public static final String[] CHANCE_KEYS = {"reliquary", "shards", "shardsMax", "fragment", "heart", "ankh", "vial"};
+    public static final String[] CHANCE_KEYS = {"reliquary", "shards", "shardsMax", "fragment", "heart", "ankh", "vial", "depths"};
     private static final int[][] CHANCE_DEFAULTS = {
-            {3, 30, 2, 4, 0, 0, 0},      // normal
-            {5, 50, 3, 15, 0, 0, 0},     // bonus
-            {10, 50, 3, 15, 0, 0, 0},    // secret
-            {13, 80, 4, 35, 5, 50, 35}}; // gardien
+            {3, 30, 2, 4, 0, 0, 0, 3},      // normal
+            {5, 50, 3, 15, 0, 0, 0, 6},     // bonus
+            {10, 50, 3, 15, 0, 0, 0, 6},    // secret
+            {13, 80, 4, 35, 5, 50, 35, 15}}; // gardien
 
     public static int chanceDefault(String kind, String key) {
         int k = java.util.Arrays.asList(CHEST_KINDS).indexOf(kind), c = java.util.Arrays.asList(CHANCE_KEYS).indexOf(key);
@@ -308,7 +309,7 @@ public final class ConquestLoot {
             {"quartermaster", "minecraft:paper", 6, 2, 1, 0},
             {"armorer", "minecraft:shield", 1, 4, 1, 0},
             {"mystic", "wavesurvivor:conquest_ankh", 1, 15, 1, 0}, {"mystic", "wavesurvivor:conquest_vial", 1, 12, 1, 0},
-            {"mystic", "wavesurvivor:conquest_breach_charge", 1, 5, 1, 0}, {"mystic", "wavesurvivor:loot_compass", 1, 6, 1, 0}, {"mystic", "wavesurvivor:conquest_rally_banner", 1, 6, 1, 0},
+            {"mystic", "wavesurvivor:conquest_breach_charge", 1, 5, 1, 0}, {"mystic", "wavesurvivor:loot_compass", 1, 6, 1, 0}, {"mystic", "wavesurvivor:depths_compass", 1, 10, 1, 0}, {"mystic", "wavesurvivor:conquest_rally_banner", 1, 6, 1, 0},
             {"mystic", "wavesurvivor:relance_benediction", 1, 10, 1, 0}, {"mystic", "wavesurvivor:reliquaire_scelle", 1, 35, 1, 0},
             {"mystic", "wavesurvivor:grace_shard", 3, 8, 1, 0}, {"mystic", "wavesurvivor:taint_shard", 3, 8, 1, 0},
             {"mystic", "wavesurvivor:grace_fragment", 1, 18, 3, 0}, {"mystic", "wavesurvivor:taint_fragment", 1, 18, 3, 0}};

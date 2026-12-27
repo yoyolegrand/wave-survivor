@@ -7,7 +7,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DripstoneThickness;
-import net.minecraft.world.level.block.state.properties.RailShape;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -29,23 +28,31 @@ final class CavePass {
 
     enum Kind { MINE, FOREST, FORGE, LAKE }
 
-    private static final int G = FortressGen.G, F = G + 1, H = 8;
+    static final int G = FortressGen.G, F = G + 1, H = 8;
 
-    private final FortressGen g;
-    private final Random r;
-    private final long seed;
-    private final String theme;
+    final FortressGen g;
+    final Random r;
+    final long seed;
+    final String theme;
     private Kind kind;
     /** Mur fissuré, direction de la montagne et direction de côté. */
-    private int wx, wz, ox, oz, px, pz;
+    int wx, wz, ox, oz, px, pz;
     /** Fin du massif de la forteresse et centre de la grotte, en u. */
-    private int edge, u0;
+    int edge, u0;
     /** Décalage de la grotte par rapport au passage. */
-    private int w0;
-    private double[][] lobes;
-    /** Colonnes de la grotte : clé → {x, z, hauteur libre, profondeur d'eau}. */
-    private final Map<Long, int[]> cols = new HashMap<>();
-    private final Set<Long> inside = new HashSet<>(), used = new HashSet<>();
+    int w0;
+    double[][] lobes;
+    /** Écart du passage en serpentin. */
+    private int bendA;
+    /** Décor de la grotte : zones réservées, creusement particulier, construction. */
+    private CaveRoom deco;
+    /** Cases {@code xz} qui restent plates et dégagées (allée, bassins, abords des grandes pièces du décor). */
+    final Set<Long> flat = new HashSet<>();
+    /** Cases de la salle seule (sans le passage). */
+    final Set<Long> hall = new HashSet<>();
+    /** Colonnes de la grotte : clé → {x, z, hauteur libre au-dessus de G, profondeur d'eau, relief du sol}. */
+    final Map<Long, int[]> cols = new HashMap<>();
+    final Set<Long> inside = new HashSet<>(), used = new HashSet<>();
 
     CavePass(FortressGen g, long seed) {
         this.g = g;
@@ -55,16 +62,23 @@ final class CavePass {
     }
 
     /** Dans l'axe de la grotte. */
-    private int X(int u, int w) { return TX(u, w + w0); }
+    int X(int u, int w) { return wx + ox * u + px * (w + w0); }
 
-    private int Z(int u, int w) { return TZ(u, w + w0); }
+    int Z(int u, int w) { return wz + oz * u + pz * (w + w0); }
 
     /** Dans l'axe du passage. */
-    private int TX(int u, int w) { return wx + ox * u + px * w; }
+    int TX(int u, int w) { w += bend(u); return wx + ox * u + px * w; }
 
-    private int TZ(int u, int w) { return wz + oz * u + pz * w; }
+    int TZ(int u, int w) { w += bend(u); return wz + oz * u + pz * w; }
 
-    private static long k3(int x, int y, int z) { return BlockPos.asLong(x, y, z); }
+    /** Le passage serpente entre la forteresse et la grotte ; droit dans le massif et dans la salle. */
+    private int bend(int u) {
+        double len = u0 - (lobes == null ? 0 : lobes[0][2]) - edge - 1;
+        if (bendA == 0 || u <= edge + 1 || len < 4) return 0;
+        return (int) Math.round(bendA * Math.sin(Math.PI * Math.min(1, (u - edge - 1) / len)));
+    }
+
+    static long k3(int x, int y, int z) { return BlockPos.asLong(x, y, z); }
 
     void run() {
         boolean draw = r.nextInt(3) == 0;
@@ -73,13 +87,15 @@ final class CavePass {
         String force = FortressGen.forceCave;
         if (force != null) for (Kind k : Kind.values()) if (k.name().equalsIgnoreCase(force)) { kind = k; draw = true; }
         if (!draw || !place()) return;
-        carve();
-        switch (kind) {
-            case MINE -> mine();
-            case FOREST -> forest();
-            case FORGE -> forge();
-            case LAKE -> lake();
-        }
+        deco = switch (kind) {
+            case MINE -> new CaveMine(this);
+            case FOREST -> new CaveForest(this);
+            case FORGE -> new CaveForge(this);
+            case LAKE -> new CaveLake(this);
+        };
+        deco.plan();
+        shell();
+        deco.build();
         finish();
     }
 
@@ -125,7 +141,7 @@ final class CavePass {
 
     /** Massif plein du mur jusqu'au bord de la forteresse, devant libre côté salle. */
     private boolean wallFits(boolean clear) {
-        w0 = 0;
+        w0 = bendA = 0;
         int[] fp = g.floorFootprint(0);
         edge = ox > 0 ? fp[1] - wx : ox < 0 ? wx - fp[0] : wz - fp[2];
         if (edge < 0 || edge > 26) return false;
@@ -172,6 +188,8 @@ final class CavePass {
         w0 = r.nextInt(11) - 5;
         int s = r.nextBoolean() ? 1 : -1;
         lobes = new double[][]{{u0, 0, R}, {u0 + r.nextInt(5) - 1, 7 * s, 5.5 + r.nextDouble()}, {u0 + 1 + r.nextInt(4), -6 * s, 4.5 + r.nextDouble() * 1.5}};
+        int len = (int) (u0 - R) - edge - 1;
+        bendA = (r.nextBoolean() ? 1 : -1) * Math.min(3, len / 3);
         cols.clear();
         MountainShaper m = g.mountainShaper;
         int high = 0;
@@ -190,7 +208,7 @@ final class CavePass {
                 if (h < 3) return false;
                 if (h >= 6) high++;
                 for (int y = F; y <= G + h + 1; y++) if (!g.emptyAny(x, y, z)) return false;
-                cols.put(FortressGen.xz(x, z), new int[]{x, z, h, d});
+                cols.put(FortressGen.xz(x, z), new int[]{x, z, h, d, 0});
             }
         for (int u = edge + 1; u <= mouth(); u++)
             for (int w = -2; w <= 2; w++) if (m.top(TX(u, w), TZ(u, w)) < 7) return false;
@@ -198,7 +216,7 @@ final class CavePass {
     }
 
     /** Fin du passage : là où il débouche franchement dans la grotte. */
-    private int mouth() {
+    int mouth() {
         for (int u = edge + 3; u < u0; u++) {
             boolean in = true;
             for (int w = -1; w <= 1; w++) if (!cols.containsKey(FortressGen.xz(TX(u, w), TZ(u, w)))) in = false;
@@ -208,7 +226,7 @@ final class CavePass {
     }
 
     /** &gt; 0 dans la grotte, 1 au centre d'une bosse ; contour irrégulier. */
-    private double shape(int u, int w, int x, int z) {
+    double shape(int u, int w, int x, int z) {
         double b = -1;
         for (double[] l : lobes) b = Math.max(b, 1 - Math.pow(Math.hypot(u - l[0], w - l[1]) / l[2], 2));
         return b + (IslandShaper.noise(x * 0.28, z * 0.28, seed + 1) - 0.5) * 0.35;
@@ -216,17 +234,10 @@ final class CavePass {
 
     // ─── Creusement ───
 
-    private void dig(int x, int y, int z) { inside.add(k3(x, y, z)); }
+    void dig(int x, int y, int z) { inside.add(k3(x, y, z)); }
 
-    private void carve() {
-        for (int[] c : cols.values()) {
-            for (int y = G - c[3] + 1; y <= G + c[2]; y++) dig(c[0], y, c[1]);   // l'eau du lac descend sous le sol
-        }
-        for (int u = 1, end = mouth(); u <= end; u++)
-            for (int w = -1; w <= 1; w++)
-                for (int y = F; y <= F + (u <= 2 ? 3 : 2); y++) dig(TX(u, w), y, TZ(u, w));
-        if (kind == Kind.MINE) for (int u : frames())
-            for (int w = -2; w <= 2; w++) for (int y = F; y <= F + 3; y++) dig(TX(u, w), y, TZ(u, w));
+    /** Vide les cases creusées, les entoure de roche et pose le mur fissuré. */
+    private void line() {
         for (long k : inside) g.put(BlockPos.getX(k), BlockPos.getY(k), BlockPos.getZ(k), null);
         for (long k : inside) {
             int cx = BlockPos.getX(k), cy = BlockPos.getY(k), cz = BlockPos.getZ(k);
@@ -242,88 +253,288 @@ final class CavePass {
         g.crackedWalls.add(new int[]{wx, F, wz});
     }
 
-    private BlockState rock(int x, int y, int z) {
-        double v = IslandShaper.noise(x * 0.22 + y * 0.17, z * 0.22 - y * 0.11, seed + 2);
+    /** Roche des parois : couches ondulées, du plus sombre en bas au plus clair en haut, avec un léger mélange aux limites. */
+    BlockState rock(int x, int y, int z) {
         BlockState[] p = switch (theme) {
-            case "frost" -> new BlockState[]{b(Blocks.STONE), b(Blocks.DEEPSLATE), b(Blocks.PACKED_ICE)};
-            case "nether" -> new BlockState[]{b(Blocks.BLACKSTONE), b(Blocks.BASALT), b(Blocks.NETHERRACK)};
-            case "desert" -> new BlockState[]{b(Blocks.SANDSTONE), b(Blocks.TERRACOTTA), b(Blocks.SMOOTH_SANDSTONE)};
-            case "rift" -> new BlockState[]{b(Blocks.END_STONE), b(Blocks.OBSIDIAN), b(Blocks.CRYING_OBSIDIAN)};
-            case "ruins" -> new BlockState[]{b(Blocks.STONE), b(Blocks.MOSSY_COBBLESTONE), b(Blocks.TUFF)};
-            default -> new BlockState[]{b(Blocks.STONE), b(Blocks.ANDESITE), b(Blocks.TUFF)};
+            case "frost" -> new BlockState[]{b(Blocks.DEEPSLATE), b(Blocks.TUFF), b(Blocks.STONE), b(Blocks.ANDESITE), b(Blocks.STONE), b(Blocks.PACKED_ICE), b(Blocks.SNOW_BLOCK)};
+            case "nether" -> new BlockState[]{b(Blocks.BLACKSTONE), b(Blocks.SMOOTH_BASALT), b(Blocks.BLACKSTONE), b(Blocks.SMOOTH_BASALT), b(Blocks.BLACKSTONE), b(Blocks.NETHERRACK), b(Blocks.NETHERRACK)};
+            case "desert" -> new BlockState[]{b(Blocks.PACKED_MUD), b(Blocks.DRIPSTONE_BLOCK), b(Blocks.SMOOTH_SANDSTONE), b(Blocks.SANDSTONE), b(Blocks.SMOOTH_SANDSTONE), b(Blocks.SANDSTONE), b(Blocks.DRIPSTONE_BLOCK)};
+            case "rift" -> new BlockState[]{b(Blocks.OBSIDIAN), b(Blocks.BLACKSTONE), b(Blocks.END_STONE), b(Blocks.END_STONE), b(Blocks.END_STONE), b(Blocks.PURPUR_BLOCK), b(Blocks.OBSIDIAN)};
+            case "ruins" -> new BlockState[]{b(Blocks.DEEPSLATE), b(Blocks.TUFF), b(Blocks.MOSSY_COBBLESTONE), b(Blocks.STONE), b(Blocks.STONE), b(Blocks.ANDESITE), b(Blocks.MOSS_BLOCK)};
+            default -> new BlockState[]{b(Blocks.DEEPSLATE), b(Blocks.COBBLED_DEEPSLATE), b(Blocks.TUFF), b(Blocks.STONE), b(Blocks.ANDESITE), b(Blocks.STONE), b(Blocks.TUFF)};
         };
-        return v < 0.55 ? p[0] : v < 0.78 ? p[1] : p[2];
+        double wave = TerrainPass.fbm(x, z, 0.07, seed + 2) * 7 + noise3(x, y, z, 0.13, 21) * 3;
+        double v = ((y - G) * 0.42 + wave - 3.2) / 8.0 + (hash(x, y, z) - 0.5) * 0.12;
+        return p[(int) Math.max(0, Math.min(p.length - 1, v * p.length))];
     }
 
-    private static BlockState b(Block k) { return k.defaultBlockState(); }
+    /** Bruit en volume (deux coupes croisées). */
+    double noise3(double x, double y, double z, double k, int s) {
+        return (IslandShaper.noise(x * k + y * k * 0.63, z * k - y * k * 0.41, seed + s) + IslandShaper.noise(x * k * 0.8 - z * k * 0.5, y * k * 1.15 + z * k * 0.6, seed + s + 1)) / 2;
+    }
+
+    /** Tirage fixe d'une case, entre 0 et 1. */
+    double hash(int x, int y, int z) {
+        long h = (x * 73428767L ^ y * 912931L ^ z * 42317861L ^ seed) * 0x9E3779B97F4A7C15L;
+        return ((h ^ h >>> 29) >>> 34) / (double) (1L << 30);
+    }
+
+    // ─── Coque : parois arrondies, voûte, talus, piliers, stalactites ───
+
+    private final Map<Long, Integer> lim = new HashMap<>();
+
+    /** Case que l'on peut creuser sous la montagne : trois blocs de roche au-dessus, rien de construit. */
+    boolean room(int x, int y, int z) {
+        int h = lim.computeIfAbsent(FortressGen.xz(x, z), k -> {
+            MountainShaper m = g.mountainShaper;
+            int t = m.depth(x, z) < 5 ? -1 : 99;
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) t = Math.min(t, m.top(x + dx, z + dz) - 3);
+            return t;
+        });
+        return y <= G + h && g.emptyAny(x, y, z) && g.emptyAny(x, y + 1, z);
+    }
+
+    int u(int x, int z) { return (x - wx) * ox + (z - wz) * oz; }
+
+    int w(int x, int z) { return (x - wx) * px + (z - wz) * pz - w0; }
+
+    double e(int x, int z) { return shape(u(x, z), w(x, z), x, z); }
+
+    int ft(int[] c) { return F + c[4]; }
+
+    boolean isFlat(int x, int z) { return flat.contains(FortressGen.xz(x, z)); }
+
+    double flatDist(double x, double z) {
+        double d = 99;
+        for (long k : flat) d = Math.min(d, Math.hypot((int) (k >> 32) - x, (int) k - z));
+        return d;
+    }
+
+    private void shell() {
+        int ht = 12 + r.nextInt(3);
+        // 1. Volume : large à hauteur d'homme, fermé en voûte au-dessus ; le bruit creuse niches et surplombs
+        for (int u = edge + 3; u <= u0 + 17; u++)
+            for (int w = -18; w <= 18; w++) {
+                int x = X(u, w), z = Z(u, w);
+                double e = shape(u, w, x, z);
+                if (e < -0.4) continue;
+                boolean fl = isFlat(x, z);
+                for (int k = 0; k <= ht; k++) {
+                    double up = k == 0 ? 0.04 : k <= 3 ? -0.1 : Math.pow((k - 3) / (ht - 3.0), 1.7) - 0.1;
+                    if ((fl && k <= 3 || e + (noise3(x, k, z, 0.23, 31) - 0.5) * 0.6 > up) && room(x, F + k, z)) hall.add(k3(x, F + k, z));
+                }
+            }
+        // 2. Piliers : larges au pied et au plafond
+        List<double[]> pil = new ArrayList<>();
+        for (int i = 0; i < 160 && pil.size() < 3; i++) {
+            int u = u0 - 6 + r.nextInt(16), w = r.nextInt(23) - 11, x = X(u, w), z = Z(u, w);
+            double e = e(x, z), rad = 0.9 + r.nextDouble() * 0.6;
+            boolean near = e < 0.3 || e > 0.7 || flatDist(x, z) < 3.4;
+            for (double[] q : pil) if (Math.hypot(q[0] - x, q[1] - z) < 7) near = true;
+            if (!near) pil.add(new double[]{x, z, rad});
+        }
+        for (double[] q : pil) {
+            int top = 0;
+            for (int k = 0; k <= ht; k++) if (hall.contains(k3((int) q[0], F + k, (int) q[1]))) top = k;
+            for (int dx = -4; dx <= 4; dx++) for (int dz = -4; dz <= 4; dz++) for (int k = 0; k <= ht; k++) {
+                int x = (int) q[0] + dx, z = (int) q[1] + dz;
+                double t = Math.abs(2.0 * k / Math.max(1, top) - 0.85), rad = q[2] + 1.5 * Math.pow(t, 2.2) + (noise3(x, k, z, 0.4, 33) - 0.5) * 1.1;
+                if (Math.hypot(dx, dz) <= rad && !isFlat(x, z)) hall.remove(k3(x, F + k, z));
+            }
+        }
+        // 3. Stalactites de roche
+        for (int i = 0, n = 0; i < 80 && n < 6; i++) {
+            int w = r.nextInt(19) - 9, u = u0 - 6 + r.nextInt(15), x = X(u, w), z = Z(u, w), top = -1;
+            for (int k = 0; k <= ht; k++) if (hall.contains(k3(x, F + k, z))) top = k;
+            if (top < 8 || deco.busy(x, z, 5.5)) continue;
+            n++;
+            int len = 2 + r.nextInt(Math.min(4, top - 6));
+            double rad = 1.1 + r.nextDouble() * 0.9;
+            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int k = top - len + 1; k <= ht; k++)
+                if (Math.hypot(dx, dz) <= rad * Math.min(1, (k - top + len) / (double) len) + 0.2) hall.remove(k3(x + dx, F + k, z + dz));
+        }
+        // 4. Sol : talus au pied des parois, bosses douces, jamais plus d'un bloc de marche
+        Map<Long, Integer> fl = new HashMap<>();
+        for (long k : hall) {
+            int x = BlockPos.getX(k), y = BlockPos.getY(k) - F, z = BlockPos.getZ(k);
+            fl.merge(FortressGen.xz(x, z), y, Math::min);
+        }
+        Map<Long, Integer> low = new HashMap<>(fl);
+        for (var en : fl.entrySet()) {
+            int x = (int) (en.getKey() >> 32), z = (int) (long) en.getKey();
+            if (isFlat(x, z)) continue;
+            double t = (0.4 - e(x, z)) * 5 + (IslandShaper.noise(x * 0.3, z * 0.3, seed + 35) - 0.5) * 2.4 + (IslandShaper.noise(x * 0.12, z * 0.12, seed + 36) - 0.5) * 2;
+            en.setValue(Math.max(en.getValue(), (int) Math.max(0, Math.min(3, Math.round(t)))));
+        }
+        for (int i = 0; i < 4; i++) for (var en : fl.entrySet()) {
+            int x = (int) (en.getKey() >> 32), z = (int) (long) en.getKey(), m = 99;
+            for (int[] d : N4) m = Math.min(m, fl.getOrDefault(FortressGen.xz(x + d[0], z + d[1]), 99));
+            en.setValue(Math.max(low.get(en.getKey()), Math.min(en.getValue(), m + 1)));
+        }
+        hall.removeIf(k -> BlockPos.getY(k) - F < fl.get(FortressGen.xz(BlockPos.getX(k), BlockPos.getZ(k))));
+        // 5. Une seule salle : on ne garde que ce qui touche la voie ; les blocs isolés en l'air disparaissent
+        int[] st = deco.start();
+        Set<Long> keep = new HashSet<>();
+        java.util.ArrayDeque<Long> q = new java.util.ArrayDeque<>();
+        long s0 = k3(st[0], F + 1, st[1]);
+        if (hall.contains(s0)) { q.add(s0); keep.add(s0); }
+        while (!q.isEmpty()) {
+            long k = q.poll();
+            for (Direction d : Direction.values()) { long o = BlockPos.offset(k, d); if (hall.contains(o) && keep.add(o)) q.add(o); }
+        }
+        hall.retainAll(keep);
+        Set<Long> bits = new HashSet<>();
+        for (long k : hall) for (Direction d : Direction.values()) {
+            long o = BlockPos.offset(k, d);
+            if (hall.contains(o) || bits.contains(o) || BlockPos.getY(o) < F || !room(BlockPos.getX(o), BlockPos.getY(o), BlockPos.getZ(o))) continue;
+            int n = 0;
+            for (Direction v : Direction.values()) if (hall.contains(BlockPos.offset(o, v))) n++;
+            if (n >= 5) bits.add(o);
+        }
+        hall.addAll(bits);
+        // 6. Colonnes : sol le plus bas où l'on tient debout
+        cols.clear();
+        Map<Long, Integer> base = new HashMap<>();
+        for (long k : hall) if (hall.contains(BlockPos.offset(k, Direction.UP))) base.merge(FortressGen.xz(BlockPos.getX(k), BlockPos.getZ(k)), BlockPos.getY(k), Math::min);
+        for (var en : base.entrySet()) {
+            int x = (int) (en.getKey() >> 32), z = (int) (long) en.getKey(), y = en.getValue(), t = y;
+            while (hall.contains(k3(x, t + 1, z))) t++;
+            cols.put(en.getKey(), new int[]{x, z, t - G, 0, y - F});
+        }
+        deco.dig();
+        inside.addAll(hall);
+        // 7. Passage : trois de large au moins, élargi et plus haut par endroits
+        for (int u = 1, end = mouth() + 1; u <= end; u++) {
+            for (int w = -1; w <= 1; w++) for (int y = F; y <= F + (u <= 2 ? 3 : 2); y++) dig(TX(u, w), y, TZ(u, w));
+            if (u <= edge + 1) continue;
+            for (int w = -3; w <= 3; w++) for (int y = F; y <= F + 4; y++) {
+                int x = TX(u, w), z = TZ(u, w);
+                double d = Math.hypot(w / 2.6, (y - F - 1) / 2.7) + (noise3(x, y, z, 0.3, 41) - 0.5) * 0.9;
+                if (d < 0.9 && room(x, y, z)) dig(x, y, z);
+            }
+        }
+        for (int u : deco.frames()) for (int w = -2; w <= 2; w++) for (int y = F; y <= F + 3; y++) dig(TX(u, w), y, TZ(u, w));
+        line();
+        floor();
+    }
+
+    static final int[][] N4 = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+
+    /** Sol : terre tassée et gravier sur la voie, éboulis de roche ailleurs, dalles pour adoucir les marches. */
+    private void floor() {
+        BlockState[] p = switch (theme) {
+            case "frost" -> new BlockState[]{b(Blocks.COARSE_DIRT), b(Blocks.GRAVEL), b(Blocks.SNOW_BLOCK), b(Blocks.STONE)};
+            case "nether" -> new BlockState[]{b(Blocks.SOUL_SOIL), b(Blocks.SOUL_SOIL), b(Blocks.BLACKSTONE), b(Blocks.SMOOTH_BASALT)};
+            case "desert" -> new BlockState[]{b(Blocks.PACKED_MUD), b(Blocks.PACKED_MUD), b(Blocks.SMOOTH_SANDSTONE), b(Blocks.SANDSTONE)};
+            case "rift" -> new BlockState[]{b(Blocks.BLACKSTONE), b(Blocks.GRAVEL), b(Blocks.END_STONE), b(Blocks.END_STONE)};
+            case "ruins" -> new BlockState[]{b(Blocks.COARSE_DIRT), b(Blocks.GRAVEL), b(Blocks.MOSS_BLOCK), b(Blocks.MOSSY_COBBLESTONE)};
+            default -> new BlockState[]{b(Blocks.COARSE_DIRT), b(Blocks.GRAVEL), b(Blocks.COBBLESTONE), b(Blocks.ANDESITE)};
+        };
+        for (int[] c : cols.values()) {
+            int y = ft(c) - 1;
+            if (inside.contains(k3(c[0], y, c[1]))) continue;   // ouverture du puits
+            double n = TerrainPass.fbm(c[0], c[1], 0.1, seed + 51) + (hash(c[0], y, c[1]) - 0.5) * 0.05 + (isFlat(c[0], c[1]) ? -0.08 : 0.12);
+            BlockState own = deco.ground(c, n), s = own != null ? own : n < 0.36 ? p[0] : n < 0.48 ? p[1] : n < 0.6 ? p[2] : n < 0.68 ? p[3] : rock(c[0], y, c[1]);
+            if (s.getBlock() instanceof FallingBlock && g.emptyAny(c[0], y - 1, c[1])) g.put(c[0], y - 1, c[1], rock(c[0], y - 1, c[1]));
+            g.put(c[0], y, c[1], s);
+        }
+        for (int[] c : cols.values()) {
+            if (isFlat(c[0], c[1]) || hash(c[0], 7, c[1]) > 0.6 || c[2] - c[4] < 4) continue;
+            boolean up = false;
+            for (int[] d : N4) { int[] o = cols.get(FortressGen.xz(c[0] + d[0], c[1] + d[1])); if (o != null && o[4] == c[4] + 1) up = true; }
+            if (up) full(c[0], ft(c), c[1], slab());
+        }
+    }
+
+    BlockState slab() {
+        return b(switch (theme) {
+            case "frost" -> Blocks.STONE_SLAB;
+            case "nether" -> Blocks.BLACKSTONE_SLAB;
+            case "desert" -> Blocks.SMOOTH_SANDSTONE_SLAB;
+            case "rift" -> Blocks.END_STONE_BRICK_SLAB;
+            case "ruins" -> Blocks.MOSSY_COBBLESTONE_SLAB;
+            default -> Blocks.ANDESITE_SLAB;
+        });
+    }
+
+    /** Gravats posés au sol. */
+    BlockState rubble() {
+        return b(switch (theme) {
+            case "nether" -> Blocks.BLACKSTONE;
+            case "desert" -> Blocks.SANDSTONE;
+            case "rift" -> Blocks.END_STONE;
+            case "ruins" -> Blocks.MOSSY_COBBLESTONE;
+            default -> Blocks.COBBLESTONE;
+        });
+    }
+
+    static BlockState b(Block k) { return k.defaultBlockState(); }
 
     // ─── Outils de décor ───
 
     /** Case d'air de la grotte où rien n'est encore posé. */
-    private boolean free(int x, int y, int z) {
+    boolean free(int x, int y, int z) {
         long k = k3(x, y, z);
         return inside.contains(k) && !used.contains(k) && g.emptyAny(x, y, z);
     }
 
     /** Bloc plein (fait partie du décor). */
-    private void full(int x, int y, int z, BlockState s) {
-        if (!free(x, y, z)) return;
+    boolean full(int x, int y, int z, BlockState s) {
+        if (!free(x, y, z)) return false;
         g.put(x, y, z, s);
         used.add(k3(x, y, z));
+        return true;
     }
 
     /** Objet accroché ou fragile : posé après les blocs pleins. */
-    private boolean hang(int x, int y, int z, BlockState s) {
+    boolean hang(int x, int y, int z, BlockState s) {
         if (!free(x, y, z)) return false;
         g.attach.add(new FortressGen.Attach(x, y, z, s, false));
         used.add(k3(x, y, z));
         return true;
     }
 
-    private int[] col(int u, int w) { return cols.get(FortressGen.xz(X(u, w), Z(u, w))); }
+    int[] col(int u, int w) { return cols.get(FortressGen.xz(X(u, w), Z(u, w))); }
 
-    private int u(int[] c) { return (c[0] - wx) * ox + (c[1] - wz) * oz; }
+    int u(int[] c) { return (c[0] - wx) * ox + (c[1] - wz) * oz; }
 
-    private int w(int[] c) { return (c[0] - wx) * px + (c[1] - wz) * pz - w0; }
+    int w(int[] c) { return (c[0] - wx) * px + (c[1] - wz) * pz - w0; }
 
-    /** Allée du passage au centre : jamais encombrée. */
-    private boolean path(int[] c) { return u(c) <= u0 && (Math.abs(w(c) + w0) <= 1 || u(c) >= u0 - 3 && w(c) * Math.signum(-w0) >= 0 && Math.abs(w(c)) <= Math.abs(w0)); }
-
-    private boolean solid(int x, int y, int z) {
+    boolean solid(int x, int y, int z) {
         BlockState s = g.getAny(x, y, z);
         return s != null && s.isSolid() && !inside.contains(k3(x, y, z));
     }
 
-    private boolean nearWall(int[] c) {
+    boolean nearWall(int[] c) {
         for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) if (!cols.containsKey(FortressGen.xz(c[0] + d[0], c[1] + d[1]))) return true;
         return false;
     }
 
-    private List<int[]> shuffled() {
+    List<int[]> shuffled() {
         List<int[]> l = new ArrayList<>(cols.values());
         l.sort((a, c) -> a[0] != c[0] ? Integer.compare(a[0], c[0]) : Integer.compare(a[1], c[1]));   // ordre stable : même graine, même grotte
         Collections.shuffle(l, r);
         return l;
     }
 
-    private Direction back() { return Direction.fromDelta(-ox, 0, -oz); }
+    Direction back() { return Direction.fromDelta(-ox, 0, -oz); }
 
-    private Direction side(int s) { return Direction.fromDelta(px * s, 0, pz * s); }
+    Direction side(int s) { return Direction.fromDelta(px * s, 0, pz * s); }
 
     /** Coffre au sol, le plus au fond possible, tourné vers l'entrée. */
-    private void chest() {
+    void chest() {
         int[] best = null;
         for (int[] c : cols.values())
-            if (c[3] == 0 && Math.abs(w(c)) <= 4 && free(c[0], F, c[1]) && free(c[0], F + 1, c[1]) && free(c[0] - ox, F, c[1] - oz)
+            if (c[3] == 0 && Math.abs(w(c)) <= 4 && free(c[0], ft(c), c[1]) && free(c[0], ft(c) + 1, c[1]) && free(c[0] - ox, ft(c), c[1] - oz) && c[4] <= 1 && !free(c[0] - ox, ft(c) - 1, c[1] - oz) && !deco.busy(c[0], c[1], 4.6)
                     && (best == null || u(c) * 4 - Math.abs(w(c)) > u(best) * 4 - Math.abs(w(best)) || u(c) * 4 - Math.abs(w(c)) == u(best) * 4 - Math.abs(w(best)) && w(c) > w(best))) best = c;
         if (best == null) return;
-        hang(best[0], F, best[1], b(Blocks.CHEST).setValue(ChestBlock.FACING, back()));
-        used.add(k3(best[0] - ox, F, best[1] - oz));   // on peut s'en approcher
-        g.caveChest = new int[]{best[0], F, best[1]};
+        hang(best[0], ft(best), best[1], b(Blocks.CHEST).setValue(ChestBlock.FACING, back()));
+        used.add(k3(best[0] - ox, ft(best), best[1] - oz));   // on peut s'en approcher
+        g.caveChest = new int[]{best[0], ft(best), best[1]};
     }
 
     /** Stalactites et petites colonnes au pied des parois. */
-    private void drips(int count) {
+    void drips(int count) {
         boolean basalt = "nether".equals(theme) || "rift".equals(theme);
         int n = 0;
         for (int[] c : shuffled()) {
@@ -341,7 +552,7 @@ final class CavePass {
         for (int[] c : shuffled()) {
             if (n >= count / 3) break;
             if (c[3] > 0 || !nearWall(c) || Math.abs(w(c)) < 4) continue;
-            if (hang(c[0], F, c[1], drip(Direction.UP, DripstoneThickness.TIP))) n++;
+            if (solid(c[0], ft(c) - 1, c[1]) && hang(c[0], ft(c), c[1], drip(Direction.UP, DripstoneThickness.TIP))) n++;
         }
     }
 
@@ -349,31 +560,9 @@ final class CavePass {
         return b(Blocks.POINTED_DRIPSTONE).setValue(PointedDripstoneBlock.TIP_DIRECTION, d).setValue(PointedDripstoneBlock.THICKNESS, t);
     }
 
-    /** Lichen lumineux sur les parois. */
-    private void lichen(int count) {
-        int n = 0;
-        for (int[] c : shuffled()) {
-            if (n >= count) break;
-            for (Direction d : Direction.Plane.HORIZONTAL) {
-                int y = F + 1 + r.nextInt(3);
-                if (solid(c[0] + d.getStepX(), y, c[1] + d.getStepZ()) && free(c[0], y, c[1])) {
-                    hang(c[0], y, c[1], b(Blocks.GLOW_LICHEN).setValue(MultifaceBlock.getFaceProperty(d), true));
-                    n++;
-                    break;
-                }
-            }
-        }
-    }
+    // ─── Bois du thème ───
 
-    // ─── Mine abandonnée ───
-
-    private List<Integer> frames() {
-        List<Integer> l = new ArrayList<>();
-        for (int u = 4; u <= u0 - (int) lobes[0][2]; u += 4) l.add(u);
-        return l;
-    }
-
-    private BlockState log() {
+    BlockState log() {
         return switch (theme) {
             case "frost" -> b(Blocks.SPRUCE_LOG);
             case "nether" -> b(Blocks.CRIMSON_STEM);
@@ -384,7 +573,7 @@ final class CavePass {
         };
     }
 
-    private BlockState plank() {
+    BlockState plank() {
         return switch (theme) {
             case "frost" -> b(Blocks.SPRUCE_PLANKS);
             case "nether" -> b(Blocks.CRIMSON_PLANKS);
@@ -395,287 +584,49 @@ final class CavePass {
         };
     }
 
-    private BlockState beam() { return log().setValue(RotatedPillarBlock.AXIS, ox == 0 ? Direction.Axis.X : Direction.Axis.Z); }
-
-    private void mine() {
-        BlockState lantern = b(Blocks.LANTERN).setValue(LanternBlock.HANGING, true);
-        int i = 0;
-        for (int u : frames()) {
-            for (int s = -2; s <= 2; s += 4) for (int y = F; y <= F + 2; y++) full(TX(u, s), y, TZ(u, s), log());
-            for (int w = -2; w <= 2; w++) full(TX(u, w), F + 3, TZ(u, w), beam());
-            if (i++ % 2 == 0) hang(TX(u, 1), F + 2, TZ(u, 1), lantern);
-        }
-        // Portiques dans la salle : poteaux jusqu'au plafond, poutre et lanternes
-        for (int u : new int[]{u0 - 4, u0 + 1, u0 + 6}) {
-            int[] a = col(u, -4), c = col(u, 4);
-            if (a == null || c == null || a[2] < 4 || c[2] < 4 || path(a) || path(c)) continue;
-            for (int s = -4; s <= 4; s += 8) for (int y = F; y <= G + col(u, s)[2]; y++) full(X(u, s), y, Z(u, s), log());
-            for (int w = -3; w <= 3; w++) full(X(u, w), F + 3, Z(u, w), beam());
-            hang(X(u, -2), F + 2, Z(u, -2), lantern);
-            hang(X(u, 2), F + 2, Z(u, 2), lantern);
-        }
-        // Rails usés au milieu
-        RailShape rs = ox == 0 ? RailShape.NORTH_SOUTH : RailShape.EAST_WEST;
-        for (int u = 3; u <= u0 + (int) lobes[0][2] - 4; u++)
-            if (r.nextInt(100) < 85) hang(TX(u, 0), F, TZ(u, 0), b(Blocks.RAIL).setValue(RailBlock.SHAPE, rs));
-        // Tonneau de pioches à l'entrée de la salle
-        for (int u = u0 - (int) lobes[0][2] + 2; u <= u0 && g.caveBarrel == null; u++)
-            for (int w : new int[]{2, -2, 3, -3})
-                if (g.caveBarrel == null && col(u, w) != null && hang(X(u, w), F, Z(u, w), b(Blocks.BARREL).setValue(BarrelBlock.FACING, Direction.UP)))
-                    g.caveBarrel = new int[]{X(u, w), F, Z(u, w)};
-        chest();
-        ores();
-        // Tas de déblais, planches et toiles
-        int n = 0;
-        for (int[] c : shuffled()) {
-            if (n >= 16) break;
-            if (path(c) || Math.abs(w(c)) < 3 || c[2] < 3) continue;
-            n++;
-            if (n <= 9) {
-                full(c[0], F, c[1], n % 3 == 0 ? plank() : b("nether".equals(theme) ? Blocks.BLACKSTONE : Blocks.COBBLESTONE));
-                if (n % 4 == 0) full(c[0], F + 1, c[1], b(Blocks.COBBLESTONE_SLAB));
-            } else if (solid(c[0], G + c[2] + 1, c[1])) hang(c[0], G + c[2], c[1], b(Blocks.COBWEB));
-        }
-        drips(8);
-    }
-
-    /** Veines visibles dans les parois : 5 ou 6 veines de 2 ou 3 blocs, 14 au plus. */
-    private void ores() {
-        boolean deep = "nether".equals(theme) || "rift".equals(theme) || "frost".equals(theme);
-        BlockState iron = b(deep ? Blocks.DEEPSLATE_IRON_ORE : Blocks.IRON_ORE), gold = b("nether".equals(theme) ? Blocks.NETHER_GOLD_ORE : deep ? Blocks.DEEPSLATE_GOLD_ORE : Blocks.GOLD_ORE),
-                emerald = b(deep ? Blocks.DEEPSLATE_EMERALD_ORE : Blocks.EMERALD_ORE), diamond = b(deep ? Blocks.DEEPSLATE_DIAMOND_ORE : Blocks.DIAMOND_ORE);
-        BlockState[] veins = {iron, gold, emerald, diamond, iron, gold};
-        int v = 0;
-        List<int[]> starts = new ArrayList<>();
-        for (int[] c : shuffled()) {
-            if (v >= veins.length || g.caveOres.size() >= 14) break;
-            if (!nearWall(c)) continue;
-            boolean close = false;
-            for (int[] s : starts) if (Math.abs(s[0] - c[0]) + Math.abs(s[1] - c[1]) < 6) close = true;
-            if (close) continue;
-            int size = veins[v] == diamond ? 2 : 3, put = 0;
-            for (Direction d : Direction.Plane.HORIZONTAL) {
-                if (put > 0) break;
-                int x = c[0] + d.getStepX(), z = c[1] + d.getStepZ(), sx = d.getStepZ(), sz = d.getStepX();
-                for (int[] q : new int[][]{{0, F + 1}, {0, F}, {1, F + 1}, {-1, F + 1}, {0, F + 2}}) {
-                    int vx = x + sx * q[0], vz = z + sz * q[0];
-                    if (put >= size || g.caveOres.size() >= 14 || !solid(vx, q[1], vz)
-                            || !free(vx - d.getStepX(), q[1], vz - d.getStepZ())) continue;   // jamais caché derrière autre chose
-                    g.put(vx, q[1], vz, veins[v]);
-                    g.caveOres.add(new int[]{vx, q[1], vz});
-                    put++;
-                }
-            }
-            if (put > 0) { v++; starts.add(c); }
-        }
-    }
-
-    // ─── Grotte forestière ───
-
-    private void forest() {
-        boolean nether = "nether".equals(theme), rift = "rift".equals(theme), odd = nether || rift;
-        BlockState grass = b(nether ? Blocks.CRIMSON_NYLIUM : rift ? Blocks.WARPED_NYLIUM : Blocks.GRASS_BLOCK), moss = b(nether ? Blocks.NETHER_WART_BLOCK : rift ? Blocks.WARPED_WART_BLOCK : Blocks.MOSS_BLOCK);
-        BlockState trunk = b(nether ? Blocks.CRIMSON_STEM : rift ? Blocks.WARPED_STEM : "frost".equals(theme) ? Blocks.SPRUCE_LOG : "desert".equals(theme) ? Blocks.ACACIA_LOG : Blocks.OAK_LOG);
-        BlockState leaf = b(nether ? Blocks.NETHER_WART_BLOCK : rift ? Blocks.WARPED_WART_BLOCK : "frost".equals(theme) ? Blocks.SPRUCE_LEAVES : "desert".equals(theme) ? Blocks.ACACIA_LEAVES : Blocks.OAK_LEAVES);
-        if (leaf.hasProperty(LeavesBlock.PERSISTENT)) leaf = leaf.setValue(LeavesBlock.PERSISTENT, true);
-        for (int[] c : cols.values()) g.put(c[0], G, c[1], IslandShaper.noise(c[0] * 0.25, c[1] * 0.25, seed + 6) < 0.45 ? moss : grass);
-        // Source au centre : un bloc d'eau, lumière au fond
-        for (int[] c : cols.values()) {
-            double d = Math.hypot(u(c) - u0, w(c));
-            if (d <= 2.4) {
-                g.put(c[0], G - 1, c[1], d < 1.2 ? b(odd ? Blocks.SHROOMLIGHT : Blocks.SEA_LANTERN) : moss);
-                g.put(c[0], G, c[1], b(Blocks.WATER));
-                used.add(k3(c[0], F, c[1]));
-            } else if (d <= 3.3 && r.nextInt(3) == 0 && !path(c)) full(c[0], F, c[1], b(odd ? Blocks.BLACKSTONE_SLAB : Blocks.MOSSY_COBBLESTONE_SLAB));
-        }
-        g.caveHeart = new int[]{X(u0, 0), G, Z(u0, 0)};
-        chest();
-        // Arbres
-        List<int[]> trees = new ArrayList<>();
-        for (int[] c : shuffled()) {
-            if (trees.size() >= 4) break;
-            if (c[2] < 6 || Math.hypot(u(c) - u0, w(c)) < 4.5 || u(c) < u0 + 2 && Math.abs(w(c) + w0) < 4 || !free(c[0], F, c[1])) continue;
-            boolean close = false;
-            for (int[] t : trees) if (Math.hypot(t[0] - c[0], t[1] - c[1]) < 4.5) close = true;
-            if (close) continue;
-            trees.add(c);
-            int th = Math.min(6, c[2] - 1);
-            for (int y = 0; y < th; y++) full(c[0], F + y, c[1], trunk);
-            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int y = th - 2; y <= th + 1; y++) {
-                double q = dx * dx + dz * dz + (y - th + 1) * (y - th + 1) * 1.6;
-                if (q <= 4.6 && (q < 3 || r.nextInt(3) > 0) && y >= 3) full(c[0] + dx, F + y, c[1] + dz, odd && r.nextInt(12) == 0 ? b(Blocks.SHROOMLIGHT) : leaf);
-            }
-        }
-        // Nid d'abeilles contre un tronc (miel à récolter)
-        for (int[] t : trees) {
-            if (g.caveNest != null) break;
-            for (Direction d : Direction.Plane.HORIZONTAL)
-                if (g.caveNest == null && free(t[0] + d.getStepX(), F + 1, t[1] + d.getStepZ()) && free(t[0] + 2 * d.getStepX(), F + 1, t[1] + 2 * d.getStepZ())
-                        && hang(t[0] + d.getStepX(), F + 1, t[1] + d.getStepZ(), b(Blocks.BEE_NEST).setValue(BeehiveBlock.FACING, d).setValue(BeehiveBlock.HONEY_LEVEL, 5)))
-                    g.caveNest = new int[]{t[0] + d.getStepX(), F + 1, t[1] + d.getStepZ()};
-        }
-        // Plafond : lumières, lianes à baies, fleurs à spores
-        int n = 0;
-        for (int[] c : shuffled()) {
-            int top = G + c[2];
-            if (n >= 38) break;
-            if (c[2] < 4 || !solid(c[0], top + 1, c[1]) || !free(c[0], top, c[1])) continue;
-            if (n < 14) g.put(c[0], top + 1, c[1], b(Blocks.SHROOMLIGHT));
-            else if (n < 17 && !odd) hang(c[0], top, c[1], b(Blocks.SPORE_BLOSSOM));
-            else {
-                int len = 1 + r.nextInt(Math.max(1, Math.min(3, c[2] - 3)));
-                for (int k = 0; k < len; k++) {
-                    boolean tip = k == len - 1 || !free(c[0], top - k - 1, c[1]);
-                    BlockState s = odd ? tip ? b(Blocks.WEEPING_VINES).setValue(GrowingPlantHeadBlock.AGE, 25) : b(Blocks.WEEPING_VINES_PLANT)
-                            : (tip ? b(Blocks.CAVE_VINES).setValue(GrowingPlantHeadBlock.AGE, 25) : b(Blocks.CAVE_VINES_PLANT)).setValue(BlockStateProperties.BERRIES, r.nextInt(2) == 0);
-                    hang(c[0], top - k, c[1], s);
-                    if (tip) break;
-                }
-            }
-            n++;
-        }
-        // Tapis de fleurs
-        BlockState[] plants = nether ? new BlockState[]{b(Blocks.CRIMSON_ROOTS), b(Blocks.CRIMSON_ROOTS), b(Blocks.CRIMSON_FUNGUS)}
-                : rift ? new BlockState[]{b(Blocks.WARPED_ROOTS), b(Blocks.NETHER_SPROUTS), b(Blocks.WARPED_FUNGUS)}
-                : new BlockState[]{b(Blocks.GRASS), b(Blocks.GRASS), b(Blocks.FERN), b(Blocks.AZURE_BLUET), b(Blocks.POPPY), b(Blocks.DANDELION), b(Blocks.LILY_OF_THE_VALLEY), b(Blocks.PINK_TULIP),
-                b(Blocks.AZALEA), b(Blocks.FLOWERING_AZALEA), b(Blocks.MOSS_CARPET)};
-        for (int[] c : shuffled()) {
-            if (r.nextInt(100) >= 48) continue;
-            BlockState s = plants[r.nextInt(plants.length)], under = g.getAny(c[0], G, c[1]);
-            if (path(c) && s.getBlock() instanceof AzaleaBlock || under == null || !under.is(grass.getBlock()) && !under.is(Blocks.MOSS_BLOCK)) continue;
-            hang(c[0], F, c[1], s);
-        }
-    }
-
-    // ─── Forge oubliée ───
-
-    private void forge() {
-        boolean dark = "nether".equals(theme) || "rift".equals(theme);
-        BlockState tile = b(dark ? Blocks.POLISHED_BLACKSTONE_BRICKS : Blocks.DEEPSLATE_TILES), tile2 = b(dark ? Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS : Blocks.CRACKED_DEEPSLATE_TILES),
-                brick = b(dark ? Blocks.POLISHED_BLACKSTONE_BRICKS : Blocks.DEEPSLATE_BRICKS), trim = b(dark ? Blocks.GILDED_BLACKSTONE : Blocks.POLISHED_DEEPSLATE);
-        for (int[] c : cols.values()) {
-            double d = Math.hypot(u(c) - u0, w(c));
-            if (d <= 6.3 + r.nextDouble()) g.put(c[0], G, c[1], Math.abs(d - 4) < 0.5 ? trim : r.nextInt(5) == 0 ? tile2 : tile);
-        }
-        // Grand foyer au fond, cheminée jusqu'au plafond
-        int fu = u0 + 4;
-        for (int u = fu; u <= fu + 2; u++)
-            for (int w = -2; w <= 2; w++) {
-                int[] c = col(u, w);
-                if (c == null) continue;
-                for (int y = 0; y < c[2]; y++) {
-                    if (y >= 3 && Math.abs(w) == 2) continue;
-                    if (u == fu && w == 0 && y == 0) continue;
-                    BlockState s = u == fu && y == 1 && Math.abs(w) <= 1 ? b(Blocks.MAGMA_BLOCK) : y == 2 && u == fu || y == 0 && Math.abs(w) == 2 ? trim : r.nextInt(6) == 0 ? tile2 : brick;
-                    full(X(u, w), F + y, Z(u, w), s);
-                }
-            }
-        hang(X(fu, 0), F, Z(fu, 0), b(Blocks.BLAST_FURNACE).setValue(BlastFurnaceBlock.FACING, back()).setValue(BlastFurnaceBlock.LIT, true));
-        g.caveHeart = new int[]{X(fu, 0), F, Z(fu, 0)};
-        // Deux bassins de lave de chaque côté du foyer, au ras du sol
-        for (int s = -1; s <= 1; s += 2)
-            for (int u = fu - 2; u <= fu + 1; u++)
-                for (int w = 4; w <= 5; w++) {
-                    boolean ok = true;
-                    for (int du = -1; du <= 1; du++) for (int dw = -1; dw <= 1; dw++) if (col(u + du, (w + dw) * s) == null) ok = false;
-                    if (!ok) continue;
-                    int x = X(u, w * s), z = Z(u, w * s);
-                    g.put(x, G - 1, z, brick);
-                    g.put(x, G, z, b(Blocks.LAVA));
-                    used.add(k3(x, F, z));
-                }
-        for (int s = -1; s <= 1; s += 2)   // rebord des bassins
-            for (int u = fu - 3; u <= fu + 2; u++)
-                for (int w = 3; w <= 6; w++) {
-                    BlockState f = g.getAny(X(u, w * s), G, Z(u, w * s));
-                    if (f != null && !f.is(Blocks.LAVA) && (w == 3 || w == 6 || u == fu - 3 || u == fu + 2)) g.put(X(u, w * s), G, Z(u, w * s), trim);
-                }
-        // Outils du forgeron
-        hang(X(u0 - 1, -3), F, Z(u0 - 1, -3), b(Blocks.CHIPPED_ANVIL).setValue(AnvilBlock.FACING, back()));
-        hang(X(u0 - 3, -4), F, Z(u0 - 3, -4), b(Blocks.GRINDSTONE).setValue(GrindstoneBlock.FACE, AttachFace.FLOOR).setValue(GrindstoneBlock.FACING, back()));
-        full(X(u0 - 1, 3), F, Z(u0 - 1, 3), b(Blocks.SMITHING_TABLE));
-        hang(X(u0 - 3, 4), F, Z(u0 - 3, 4), b(Blocks.WATER_CAULDRON).setValue(LayeredCauldronBlock.LEVEL, 3));
-        used.add(k3(X(u0 + 3, 2), F, Z(u0 + 3, 2)));
-        if (hang(X(u0 + 3, 3), F, Z(u0 + 3, 3), b(Blocks.CHEST).setValue(ChestBlock.FACING, back()))) g.caveChest = new int[]{X(u0 + 3, 3), F, Z(u0 + 3, 3)};
-        else chest();
-        // Lanternes au bout de chaînes, charbon et ferraille
-        int n = 0;
-        for (int[] c : shuffled()) {
-            int top = G + c[2];
-            if (n >= 8) break;
-            if (c[2] < 5 || !solid(c[0], top + 1, c[1]) || !free(c[0], top, c[1]) || !free(c[0], top - 1, c[1])) continue;
-            hang(c[0], top, c[1], b(Blocks.CHAIN));
-            hang(c[0], top - 1, c[1], b(Blocks.LANTERN).setValue(LanternBlock.HANGING, true));
-            n++;
-        }
-        n = 0;
-        for (int[] c : shuffled()) {
-            if (n >= 9) break;
-            if (!nearWall(c) || Math.abs(w(c)) < 3) continue;
-            BlockState f = g.getAny(c[0], G, c[1]);
-            if (f == null || f.is(Blocks.LAVA)) continue;
-            full(c[0], F, c[1], b(n % 3 == 0 ? Blocks.COAL_BLOCK : n % 3 == 1 ? Blocks.RAW_IRON_BLOCK : Blocks.IRON_BLOCK));
-            n++;
-        }
-        drips(6);
-    }
-
-    // ─── Lac souterrain ───
-
-    private void lake() {
-        int[] deep = null;
-        for (int[] c : cols.values()) {
-            if (c[3] == 0) continue;
-            for (int y = G; y > G - c[3]; y--) { g.put(c[0], y, c[1], b(Blocks.WATER)); used.add(k3(c[0], y, c[1])); }
-            g.put(c[0], G - c[3], c[1], b(IslandShaper.noise(c[0] * 0.4, c[1] * 0.4, seed + 7) < 0.5 ? Blocks.CLAY : Blocks.PRISMARINE));
-            used.add(k3(c[0], F, c[1]));
-            double q = c[3] * 10 - Math.hypot(u(c) - u0 - 1, w(c)), best = deep == null ? -1 : deep[3] * 10 - Math.hypot(u(deep) - u0 - 1, w(deep));
-            if (q > best) deep = c;
-        }
-        if (deep == null) { chest(); return; }
-        int by = G - deep[3] + 1;
-        g.attach.add(new FortressGen.Attach(deep[0], by, deep[1], b(Blocks.CHEST).setValue(ChestBlock.FACING, back()).setValue(BlockStateProperties.WATERLOGGED, true), false));
-        g.caveChest = new int[]{deep[0], by, deep[1]};
-        // Fond : lumières autour du coffre, herbes et concombres de mer
-        int n = 0;
-        for (int[] c : shuffled()) {
-            if (c[3] < 2 || c == deep) continue;
-            int y = G - c[3] + 1;
-            double d = Math.hypot(c[0] - deep[0], c[1] - deep[1]);
-            if (n < 7 && d >= 1 && d < 7) { g.put(c[0], G - c[3], c[1], b(Blocks.SEA_LANTERN)); n++; }
-            else if (d > 1.5 && r.nextInt(100) < 45)
-                g.attach.add(new FortressGen.Attach(c[0], y, c[1], r.nextInt(5) == 0 ? b(Blocks.SEA_PICKLE).setValue(SeaPickleBlock.PICKLES, 1 + r.nextInt(3)) : b(Blocks.SEAGRASS), false));
-        }
-        // Petit ponton
-        int end = 0;
-        for (int u = edge + 3; u <= u0 - 1; u++)
-            for (int w = -1; w <= 1; w++) {
-                int[] c = cols.get(FortressGen.xz(TX(u, w), TZ(u, w)));
-                if (c == null || c[3] == 0 || u > u0 - 2) continue;
-                g.put(c[0], G, c[1], plank());
-                used.remove(k3(c[0], F, c[1]));
-                end = Math.max(end, u);
-            }
-        if (end > 0) for (int s = -1; s <= 1; s += 2) {
-            full(TX(end, s), F, TZ(end, s), b(Blocks.OAK_FENCE));
-            hang(TX(end, s), F + 1, TZ(end, s), b(Blocks.LANTERN));
-        }
-        lichen(26);
-        drips(22);
-    }
+    BlockState beam() { return log().setValue(RotatedPillarBlock.AXIS, ox == 0 ? Direction.Axis.X : Direction.Axis.Z); }
 
     // ─── Fin ───
 
     private void finish() {
-        if (kind != Kind.MINE) for (int u = 3; u <= u0 - (int) lobes[0][2]; u += 3) {   // lueurs dans le passage
-            int s = u % 2 == 0 ? 1 : -1, y = F + 1 + r.nextInt(2);
-            if (solid(TX(u, 2 * s), y, TZ(u, 2 * s))) hang(TX(u, s), y, TZ(u, s), b(Blocks.GLOW_LICHEN).setValue(MultifaceBlock.getFaceProperty(side(s)), true));
+        if (kind != Kind.MINE) for (int u = 3; u <= mouth(); u += 3) {   // lueurs dans le passage
+            int s = u % 2 == 0 ? 1 : -1, y = F + 1 + r.nextInt(2), w = 1;
+            while (w < 4 && free(TX(u, (w + 1) * s), y, TZ(u, (w + 1) * s))) w++;
+            if (solid(TX(u, (w + 1) * s), y, TZ(u, (w + 1) * s))) hang(TX(u, w * s), y, TZ(u, w * s), b(Blocks.GLOW_LICHEN).setValue(MultifaceBlock.getFaceProperty(side(s)), true));
         }
         g.cave = kind.name().toLowerCase(java.util.Locale.ROOT);
         g.caveAt = new int[]{X(u0, 0), F, Z(u0, 0)};
         g.caveDoor = new int[]{wx, F, wz, -ox, -oz};
-        for (int[] c : cols.values()) for (int y = G - c[3] + 1; y <= G + c[2]; y++) g.caveCells.add(k3(c[0], y, c[1]));
-        for (int[] c : shuffled())   // apparition des monstres : au sec, loin de l'entrée, deux cases libres
-            if (g.caveSpots.size() < 24 && c[3] == 0 && u(c) >= u0 - 3 && c[2] >= 3 && free(c[0], F, c[1]) && free(c[0], F + 1, c[1]) && !nearWall(c)) g.caveSpots.add(new int[]{c[0], F, c[1]});
+        g.caveCells.addAll(hall);
+        Set<Long> reach = walk();
+        for (int far = 3; far <= 7 && g.caveSpots.size() < 10; far += 4)   // apparition des monstres : au sec, loin de l'entrée, la place d'un gros monstre
+            for (int[] c : shuffled())
+                if (g.caveSpots.size() < 24 && u(c) >= u0 - far && (far == 3 || u(c) < u0 - 3) && c[2] - c[4] >= 3 && free(c[0], ft(c), c[1]) && free(c[0], ft(c) + 1, c[1]) && !nearWall(c)
+                        && reach.contains(k3(c[0], ft(c), c[1])) && !deco.busy(c[0], c[1], 5) && wide(c)) g.caveSpots.add(new int[]{c[0], ft(c), c[1]});
+    }
+
+    /** Trois cases de côté et trois de haut dégagées, au même niveau ou plus bas : la place d'un gros monstre. */
+    private boolean wide(int[] c) {
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int y = 0; y < 3; y++) if (!inside.contains(k3(c[0] + dx, ft(c) + y, c[1] + dz)) || !g.emptyAny(c[0] + dx, ft(c) + y, c[1] + dz)) return false;
+        return true;
+    }
+
+    /** Cases du sol que l'on atteint à pied depuis le passage. */
+    private Set<Long> walk() {
+        Set<Long> seen = new HashSet<>();
+        java.util.ArrayDeque<int[]> q = new java.util.ArrayDeque<>();
+        int m = mouth();
+        q.add(new int[]{TX(m, 0), F, TZ(m, 0)});
+        while (!q.isEmpty()) {
+            int[] p = q.poll();
+            for (int[] d : N4) {
+                int[] c = cols.get(FortressGen.xz(p[0] + d[0], p[2] + d[1]));
+                if (c == null || Math.abs(ft(c) - p[1]) > 1 || inside.contains(k3(c[0], ft(c) - 1, c[1]))) continue;
+                BlockState a = g.getAny(c[0], ft(c), c[1]), b = g.getAny(c[0], ft(c) + 1, c[1]);
+                if (b != null || a != null && !(a.getBlock() instanceof SlabBlock) || !seen.add(k3(c[0], ft(c), c[1]))) continue;
+                q.add(new int[]{c[0], ft(c), c[1]});
+            }
+        }
+        return seen;
     }
 }

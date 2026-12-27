@@ -368,7 +368,7 @@ public final class FortressGen {
     private int exMinX = Integer.MAX_VALUE, exMinY = Integer.MAX_VALUE, exMinZ = Integer.MAX_VALUE,
             exMaxX = Integer.MIN_VALUE, exMaxY = Integer.MIN_VALUE, exMaxZ = Integer.MIN_VALUE;
 
-    static long xz(int x, int z) { return ((long) x << 32) | (z & 0xffffffffL); }
+    public static long xz(int x, int z) { return ((long) x << 32) | (z & 0xffffffffL); }
 
     /** Pose n'importe où : dans la grille dense si la case y est, sinon dans la couche creuse (null = vider). */
     void setAny(int x, int y, int z, BlockState s) {
@@ -504,14 +504,39 @@ public final class FortressGen {
     /** Cases de la salle ({@code BlockPos.asLong}, repère du plan). */
     public final java.util.Set<Long> caveCells = new java.util.HashSet<>();
 
+    // ─── 2.4 — Crypte sous l'île (gen/CryptPass, règles dans ConquestCrypt) ───
+
+    /** Crypte imposée pour les tests. */
+    public static boolean forceCrypt;
+
+    /** Salle du premier niveau : usage, cases ({@code BlockPos.asLong}), places des monstres, socle du sceau (ou null), fentes à flèches {x, y, z, sens x, sens z}. */
+    public record CryptRoom(String kind, java.util.Set<Long> cells, List<int[]> spots, int[] seal, List<int[]> slits) { }
+
+    /**
+     * La crypte : pas de porte du mausolée, salles, grille de la rotonde et ses deux socles, milieu de la grande salle (pieds), ses colonnes
+     * ({@code xz}), sa hauteur, la grille qui la ferme pendant le combat, places des gardes, cercle de retour, coffre et tonneaux du premier niveau,
+     * bloc d'un socle garni.
+     */
+    public record Crypt(int[] door, List<CryptRoom> rooms, List<int[]> gate, List<int[]> sockets, int[] heart, java.util.Set<Long> hall, int height,
+                        List<int[]> hallGate, List<int[]> guards, int[] circle, int[] chest, List<int[]> barrels, java.util.Set<Long> cells, BlockState lit) { }
+
+    public Crypt crypt;
+    /** Banc d'essai : places de mausolée possibles. */
+    int cryptSites;
+    CryptPass cryptPass;
+
     // ─── 2.4 — Lieux visitables (gen/VisitPass) ───
 
-    /** Un lieu à visiter : sorte (tower, keep, house, ruin), pas de porte, coffre ou tonneau, places des habitants, cases intérieures ({@code BlockPos.asLong}). */
+    /** Un lieu à visiter : sorte (tower, keep, house, ruin, roof, den), pas de porte, coffre ou tonneau, places des habitants, cases intérieures ({@code BlockPos.asLong}). */
     public record Visit(String kind, int[] door, int[] chest, boolean barrel, List<int[]> spots, java.util.Set<Long> cells) { }
 
     public final List<Visit> visits = new ArrayList<>();
     /** Grille entre l'arène du sommet et le donjon : levée quand le Boss est vaincu. */
     public final List<int[]> keepGate = new ArrayList<>();
+    /** Grille entre l'arène et les toits (gen/RoofVisit) : levée elle aussi quand le Boss est vaincu. */
+    public final List<int[]> roofGate = new ArrayList<>();
+    /** Tonneaux de vivres posés seuls dans un bâtiment des toits. */
+    public final List<int[]> looseBarrels = new ArrayList<>();
     /** Puits du hameau, ou null. */
     public int[] wellAt;
     /** Banc d'essai : places de maison possibles. */
@@ -1470,7 +1495,7 @@ public final class FortressGen {
     private int[] gardenAt;
 
     /** Bloc d'un rôle de montagne (valeur du thème, sinon {@code fb}). */
-    private BlockState mb(String role, BlockState fb) {
+    BlockState mb(String role, BlockState fb) {
         BlockState s = FortressTheme.parse(theme.mrole(role));
         return s != null ? s : fb;
     }
@@ -1664,6 +1689,8 @@ public final class FortressGen {
 
     /** 2.3.1 — Balcon du Boss : {x, y du sol + 1, z où il se tient, z de l'arche, z au fond du passage}, ou null (pas de façade dégagée). */
     public int[] balcony;
+    /** Toits posés, avec leurs bâtiments à visiter ({@link RoofVisit}), ou null. */
+    RoofPass roofPass;
     /** Toits habillés (coupé par le banc d'essai pour comparer). */
     static boolean roofs = true;
     /** Lieux visitables (coupé par le banc d'essai pour comparer). */
@@ -1724,6 +1751,7 @@ public final class FortressGen {
             RoofPass rp = new RoofPass(this, facadeSeed);
             rp.run();
             balcony = rp.balcony;
+            roofPass = rp;
         }
         if (model != null) {   // 2.3 : usure des façades (neige, stalactites, lianes, veines)
             Floor f0 = floors.get(0);
@@ -1731,10 +1759,13 @@ public final class FortressGen {
             lair();   // 2.3 : Repaire (passage secret et mini-boss), 1 fois sur 2
             if (!boss && (n >= 2 || forceCave != null)) new CavePass(this, facadeSeed).run();   // 2.4 : grotte secrète derrière un mur fissuré, 1 fois sur 3
             if (!boss && visitable) new VisitPass(this, facadeSeed).run();   // 2.4 : tours, donjon et hameau visitables
+            if (!boss && visitable) (cryptPass = new CryptPass(this, facadeSeed)).run();   // 2.4 : crypte sous l'île, 1 fois sur 3
         }
+        if (visitable && roofPass != null) new RoofVisit(this, facadeSeed).run();   // 2.4 : bâtiments des toits et repaire du Boss
         if (lift != null) box(lift[0] - 1, lift[3] + 1, lift[1] - 1, lift[0] + 1, lift[3] + 1, lift[1] + 1, null);   // ni neige ni tapis sur le plateau du haut
         sealLava();
         if (model == null) dressIsland(); else dressMountain();
+        if (cryptPass != null) cryptPass.dig();   // après le modelé du terrain, qui retaille le dessous des bords
         clearTrail();
         settleChorus();
     }

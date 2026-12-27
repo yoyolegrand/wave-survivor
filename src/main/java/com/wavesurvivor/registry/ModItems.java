@@ -295,6 +295,8 @@ public class ModItems {
     public static final RegistryObject<Item> WAR_SCORE = ITEMS.register("war_score", () -> new com.wavesurvivor.horde.conquest.ConquestConsumableItem(com.wavesurvivor.horde.conquest.ConquestConsumableItem.Kind.WAR_SCORE));
     public static final RegistryObject<Item> LOOT_COMPASS = ITEMS.register("loot_compass", () -> new com.wavesurvivor.horde.conquest.ConquestConsumableItem(com.wavesurvivor.horde.conquest.ConquestConsumableItem.Kind.LOOT_COMPASS));
     public static final RegistryObject<Item> EXPLOSIVE_ARROW = ITEMS.register("explosive_arrow", com.wavesurvivor.horde.conquest.ExplosiveArrowItem::new);
+    /** 2.4 — Boussole des profondeurs : mène au Repaire et à la grotte secrète de la forteresse. */
+    public static final RegistryObject<Item> DEPTHS_COMPASS = ITEMS.register("depths_compass", com.wavesurvivor.horde.conquest.DepthsCompassItem::new);
     public static final RegistryObject<Item> LOCKPICK = ITEMS.register("lockpick", () -> new com.wavesurvivor.horde.conquest.ConquestConsumableItem(com.wavesurvivor.horde.conquest.ConquestConsumableItem.Kind.LOCKPICK));
     public static final RegistryObject<Item> ACID_GRENADE = ITEMS.register("acid_grenade", com.wavesurvivor.horde.conquest.AcidGrenadeItem::new);
     public static final RegistryObject<Item> CAMPAIGN_RATION = ITEMS.register("campaign_ration", () -> new Item(new Item.Properties().stacksTo(16)
@@ -646,7 +648,7 @@ public class ModItems {
                         output.accept(CRUSADER_STANDARD.get());
                         output.accept(HERALD_HORN.get());
                         for (var it : List.of(WHETSTONE, EXPLOSIVE_ARROW, MANA_CRYSTAL, RUNIC_INK, SMOKE_BOMB, ACID_GRENADE, TRANSFUSION_VIAL,
-                                CAMPAIGN_RATION, REPAIR_KIT, HOLY_OIL, WAR_SCORE, LOOT_COMPASS, LOCKPICK)) output.accept(it.get());   // 2.2 : consommables
+                                CAMPAIGN_RATION, REPAIR_KIT, HOLY_OIL, WAR_SCORE, LOOT_COMPASS, DEPTHS_COMPASS, LOCKPICK)) output.accept(it.get());   // 2.2 : consommables
                         output.accept(NEMESIS_TROPHY.get());
                         output.accept(NEMESIS_SCRAP.get());
                         output.accept(CONQUEST_SEAL.get());
