@@ -82,6 +82,17 @@ jobs:
           loaders: forge
           game-versions: 1.20.1
           java: 17
+          # Dépendances listées à la main : sinon mc-publish cherche les modId de mods.toml comme adresses
+          # CurseForge et se trompe (« skilltree » = un autre mod que Passive Skill Trees). IDs de projet CurseForge.
+          dependencies: |
+            curios(optional){curseforge:309927}
+            pehkui(optional){curseforge:319596}
+            alexscaves(optional){curseforge:924854}
+            irons_spellbooks(optional){curseforge:855414}
+            dungeons_and_combat(optional){curseforge:1128235}
+            cataclysm(optional){curseforge:551586}
+            skilltree(optional){curseforge:850298}
+            pmmo(optional){curseforge:353935}
 
           # Modrinth : ignoré tant que la variable de dépôt PUBLISH_MODRINTH n'est pas "true"
           # (Settings > Secrets and variables > Actions > Variables)

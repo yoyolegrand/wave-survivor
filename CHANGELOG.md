@@ -1,6 +1,12 @@
 # Changelog
 
-## Next version (in progress)
+## 2.4.0 — Living Islands
+
+> ⛰ **The Conquest islands come alive.** Natural terrain, real rooftops, towers, hamlets and keeps to explore, with **Lairs, secret caves and crypts** hidden in and under the mountain, and a **Depths Compass** to find them.
+>
+> 🎬 The **Boss** taunts you from his balcony and drops from the sky at the summit, a **Hermit** offers quests to the whole team, and Scylla and the Leviathan finally fight in their real arenas. Plus armors that display correctly with **Epic Fight 20.15** and a fix for the Conquest map crash.
+
+---
 
 ### ⛰ Conquest: living islands
 - 🏝 **Livelier islands**: natural patches of soil, gentle bumps, groves and clearings, stepped edges with hanging vines, tapered rock spikes underneath, a small waterfall on some islands and one or two satellite islets, all in the colors of each theme.
