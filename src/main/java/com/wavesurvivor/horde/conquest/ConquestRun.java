@@ -1223,14 +1223,14 @@ public final class ConquestRun {
                 alive = true;
                 bossLast = e.position();
                 if (promotedBar != null && e instanceof LivingEntity le) promotedBar.setProgress(Math.max(0, le.getHealth() / le.getMaxHealth()));
-                if (!j.contains(e.getX(), e.getY(), e.getZ(), 16) && j.bossSpawn != null) {   // sorti de l'arène : ramené
+                if ((!j.contains(e.getX(), e.getY(), e.getZ(), 16) || j.fallSet && e.getY() < j.fallY) && j.bossSpawn != null) {   // sorti ou tombé de l'arène : ramené
                     e.setDeltaMovement(Vec3.ZERO);
                     e.teleportTo(j.bossSpawn.getX() + 0.5, j.bossSpawn.getY(), j.bossSpawn.getZ() + 0.5);
                 }
             }
             if (promotedBar != null) for (ServerPlayer p : l.players()) promotedBar.addPlayer(p);
             for (ServerPlayer p : team)   // tombé sous l'arène : ramené au point d'arrivée
-                if (j.contains(p.getX(), p.getY() + 40, p.getZ(), 24) && p.getY() < j.box.minY() - 8) sendTo(l, p, j.playerSpawn, j.bossSpawn);
+                if (p.getY() < j.fallY && (j.contains(p.getX(), p.getY(), p.getZ(), 24) || j.contains(p.getX(), p.getY() + 40, p.getZ(), 24))) sendTo(l, p, j.playerSpawn, j.bossSpawn);
             if (!alive) bossKilled(l);
             return;
         }
@@ -1379,6 +1379,7 @@ public final class ConquestRun {
                     ? aj.bossSpawn.offset((int) Math.round(r * Math.cos(a)), 0, (int) Math.round(r * Math.sin(a)))
                     : fort.world((int) Math.round(fort.gen.summitX + r * Math.cos(a)), fort.gen.summitY + 1, (int) Math.round(fort.gen.summitZ + r * Math.sin(a)));
             LivingEntity le = spawnUnit(l, pool.get(RNG.nextInt(pool.size())), at, dbl(warlordCfg(), "reinforceHp", 2.5), dbl(warlordCfg(), "reinforceDamage", 1.4), true);
+            if (le != null && !l.getFluidState(at).isEmpty()) le.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, Integer.MAX_VALUE, 0, false, false));   // bassin : il ne se noie pas
             if (le != null) ConquestFx.rise(l, le, 24);   // il sort du sol
         }
     }
@@ -1393,7 +1394,7 @@ public final class ConquestRun {
             Set<UUID> before = new HashSet<>();
             AABB zone = new AABB(at).inflate(16);
             for (Entity e : l.getEntitiesOfClass(LivingEntity.class, zone)) before.add(e.getUUID());
-            if (com.wavesurvivor.horde.boss.BossManager.spawnBoss(l, bw, at, 2, l.getServer())) {
+            if (com.wavesurvivor.horde.boss.BossManager.spawnBoss(l, bw, at, aj != null && aj.bossSpawn != null ? 0 : 2, l.getServer())) {
                 for (LivingEntity e : l.getEntitiesOfClass(LivingEntity.class, zone, x -> !(x instanceof Player) && !before.contains(x.getUUID()))) {
                     if (!com.wavesurvivor.horde.boss.BossManager.isBoss(e.getUUID())) continue;
                     ConquestRules.scale(e, fort.n, fort.type == ConquestMap.Type.BOSS ? ConquestRules.cfg().bossFortressHp : 1, 1);

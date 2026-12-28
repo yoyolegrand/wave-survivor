@@ -54,6 +54,25 @@ public final class ArmorFlattener {
         return StackWalker.getInstance().walk(s -> s.limit(48).anyMatch(f -> f.getClassName().startsWith("yesman.epicfight")));
     }
 
+    private static Boolean captures;
+
+    /**
+     * 2.4 — Epic Fight 20.15 fabrique ses armures en ENREGISTRANT le vrai dessin du modèle (ArmorRebaker) et suit lui-même les sous-parties
+     * tournées. Le modèle double de la 20.14 (structure aplatie, aucun dessin quand Epic Fight appelle) lui donnait une armure vide :
+     * casque déchiré en mode combat, armure invisible en mode normal. Détecté par la présence de la classe, pas par le numéro de version.
+     */
+    public static boolean epicFightCaptures() {
+        if (captures == null) {
+            try {
+                Class.forName("yesman.epicfight.api.client.model.rebake.ArmorRebaker", false, ArmorFlattener.class.getClassLoader());
+                captures = true;
+            } catch (Throwable t) {
+                captures = false;
+            }
+        }
+        return captures;
+    }
+
     /** Modèle aplati équivalent à « src » ; en cas d'échec (réflexion), renvoie « src » tel quel. */
     public static HumanoidModel<LivingEntity> flatten(HumanoidModel<LivingEntity> src) {
         ModelPart root = flatRoot(src);
@@ -83,6 +102,7 @@ public final class ArmorFlattener {
      * {@code make} doit fournir à chaque appel une instance NEUVE déjà réglée (forSlot / forStage) : l'une est aplatie en place.
      */
     public static HumanoidModel<LivingEntity> dual(java.util.function.Supplier<HumanoidModel<LivingEntity>> make) {
+        if (epicFightCaptures()) return make.get(); // Epic Fight 20.15+ : modèle d'origine, sans contournement
         HumanoidModel<LivingEntity> plain = make.get();
         ModelPart root = flatRoot(make.get());
         return root == null ? plain : new Dual(root, plain);

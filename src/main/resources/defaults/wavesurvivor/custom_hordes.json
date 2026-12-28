@@ -10813,7 +10813,7 @@
             "no_armor_drop": true
           },
           {
-            "entity_type": "Ghost",
+            "entity_type": "spectre",
             "custom_name": "§7§oSpectre",
             "base_count": 1,
             "count_increment": 1,

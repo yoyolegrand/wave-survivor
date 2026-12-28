@@ -31,6 +31,18 @@
 - ✨ Subtle ambient particles for each theme when you are outdoors.
 
 ### 🔧 Fixes
+- 🛡 **Epic Fight 20.15**: the Seraph, Fallen Seraph and Rift armors display correctly again, in battle mode and out of it (torn helmet and invisible pieces since that Epic Fight update).
+- 🎁 **Mystery chests**: the mod's own rewards show their real, translated name instead of an internal one ("talisman souffle"). The Dragonskin Spell Book reward (Iron's Spells 'n Spellbooks) now exists for real.
+- ⏭ **Skipped waves**: monsters still waiting to spawn no longer pile up in the next waves (after a few `/ws skip`, the last wave could send several hundred monsters).
+- 👻 **End of a wave**: monsters that vanish without dying right after they appear (Restless Spirits from Born in Chaos) no longer hold the wave open for up to a minute.
+- 👤 **The Necropolis (Modded)**: its Specter had a wrong internal name and never appeared. It is back.
+- 🎲 `/ws chaos` now triggers its event around the altar instead of at 0/64/0.
+- 🌌 **Rift**: `/ws skip` during the Counter-offensive or the Titan no longer starts extra assaults.
+- 🌍 **English texts**: the Rift horde (monsters, boss, wave messages) and a few names still showed up in French.
+- 🩺 `/ws doctor` no longer reports a missing "roulettechest" mod: these are the mod's own chest keys.
+- 🏟 **L_Ender's Cataclysm Boss arenas**: Scylla now waits at the real top of the Acropolis and the Leviathan in the whole domed basin of the Sunken City, instead of a random piece of each building. The other six arenas (Ignis, Netherite Monstrosity, Harbinger, Ender Guardian, Maledictus, Ancient Remnant) now place the Boss where its own mod does, with your team facing it.
+- 🐙 **Leviathan**: it could appear on the roof of its arena while a zombie took its place. Bosses now always appear exactly where the arena expects them. War banners and totems no longer end up on the roof of a flooded arena, and the Warlord's reinforcements do not drown there.
+- ⏱ Boss arenas are now prepared in the background, with far shorter freezes, and leave nothing behind: no leftover blocks, no water pouring into the void, no original monsters and no free loot chests.
 - 🗺 **Conquest map crash**: the game no longer crashes when the map shows a Warlord island (its bridge images could not be loaded).
 - 🔒 **Conquest stairs**: you could jump onto the staircase from behind and skip the locked gate; that side now has a railing.
 - 🔥 **Campfires in Conquest fortresses**: standing next to a lit campfire now gives Regeneration, as it already did at the camp (except during the Boss fight). Two fires no longer appear in the same stretch of corridor, and none burns on ice or snow.

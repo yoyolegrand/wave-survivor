@@ -312,6 +312,7 @@ public class HordeManager {
         long now = server.getTickCount();
 
         if (state == State.RUNNING) {
+            pendingSpawns.clear();   // les groupes pas encore apparus partent avec la vague (ils s'ajoutaient aux suivantes)
             int killed = killAllActiveMobs();
             BossManager.clearAll(server);
             broadcast(Component.literal(com.wavesurvivor.i18n.WSLang.t("srv.vague_12a0") + currentWave + com.wavesurvivor.i18n.WSLang.t("srv.passee") + killed + com.wavesurvivor.i18n.WSLang.t("srv.mob_s_elimine_s"))
@@ -356,10 +357,11 @@ public class HordeManager {
 
         ServerLevel level = resolveLevel(cfg);
         if (level == null) return com.wavesurvivor.i18n.WSLang.t("srv.impossible_de_resoudre_le_level");
-        BlockPos center = new BlockPos(
-                cfg.spawnCoords != null ? cfg.spawnCoords.x : 0,
-                cfg.spawnCoords != null ? cfg.spawnCoords.y : 64,
-                cfg.spawnCoords != null ? cfg.spawnCoords.z : 0);
+        // Même centre qu'un événement tiré au hasard (autel, royaume) : la commande visait 0/64/0
+        BlockPos center = com.wavesurvivor.horde.kingdom.KingdomManager.isActive()
+                ? com.wavesurvivor.horde.kingdom.KingdomManager.chaosCenter()
+                : getSpawnCenter(cfg);
+        if (center == null) center = getSpawnCenter(cfg);
         ChaosApplier.apply(picked, level, center, server);
         WaveSurvivorMod.LOGGER.info("[Chaos] Force '{}' (type={}) via /ws chaos", picked.entityType, picked.type);
         return null;
@@ -622,6 +624,7 @@ public class HordeManager {
             if (cleared || timeout) {
                 if (timeout) {
                     WaveSurvivorMod.LOGGER.warn("[HordeManager] Vague {} timeout, passe au suivant.", currentWave);
+                    pendingSpawns.clear();
                 }
                 // Brèches encore ouvertes : se referment en renforçant la horde ; renforts retirés
                 com.wavesurvivor.horde.breach.BreachManager.onWaveEnd(srv);

@@ -1864,7 +1864,7 @@ public final class KingdomManager {
 
     /** /ws skip : Assaut → Calme (unités en vie retirées) ou Calme → Assaut. */
     public static boolean skipPhase(MinecraftServer server) {
-        if (!active) return false;
+        if (!active || hold) return false;   // royaume en veille (Contre-offensive, Titan) : passer relançait des Assauts
         long now = server.getTickCount();
         if (phase == Phase.ASSAULT) {
             for (Map.Entry<UUID, HordeEntity> en : new ArrayList<>(MobRegistry.entries())) {

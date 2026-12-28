@@ -7788,7 +7788,7 @@
             "displayName": "Ender rune"
           },
           {
-            "item": "irons_spellbooks:dragon_spell_book",
+            "item": "irons_spellbooks:dragonskin_spell_book",
             "minQty": 1,
             "maxQty": 1,
             "chance": 1,

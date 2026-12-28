@@ -20,6 +20,9 @@ public class MobRegistry {
     public static void register(Entity entity, HordeEntity template) {
         if (entity != null && template != null) {
             MAP.put(entity.getUUID(), template);
+            // Endroit connu dès l'apparition : une unité retirée tout de suite par son mod, sans événement de mort (esprits de
+            // Born in Chaos), est oubliée en 5 s au lieu de retenir la fin de la vague
+            LAST_POS.put(entity.getUUID(), new Object[]{entity.level().dimension(), entity.blockPosition()});
             // Marque persistante (sauvegardée avec l'entité) : permet de retirer les restes d'une horde après un crash
             entity.getPersistentData().putBoolean("ws_horde_unit", true);
             // Jamais de disparition naturelle (monstre loin des joueurs) : la horde gère elle-même ses unités

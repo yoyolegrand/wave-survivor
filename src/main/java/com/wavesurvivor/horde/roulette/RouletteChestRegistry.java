@@ -214,7 +214,7 @@ public class RouletteChestRegistry {
                         new RouletteReward("minecraft:dragon_breath", 16, 16, 15, UNCOMMON, "dragon breath"),
                         new RouletteReward("irons_spellbooks:dragonskin", 16, 32, 19, COMMON, "Dragon skin"),
                         new RouletteReward("irons_spellbooks:ender_rune", 8, 8, 15, RARE, "Ender rune"),
-                        new RouletteReward("irons_spellbooks:dragon_spell_book", 1, 1, 1, LEGENDARY, "Dragon spell book"),
+                        new RouletteReward("irons_spellbooks:dragonskin_spell_book", 1, 1, 1, LEGENDARY, "Dragon spell book"),
                         new RouletteReward("dungeons_and_combat:black_dragon_electric_boots", 1, 1, 5, EPIC, "Dragon Boots"),
                         new RouletteReward("dungeons_and_combat:black_dragon_electric_leggings", 1, 1, 5, EPIC, "Dragon Leggings"),
                         new RouletteReward("dungeons_and_combat:black_dragon_electric_chestplate", 1, 1, 5, EPIC, "Dragon Chestplate"),

@@ -1208,9 +1208,9 @@
                 "type": "structure",
                 "id": "cataclysm:burning_arena"
               },
-              "foundation": "minecraft:blackstone",
+              "foundation": "",
               "playerSpawn": "auto",
-              "bossSpawn": "center",
+              "bossSpawn": { "block": "cataclysm:altar_of_fire" },
               "strip": {
                 "containers": true,
                 "spawners": true,
@@ -1237,7 +1237,7 @@
               },
               "foundation": "minecraft:basalt",
               "playerSpawn": "auto",
-              "bossSpawn": "center",
+              "bossSpawn": { "entity": "cataclysm:netherite_monstrosity" },
               "strip": {
                 "containers": true,
                 "spawners": true,
@@ -1264,7 +1264,7 @@
               },
               "foundation": "minecraft:deepslate",
               "playerSpawn": "auto",
-              "bossSpawn": "center",
+              "bossSpawn": { "entity": "cataclysm:the_harbinger" },
               "strip": {
                 "containers": true,
                 "spawners": true,
@@ -1291,7 +1291,7 @@
               },
               "foundation": "minecraft:end_stone",
               "playerSpawn": "auto",
-              "bossSpawn": "center",
+              "bossSpawn": { "block": "cataclysm:altar_of_void" },
               "strip": {
                 "containers": true,
                 "spawners": true,
@@ -1318,7 +1318,7 @@
               },
               "foundation": "minecraft:packed_ice",
               "playerSpawn": "auto",
-              "bossSpawn": "center",
+              "bossSpawn": { "block": "cataclysm:cursed_tombstone" },
               "strip": {
                 "containers": true,
                 "spawners": true,
@@ -1345,7 +1345,7 @@
               },
               "foundation": "minecraft:sandstone",
               "playerSpawn": "auto",
-              "bossSpawn": "center",
+              "bossSpawn": { "entity": "cataclysm:ancient_remnant" },
               "strip": {
                 "containers": true,
                 "spawners": true,
@@ -1367,12 +1367,34 @@
               "id": "sunken_city_boss",
               "requiresMod": "cataclysm",
               "source": {
-                "type": "template",
-                "id": "cataclysm:sunken_city_lower"
+                "type": "templates",
+                "parts": [
+                  { "id": "cataclysm:sunken_city_lower", "offset": [0, 0, 0] },
+                  { "id": "cataclysm:sunken_city_lower_east", "offset": [47, 0, 0] },
+                  { "id": "cataclysm:sunken_city_lower_north", "offset": [0, 0, -47] },
+                  { "id": "cataclysm:sunken_city_lower_south", "offset": [0, 0, 47] },
+                  { "id": "cataclysm:sunken_city_lower_west", "offset": [-47, 0, 0] },
+                  { "id": "cataclysm:sunken_city_lower_northeast", "offset": [47, 0, -9] },
+                  { "id": "cataclysm:sunken_city_lower_northwest", "offset": [-47, 0, -47] },
+                  { "id": "cataclysm:sunken_city_lower_southeast", "offset": [47, 0, 47] },
+                  { "id": "cataclysm:sunken_city_lower_southwest", "offset": [-47, 0, 47] },
+                  { "id": "cataclysm:sunken_city_mid", "offset": [0, 38, 0] },
+                  { "id": "cataclysm:sunken_city_mid_east", "offset": [47, 38, 0] },
+                  { "id": "cataclysm:sunken_city_mid_north", "offset": [0, 38, -47] },
+                  { "id": "cataclysm:sunken_city_mid_south", "offset": [0, 38, 47] },
+                  { "id": "cataclysm:sunken_city_mid_west", "offset": [-47, 38, 0] },
+                  { "id": "cataclysm:sunken_city_mid_northeast", "offset": [47, 38, -12] },
+                  { "id": "cataclysm:sunken_city_mid_northwest", "offset": [-47, 38, -47] },
+                  { "id": "cataclysm:sunken_city_mid_southeast", "offset": [47, 38, 47] },
+                  { "id": "cataclysm:sunken_city_mid_southwest", "offset": [-47, 38, 47] },
+                  { "id": "cataclysm:sunken_city_upper", "offset": [0, 86, 0] }
+                ],
+                "clip": { "center": [23, 23], "radius": 43 },
+                "seal": "minecraft:stone_bricks"
               },
-              "foundation": "minecraft:prismarine",
-              "playerSpawn": "auto",
-              "bossSpawn": "center",
+              "foundation": "",
+              "playerSpawn": [22, 43, 72],
+              "bossSpawn": [43, 18, 43],
               "strip": {
                 "containers": true,
                 "spawners": true,
@@ -1394,12 +1416,23 @@
               "id": "acropolis_boss",
               "requiresMod": "cataclysm",
               "source": {
-                "type": "template",
-                "id": "cataclysm:acropolis_2"
+                "type": "templates",
+                "parts": [
+                  { "id": "cataclysm:acropolis_23", "offset": [0, 0, 0] },
+                  { "id": "cataclysm:acropolis_24", "offset": [0, 0, 42] },
+                  { "id": "cataclysm:acropolis_25", "offset": [-44, 0, 0] },
+                  { "id": "cataclysm:acropolis_26", "offset": [-44, 0, 42] },
+                  { "id": "cataclysm:acropolis_29", "offset": [0, 46, 0] },
+                  { "id": "cataclysm:acropolis_30", "offset": [0, 46, 42] },
+                  { "id": "cataclysm:acropolis_31", "offset": [-44, 46, 0] },
+                  { "id": "cataclysm:acropolis_32", "offset": [-44, 46, 42] }
+                ],
+                "seal": "cataclysm:azure_seastone_bricks"
               },
-              "foundation": "minecraft:prismarine_bricks",
-              "playerSpawn": "auto",
-              "bossSpawn": "center",
+              "foundation": "",
+              "fallBelow": 36,
+              "playerSpawn": [44, 43, 72],
+              "bossSpawn": [44, 42, 42],
               "strip": {
                 "containers": true,
                 "spawners": true,

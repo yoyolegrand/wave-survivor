@@ -149,6 +149,8 @@ public final class SpawnZone {
             if (!level.getFluidState(feet).isEmpty()) continue;
             return feet;
         }
+        BlockPos wet = submerged(level, new BlockPos(x, refY, z));
+        if (wet != null) return wet;
         return new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
     }
 
@@ -164,8 +166,9 @@ public final class SpawnZone {
         return pickDefault(level, center, radius, type);
     }
 
-    /** Apparition du boss : dans une arène, toujours la crypte. */
+    /** Apparition du boss : dans une arène, toujours la crypte. Rayon 0 = exactement {@code center} (arène de Conquête, bassin du Léviathan). */
     public static BlockPos pickBoss(Level level, BlockPos center, int radius, EntityType<?> type) {
+        if (radius <= 0) return center;
         if (level instanceof ServerLevel arenaLevel) {
             BlockPos a = com.wavesurvivor.arena.ArenaSession.pickBoss(arenaLevel, center, radius, type);
             if (a != null) return a;
@@ -197,8 +200,18 @@ public final class SpawnZone {
         return level.noCollision(box) && !level.containsAnyLiquid(box);
     }
 
+    /** Bassin couvert (Cité engloutie…) : dans l'eau, à la hauteur demandée, plutôt que sur le toit au-dessus ; null si à ciel ouvert ou au sec. */
+    private static BlockPos submerged(Level level, BlockPos at) {
+        BlockPos.MutableBlockPos p = at.mutable();
+        if (!level.getFluidState(p).is(net.minecraft.tags.FluidTags.WATER) || !level.getBlockState(p).getCollisionShape(level, p).isEmpty()) return null;
+        while (p.getY() < level.getMaxBuildHeight() && level.getFluidState(p).is(net.minecraft.tags.FluidTags.WATER)) p.move(Direction.UP);
+        return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ()) > p.getY() + 1 ? at.immutable() : null;
+    }
+
     /** Aucune position valide : sommet du terrain près du centre + alerte (une fois par zone). */
     private static BlockPos fallback(Level level, BlockPos center, int radius) {
+        BlockPos wet = submerged(level, center);
+        if (wet != null) return wet;
         String k = key(level, center, radius);
         if (WARNED.add(k) && level instanceof ServerLevel sl) {
             WaveSurvivorMod.LOGGER.warn("[SpawnZone] Aucune position de spawn sûre (centre {}, rayon {})", center.toShortString(), radius);

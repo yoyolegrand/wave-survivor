@@ -926,6 +926,26 @@ Préparer : une Conquête en cours (au moins une forteresse conquise, quelques o
 - [x] 7. Léviathan (sunken_city_boss) : salle pleine d'eau, combat jouable.
 - [x] Éditeur › Conquête › Arènes : liste, ajout d'une arène (structure / gabarit), Tester, suppression.
 
+### Arènes Cataclysm refaites (décembre 2026)
+- [ ] Acropole : combat contre Scylla au vrai sommet du temple ; on y arrive face à elle ; une chute ramène dans l'arène.
+- [ ] Cité engloutie : grand bassin rond sous sa coupole, murs fermés, aucune eau qui coule dans le vide ; combat jouable contre le Léviathan.
+- [ ] Les 6 autres arènes : boss à la place prévue par Cataclysm, équipe face à lui, aucune dalle piégée à l'arrivée.
+- [ ] Aucun gel du jeu quand l'arène se prépare (avant-dernier étage).
+- [ ] Mêmes vérifications avec Grimoire of Arcana (Apothic Cataclysm, Structure Layout Optimizer, Lootr…).
+- [ ] À deux joueurs : tout le monde arrive dans l'arène et en revient.
+
+### Pack Grimoire mis à jour (Epic Fight 20.15, décembre 2026)
+- [ ] Armures du Séraphin, du Séraphin déchu et de la Faille : complètes et bien placées, en mode combat Epic Fight et en mode normal.
+- [ ] Même contrôle avec Epic Fight 20.14 (ancienne version) : rien n'a changé.
+- [ ] Coffre mystère : nos objets ont leur vrai nom dans le tirage et le récapitulatif (jamais « talisman souffle »).
+- [ ] /ws doctor : plus de mod « roulettechest » manquant.
+- [ ] « The Graveyard Awakens » (Restless Spirits) : la vague se termine quelques secondes après le dernier monstre.
+- [ ] /ws chaos loin du centre du monde : l'événement arrive près de l'autel, sans message « aucune position sûre ».
+- [ ] La Nécropole Moddée : le Spectre apparaît (il manquait).
+- [ ] Faille en anglais : « [THE RIFT] Wave 1/5 », « The Rift Lord », monstres « Rift … » ; Loup Alpha → « Alpha Wolf ».
+- [ ] /ws skip pendant la Contre-offensive ou le Titan : refusé, aucun Assaut ne repart.
+- [ ] /ws skip plusieurs vagues de suite, puis la dernière vague : seulement ses propres monstres, elle se termine normalement.
+
 ### Villageois du mod et mods de remplacement
 - [x] Sans mod de remplacement : marchands de horde (avec durée), marchand du chaos, marchands / prisonnier / Colporteur de la Conquête, marchand du Néant (Faille), Marché noir (vocation) : ventes, immobilité, nom, disparition à l'heure (poof + « non »), comme avant.
 - [x] Avec un mod de remplacement de villageois (ex. MCA / Villager replacement) : nos marchands ne sont plus remplacés.

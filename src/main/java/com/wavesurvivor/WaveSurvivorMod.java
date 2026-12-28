@@ -232,6 +232,11 @@ public class WaveSurvivorMod {
     public void onServerStarting(ServerStartingEvent event) {
         int nb = LOADED_CONFIG.hordeConfigMulti != null ? LOADED_CONFIG.hordeConfigMulti.size() : 0;
         LOGGER.info("[WaveSurvivor] Serveur démarré — {} hordes disponibles.", nb);
+        // Les coffres lus au lancement précèdent l'enregistrement des objets : leurs récompenses n'avaient que l'identifiant
+        // (« talisman souffle ») au lieu du vrai nom. On les relit maintenant que tous les objets existent.
+        com.wavesurvivor.horde.loot.LootItems.markItemsReady();
+        com.wavesurvivor.horde.roulette.RouletteChestRegistry.clearAllCustom();
+        CustomChestStore.load();
     }
 
     public static ModConfig getConfig() {

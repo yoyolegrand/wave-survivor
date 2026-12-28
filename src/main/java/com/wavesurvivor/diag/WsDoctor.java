@@ -182,6 +182,11 @@ public final class WsDoctor {
             String v = e.getAsString().trim();
             if (!RL.matcher(v).matches()) return;
             if (itm && com.wavesurvivor.horde.conquest.ConquestRules.isSpecialItemToken(v)) return;   // 2.3 : jetons de la Conquête
+            if (v.startsWith("roulettechest:key_")) {   // clé de nos coffres mystère : pseudo-objet du mod, pas un mod manquant
+                if (com.wavesurvivor.horde.loot.LootItems.findChestConfig(v.substring("roulettechest:key_".length())) == null)
+                    unknownItems.computeIfAbsent(v, k -> new TreeSet<>()).add(where);
+                return;
+            }
             String ns = v.substring(0, v.indexOf(':'));
             if (!ns.equals("minecraft") && !ModList.get().isLoaded(ns)) {
                 missingNs.computeIfAbsent(ns, k -> new TreeSet<>()).add(where);

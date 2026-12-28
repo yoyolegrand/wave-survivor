@@ -158,7 +158,13 @@ public final class LootItems {
         return out;
     }
 
+    /** Vrai une fois les objets enregistrés : avant (lecture des coffres au lancement), « introuvable » ne veut rien dire. */
+    private static volatile boolean itemsReady = false;
+
+    public static void markItemsReady() { itemsReady = true; }
+
     private static void warnOnce(String id, String why) {
+        if (!itemsReady) return;
         if (WARNED.add(id)) WaveSurvivorMod.LOGGER.warn("[LootItems] {} : {}", why, id);
     }
 }
