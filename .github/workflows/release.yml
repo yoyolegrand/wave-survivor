@@ -83,16 +83,17 @@ jobs:
           game-versions: 1.20.1
           java: 17
           # Dépendances listées à la main : sinon mc-publish cherche les modId de mods.toml comme adresses
-          # CurseForge et se trompe (« skilltree » = un autre mod que Passive Skill Trees). IDs de projet CurseForge.
+          # CurseForge et se trompe (« skilltree » = un autre mod que Passive Skill Trees). IDs de projet CurseForge, adresses Modrinth.
+          # Passive Skill Trees est absent de Modrinth, où « skilltree » est aussi un autre mod : ignoré là-bas.
           dependencies: |
-            curios(optional){curseforge:309927}
-            pehkui(optional){curseforge:319596}
-            alexscaves(optional){curseforge:924854}
-            irons_spellbooks(optional){curseforge:855414}
-            dungeons_and_combat(optional){curseforge:1128235}
-            cataclysm(optional){curseforge:551586}
-            skilltree(optional){curseforge:850298}
-            pmmo(optional){curseforge:353935}
+            curios(optional){curseforge:309927}{modrinth:curios}
+            pehkui(optional){curseforge:319596}{modrinth:pehkui}
+            alexscaves(optional){curseforge:924854}{modrinth:alexs-caves}
+            irons_spellbooks(optional){curseforge:855414}{modrinth:irons-spells-n-spellbooks}
+            dungeons_and_combat(optional){curseforge:1128235}{modrinth:dungeons-and-combat}
+            cataclysm(optional){curseforge:551586}{modrinth:l_enders-cataclysm}
+            skilltree(optional){curseforge:850298}#(ignore:modrinth)
+            pmmo(optional){curseforge:353935}{modrinth:project-mmo}
 
           # Modrinth : ignoré tant que la variable de dépôt PUBLISH_MODRINTH n'est pas "true"
           # (Settings > Secrets and variables > Actions > Variables)
